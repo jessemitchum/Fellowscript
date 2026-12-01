@@ -283,11 +283,12 @@ function localView(b, c, v) {
   return h;
 }
 function signInView() {
+  const note = cloudMsg ? `<p class="tip" style="margin-top:10px;color:var(--acc)">${esc(cloudMsg)}</p>` : "";
   if (OTP_EMAIL) return `<div class="card"><h4>Check your email</h4><p class="tip">We sent a sign-in link to <b>${esc(OTP_EMAIL)}</b>. Open it on this device, or type the 6-digit code from the email.</p>
     <div class="frow"><input class="field" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code" aria-label="Code from the email"><button class="btn" data-a="verify">Sign in</button></div>
     <button class="more" data-a="otpback" style="margin-top:10px">Use a different email</button></div>`;
   return `<div class="card"><h4>Share notes with your Bible study</h4><p class="tip">Sign in with your email — no password. Your notes, replies and highlights are saved safely and show up on all your devices.</p>
-    <div class="frow"><input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email"><button class="btn" data-a="signin">Send link</button></div>
+    <div class="frow"><input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email"><button class="btn" data-a="signin">Send link</button></div>${note}
     ${Object.keys(S.notes || {}).length ? `<p class="tip" style="margin-top:12px">You have ${Object.keys(S.notes).length} note${Object.keys(S.notes).length === 1 ? "" : "s"} on this device. They'll be added to your account, kept private, when you sign in.</p>` : ""}</div>`
     + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1).replace(/<div class="gbar">[\s\S]*?<\/div>/, "");
 }
@@ -384,7 +385,12 @@ async function cloudAction(a, d, t) {
       t.disabled = true;
       const { error } = await SB.auth.signInWithOtp({ email: em.trim(), options: { emailRedirectTo: location.href.split("#")[0] } });
       t.disabled = false;
-      if (error) { fail(error, /rate/i.test(error.message) ? "Too many tries — wait a minute and try again" : null); return true; }
+      if (error) {
+        const m = error.message || "";
+        if (/rate|too many|security purposes/i.test(m)) toast("Too many tries — wait a minute and try again");
+        else if (/sending|smtp|email/i.test(m)) { cloudMsg = "The sign-in email couldn't be sent. Whoever set up mimétés: check Supabase → Authentication → Emails → SMTP Settings (README → Set up sign-in emails)."; toast("The sign-in email couldn't be sent"); panel(); }
+        else fail(error);
+        return true; }
       OTP_EMAIL = em.trim(); panel(); return true;
     }
     case "verify": {
