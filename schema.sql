@@ -380,3 +380,10 @@ begin
     alter publication supabase_realtime add table public.groups;
   end if;
 end $$;
+
+-- ───────────────────────── v3: group video call link ─────────────────────────
+-- a Daily room link (https://<team>.daily.co/<room>) set by a leader; only members can read it
+alter table public.groups add column if not exists call_url text;
+alter table public.groups drop constraint if exists groups_call_ok;
+alter table public.groups add constraint groups_call_ok check (
+  call_url is null or call_url ~ '^https://[a-z0-9-]+\.daily\.co/[A-Za-z0-9_-]{1,64}$');

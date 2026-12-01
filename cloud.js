@@ -74,10 +74,16 @@ async function afterProfile(tok) {
   const want = S.gid && GROUPS.some(g => g.id === S.gid) ? S.gid : (GROUPS[0] && GROUPS[0].id) || null;
   await selectGroup(want);
 }
+let PASSAGE_OFF = false;
 async function loadGroups() {
-  const { data, error } = await SB.from("members").select("role, groups(id, name, code, passage, passage_note, passage_set_at)").eq("user_id", ME.id);
+  let { data, error } = await SB.from("members").select("role, groups(id, name, code, passage, passage_note, passage_set_at, call_url)").eq("user_id", ME.id);
+  if (error && /passage|column/i.test(error.message || "")) {
+    // the database hasn't had the latest schema.sql yet: carry on without "This week's passage"
+    PASSAGE_OFF = true;
+    ({ data, error } = await SB.from("members").select("role, groups(id, name, code)").eq("user_id", ME.id));
+  } else if (!error) PASSAGE_OFF = false;
   if (error) throw error;
-  GROUPS = (data || []).filter(r => r.groups).map(r => ({ id: r.groups.id, name: r.groups.name, code: r.groups.code, passage: r.groups.passage || null, passage_note: r.groups.passage_note || "", passage_set_at: r.groups.passage_set_at || null, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
+  GROUPS = (data || []).filter(r => r.groups).map(r => ({ id: r.groups.id, name: r.groups.name, code: r.groups.code, passage: r.groups.passage || null, passage_note: r.groups.passage_note || "", passage_set_at: r.groups.passage_set_at || null, call_url: r.groups.call_url || null, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
 }
 async function fetchAll(make) {
   const out = []; let from = 0;
@@ -111,6 +117,7 @@ async function selectGroup(gid) {
   maybeOpenPassage();
 }
 function stopChannels() {
+  if (typeof CALL !== "undefined" && CALL) endCall(false);
   try { if (RT) SB.removeChannel(RT); } catch (e) {}
   try { if (PRES) SB.removeChannel(PRES); } catch (e) {}
   RT = null; PRES = null; PEERS = {}; FOLLOW = null;
@@ -133,7 +140,7 @@ function startChannels() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "groups", filter: "id=eq." + GID }, p => {
         const g = GROUPS.find(x => x.id === GID); if (!g || !p.new) return;
         const changed = p.new.passage_set_at && p.new.passage_set_at !== g.passage_set_at;
-        Object.assign(g, { name: p.new.name, passage: p.new.passage || null, passage_note: p.new.passage_note || "", passage_set_at: p.new.passage_set_at || null });
+        Object.assign(g, { name: p.new.name, passage: p.new.passage || null, passage_note: p.new.passage_note || "", passage_set_at: p.new.passage_set_at || null, call_url: p.new.call_url || null });
         renderWeek(); if (changed && g.passage) toast("New passage for this week: " + passageLabel(g.passage));
       });
   }
@@ -208,8 +215,8 @@ function applyGHL() {
 let moveT = 0, lastPos = "";
 function cloudMoved(force) {
   if (!PRES || !PROF) return;
-  const pos = { n: fullName(PROF), b: S.b, c: S.c, v: S.v || 1, w: W ? W.i : -1, tr: W ? W.tr : (S.tr === "KJV" ? "KJV" : "BSB"), at: Date.now() };
-  const key = [pos.b, pos.c, pos.v, pos.w, pos.tr].join(".");
+  const pos = { n: fullName(PROF), b: S.b, c: S.c, v: S.v || 1, w: W ? W.i : -1, tr: W ? W.tr : (S.tr === "KJV" ? "KJV" : "BSB"), call: !!CALL, lead: isLeader(), at: Date.now() };
+  const key = [pos.b, pos.c, pos.v, pos.w, pos.tr, pos.call].join(".");
   if (!force && key === lastPos) return;
   lastPos = key; clearTimeout(moveT);
   moveT = setTimeout(() => { try { PRES.track(pos); } catch (e) {} }, 250);
@@ -227,11 +234,12 @@ function renderPeers() {
     const bar = document.createElement("i"), tag = document.createElement("b"); tag.textContent = p.n || "Someone"; m.append(bar, tag);
     t.before(m);
   }
+  renderWeek();
   const here = $("#here");
   if (!here) return;
   if (!list.length || !GID) { here.hidden = true; here.innerHTML = ""; return; }
   here.hidden = false;
-  here.innerHTML = `<span class="hl0">Here now</span>` + list.map(([uid, p]) => `<span class="peer" style="--pc:${pcolor(uid)}"><i></i><button class="pgo" data-a="peergo" data-u="${esc(uid)}">${esc(p.n || "Someone")} <small>${esc((bn(p.b).length > 9 ? ab(p.b) : bn(p.b)) + " " + p.c + ":" + p.v)}</small></button><button class="pfol" data-a="follow" data-u="${esc(uid)}" aria-pressed="${FOLLOW === uid}">${FOLLOW === uid ? "Following" : "Follow"}</button></span>`).join("");
+  here.innerHTML = `<span class="hl0">Here now</span>` + list.map(([uid, p]) => `<span class="peer" style="--pc:${pcolor(uid)}"><i></i><button class="pgo" data-a="peergo" data-u="${esc(uid)}">${esc(p.n || "Someone")}${p.call ? ` <span class="oncall" title="In the video call">${IC_CAM}</span>` : ""} <small>${esc((bn(p.b).length > 9 ? ab(p.b) : bn(p.b)) + " " + p.c + ":" + p.v)}</small></button><button class="pfol" data-a="follow" data-u="${esc(uid)}" aria-pressed="${FOLLOW === uid}">${FOLLOW === uid ? "Following" : "Follow"}</button></span>`).join("");
 }
 function followStep() {
   if (!FOLLOW) return;
@@ -251,14 +259,73 @@ function passageFromText(t) {
 }
 function renderWeek() {
   const el = $("#wk"); if (!el) return;
-  const g = weekGroup();
-  if (!g || !g.passage || !parsePassage(g.passage) || !B[parsePassage(g.passage).b]) { el.hidden = true; el.innerHTML = ""; return; }
-  const x = parsePassage(g.passage), here = S.b === x.b && S.c === x.c;
+  const g = weekGroup(), x = g && g.passage ? parsePassage(g.passage) : null, okP = x && B[x.b], hasCall = !!(g && g.call_url);
+  if (!g || (!okP && !hasCall)) { el.hidden = true; el.innerHTML = ""; return; }
+  const here = okP && S.b === x.b && S.c === x.c;
+  const inCall = Object.values(PEERS).filter(p => p.call).length + (CALL ? 1 : 0);
   el.hidden = false;
-  el.innerHTML = `<span class="wkl">This week</span><b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? `<span class="wkn">${esc(g.passage_note)}</span>` : ""}<span class="sp"></span>${here ? `<span class="wkh">You're reading it</span>` : `<button class="wkb" data-a="wkgo">Open</button>`}`;
+  el.innerHTML = (okP ? `<span class="wkl">This week</span><b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? `<span class="wkn">${esc(g.passage_note)}</span>` : ""}` : `<span class="wkl">${esc(g.name)}</span>`)
+    + `<span class="sp"></span>`
+    + (okP ? (here ? `<span class="wkh">You're reading it</span>` : `<button class="wkb" data-a="wkgo">Open</button>`) : "")
+    + (hasCall ? (CALL ? `<button class="wkc on" data-a="callshow">${IC_CAM}<span>In call</span></button>` : `<button class="wkc${inCall ? " live" : ""}" data-a="calljoin">${IC_CAM}<span>${inCall ? `Join call · ${inCall}` : "Video call"}</span></button>`) : "");
   $$(".v.wkv", readEl).forEach(v => v.classList.remove("wkv"));
   if (here && x.v) $$(".v", readEl).forEach(v => { const n = +v.dataset.v; if (n >= x.v && n <= (x.v2 || x.v)) v.classList.add("wkv"); });
 }
+
+/* ---------- video call (Daily) ---------- */
+const IC_CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"></rect><path d="M16 10.5l5-3v9l-5-3z"></path></svg>';
+let CALL = null, CALLSIZE = "small", dailyP = null;
+function loadDaily() {
+  if (window.Daily || window.DailyIframe) return Promise.resolve(window.Daily || window.DailyIframe);
+  if (!dailyP) dailyP = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://unpkg.com/@daily-co/daily-js"; s.crossOrigin = "anonymous"; s.onload = () => (window.Daily || window.DailyIframe) ? ok(window.Daily || window.DailyIframe) : no(new Error("no Daily")); s.onerror = () => { dailyP = null; no(new Error("load")); }; document.head.append(s); });
+  return dailyP;
+}
+function callShell() {
+  let w = $("#callw");
+  if (!w) {
+    w = document.createElement("section"); w.id = "callw"; w.className = "callw"; w.setAttribute("aria-label", "Video call");
+    w.innerHTML = `<div class="callh"><span class="cdot"></span><b id="callt"></b><span class="sp"></span><button class="ib" data-a="callsize" aria-label="Bigger or smaller"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button><button class="ib" data-a="callhide" aria-label="Hide video (stay in call)"><svg viewBox="0 0 24 24"><path d="M6 12h12"></path></svg></button><button class="cleave" data-a="callleave">Leave</button></div><div class="callf" id="callf"></div>`;
+    if (narrow()) { const h = $("#here"); (h || $("#wk")).after(w); } else document.body.append(w);
+  }
+  $("#callt", w).textContent = groupName() || "Video call";
+  w.className = "callw " + CALLSIZE; document.body.classList.add("incall"); document.body.classList.toggle("incall-min", CALLSIZE === "min");
+  return w;
+}
+async function joinCall() {
+  const g = weekGroup(); if (!g || !g.call_url) return;
+  if (CALL) { CALLSIZE = CALLSIZE === "min" ? "small" : CALLSIZE; callShell(); return; }
+  if (!/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/.test(g.call_url)) { toast("This group's call link isn't a Daily room link"); return; }
+  CALLSIZE = narrow() ? "small" : "small";
+  const w = callShell(), box = $("#callf", w); box.innerHTML = `<div class="cload">Connecting…</div>`;
+  const name = fullName(PROF) || "Guest";
+  try {
+    const D = await loadDaily();
+    let frame = null;
+    const style = { width: "100%", height: "100%", border: "0", display: "block" };
+    for (const opts of [{ iframeStyle: style, showLeaveButton: false, showFullscreenButton: true, userName: name }, { iframeStyle: style, userName: name }, { iframeStyle: style }]) {
+      try { frame = D.createFrame(box, opts); break; } catch (e) { frame = null; }
+    }
+    if (!frame) throw new Error("frame");
+    box.querySelector(".cload")?.remove();
+    CALL = { frame, kind: "daily" };
+    frame.on("left-meeting", () => endCall(true));
+    try { await frame.join({ url: g.call_url, userName: name }); } catch (e) { await frame.join({ url: g.call_url }); }
+  } catch (e) {
+    box.innerHTML = "";
+    const f = document.createElement("iframe"); f.src = g.call_url; f.allow = "camera; microphone; fullscreen; display-capture; autoplay; speaker-selection"; f.title = "Video call"; f.style.cssText = "width:100%;height:100%;border:0;display:block";
+    box.append(f); CALL = { frame: null, kind: "iframe" };
+  }
+  cloudMoved(true); renderWeek();
+  // teaching mode: follow a leader who is in the call
+  if (!isLeader() && !FOLLOW) { const lead = Object.entries(PEERS).find(([, p]) => p.call && p.lead); if (lead) { FOLLOW = lead[0]; renderPeers(); followStep(); toast(`Following ${lead[1].n || "the leader"} through the passage — tap Following to stop`); } }
+}
+function endCall(fromDaily) {
+  const c = CALL; CALL = null;
+  if (c && c.frame) { try { if (!fromDaily) c.frame.leave(); } catch (e) {} try { c.frame.destroy(); } catch (e) {} }
+  $("#callw")?.remove(); document.body.classList.remove("incall", "incall-min");
+  cloudMoved(true); renderWeek();
+}
+
 function maybeOpenPassage() {
   const g = weekGroup(); if (!g || !g.passage || !g.passage_set_at) return;
   S.seenWeek = S.seenWeek || {};
@@ -450,11 +517,15 @@ function groupOv() {
    ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
      <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
      <div class="lbl" style="margin-top:22px">This week's passage</div>
-     ${isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
+     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload mimétés." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
        <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
        <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Update passage" : "Set passage"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>
        <p class="tip">Everyone in the group sees it at the top of the app, and their app opens to it the next time they visit.</p>`
      : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
+     <div class="lbl" style="margin-top:22px">Video call</div>
+     ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="https://yourchurch.daily.co/wednesday-study" value="${esc(g.call_url || "")}" aria-label="Daily room link" autocapitalize="off" spellcheck="false"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
+       <p class="tip">Paste a Daily room link (README → Video calls). Everyone in the group gets a Video call button at the top, beside this week's passage. When you're in the call, members who join follow you through the passage.</p>`
+     : `<p class="tip">${g.call_url ? "Tap <b>Video call</b> at the top of the app to join." : "Your leader hasn't set up a video call yet."}</p>`}
      <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
      ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>` : ""}</div>`).join("")}
      <div class="lbl" style="margin-top:22px">Highlights</div>
@@ -618,6 +689,18 @@ async function cloudAction(a, d, t) {
     }
     case "grole": { const { error } = await SB.rpc("set_role", { g: GID, member: d.u, new_role: d.r }); if (error) { fail(error); return true; } await reloadMembers(); groupOv(); return true; }
     case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" on mimétés: ${inviteLink(g.code)}\nOpen the link, type your first name and last initial, and tap Join. (Group code: ${g.code})`); return true; }
+    case "calljoin": joinCall(); return true;
+    case "callshow": if (CALL) { CALLSIZE = "small"; callShell(); } return true;
+    case "callhide": CALLSIZE = "min"; callShell(); return true;
+    case "callsize": CALLSIZE = CALLSIZE === "big" ? "small" : "big"; callShell(); return true;
+    case "callleave": endCall(false); return true;
+    case "callset": {
+      const raw = (($("#callurl", dlg) || {}).value || "").trim(), url = raw.replace(/\/+$/, "") || null;
+      if (url && !/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/.test(url)) { toast("Paste a Daily room link, like https://yourchurch.daily.co/wednesday"); return true; }
+      const { data, error } = await SB.from("groups").update({ call_url: url }).eq("id", GID).select().single();
+      if (error) { fail(error); return true; }
+      weekGroup().call_url = data.call_url || null; renderWeek(); groupOv(); toast(url ? "Video call link saved" : "Video call removed"); return true;
+    }
     case "wkgo": { const x = parsePassage((weekGroup() || {}).passage); if (x) go(x.b, x.c, x.v || 0); return true; }
     case "wkhere": { const i = $("#wkref", dlg); if (i) i.value = `${bn(S.b)} ${S.c}`; return true; }
     case "wkset": case "wkclear": {

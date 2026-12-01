@@ -324,6 +324,27 @@ details.art summary span{font-weight:600}
 .wk .wkh{font-size:12.5px;opacity:.85;white-space:nowrap;flex:none}
 .v.wkv .vn{background:var(--goldsoft);color:var(--ink);border-radius:5px;padding:2px 5px;margin:-2px 2px -2px 0}
 @media (max-width:600px){.wk{padding:6px 12px;gap:8px}.wk .wkn{display:none}}
+.wk .wkc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.16);color:inherit;font-weight:600;font-size:13px;flex:none;white-space:nowrap}
+.wk .wkc svg{width:16px;height:16px}
+.wk .wkc.live{background:var(--gold);color:#1f2421}
+.wk .wkc.on{background:#fff;color:var(--acc)}
+.oncall{display:inline-flex;vertical-align:-2px;color:var(--acc)}.oncall svg{width:14px;height:14px}
+.callw{position:fixed;z-index:35;left:20px;bottom:20px;width:380px;height:300px;background:#111;border-radius:16px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.callw.big{width:min(720px,calc(100vw - 460px));height:min(520px,70vh)}
+.callw.min{height:44px;width:260px}
+.callw.min .callf{display:none}
+.callh{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 6px 0 14px;background:var(--acc);color:var(--accink)}
+.callh b{font:500 14px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.callh .ib{color:inherit;width:32px;height:32px}.callh .ib:hover{background:rgba(255,255,255,.15)}
+.callh .cleave{height:28px;padding:0 12px;border-radius:999px;background:#d64545;color:#fff;font-weight:600;font-size:13px;flex:none}
+.cdot{width:8px;height:8px;border-radius:50%;background:#ff5a5a;flex:none;animation:blink 1.6s infinite}
+.callf{flex:1;min-height:0;background:#111}
+.cload{color:#ddd;display:grid;place-items:center;height:100%;font-size:14px}
+@media (max-width:899px){
+ .callw{position:relative;z-index:1;left:auto;right:auto;top:auto;bottom:auto;flex:none;width:auto;height:min(34vh,280px);border-radius:0;box-shadow:none}
+ .callw.big{width:auto;height:min(60vh,520px)}
+ .callw.min{width:auto;height:44px}
+}
 @media (max-width:600px){.brandm{display:grid;place-items:center;width:34px;height:34px;flex:none;margin-right:2px}.brandm img{border-radius:8px}.top .ib[data-a=prev],.top .ib[data-a=next]{display:none}.chh h1{font-size:32px}}
 </style>
 </head>
@@ -352,9 +373,9 @@ details.art summary span{font-weight:600}
 </div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612011343"></script>
-<script src="config.js?v=202612011343"></script>
-<script src="cloud.js?v=202612011343"></script>
+<script src="supabase.js?v=202612011413"></script>
+<script src="config.js?v=202612011413"></script>
+<script src="cloud.js?v=202612011413"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];

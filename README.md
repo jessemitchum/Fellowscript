@@ -82,6 +82,18 @@ Whoever starts a group is its **leader**. Leaders can:
 - see and restore deleted notes
 - download the group's notes
 
+## Video calls (optional, 5 minutes)
+
+mimétés can hold your group's video call inside the app, next to the Bible text. When a leader is in the call, anyone who joins **follows the leader through the passage**: as you move to John 4 or tap verse 16, their screens move with you. Calls run on [Daily](https://www.daily.co), whose free plan includes 10,000 participant-minutes a month. For example, 10 people for 90 minutes every week is about 3,600 a month.
+
+1. Sign up at daily.co (free).
+2. In the Daily dashboard, open **Rooms → Create room**. Give it a name that's hard to guess, like `wednesday-study-7kq2`, set it to **Public**, and create it. Copy the room link, for example `https://yourchurch.daily.co/wednesday-study-7kq2`.
+3. In mimétés, open your group (**Notes → Group**). Under **Video call**, paste the link and tap **Save**.
+
+Everyone in the group now has a **Video call** button in the teal bar at the top. It reads **Join call · 3** when people are already in. On a phone, the call sits above the Bible text and can be shrunk to a slim bar; on a computer, it floats in the corner and can be enlarged.
+
+Only group members can see the room link, but anyone who has it can join, so share it only with your group. If it ever leaks, create a new room in Daily and paste the new link.
+
 ## 3. How your Bible study notes are kept safe
 
 Notes are kept safe in several layers:
