@@ -1,0 +1,334 @@
+-- mimétés · shared Bible study notes
+-- Run this whole file once in Supabase: Dashboard → SQL Editor → New query → paste → Run.
+-- It is safe to run again: it only creates what is missing and replaces functions and policies.
+--
+-- Data-safety design:
+--   • Notes and replies are never hard-deleted by the app. "Delete" sets deleted_at, and the
+--     author or a group leader can restore them. There is no DELETE permission on those tables.
+--   • Every edit to a note or reply keeps the previous text in note_history / reply_history.
+--   • Authors, groups and Bible references can't be changed after a note is written.
+
+create extension if not exists pgcrypto;
+
+-- ───────────────────────── tables ─────────────────────────
+create table if not exists public.profiles (
+  id           uuid primary key references auth.users (id) on delete cascade,
+  first_name   text not null check (char_length(btrim(first_name)) between 1 and 40),
+  last_initial text not null check (last_initial ~ '^[A-Za-z]$'),
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists public.groups (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (char_length(btrim(name)) between 1 and 60),
+  code        text not null unique check (code ~ '^[A-Z]{1,3}-[A-Z2-9]{4}$'),
+  created_by  uuid not null references public.profiles (id),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.members (
+  group_id  uuid not null references public.groups (id) on delete cascade,
+  user_id   uuid not null references public.profiles (id) on delete cascade,
+  role      text not null default 'member' check (role in ('leader', 'member')),
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+
+-- ref is "book.chapter.verse" with book 0-65 (0 = Genesis, 65 = Revelation)
+create table if not exists public.notes (
+  id         uuid primary key default gen_random_uuid(),
+  group_id   uuid references public.groups (id) on delete cascade,   -- null = private note
+  author     uuid not null default auth.uid() references public.profiles (id),
+  ref        text not null check (ref ~ '^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}$'),
+  body       text not null check (char_length(btrim(body)) between 1 and 4000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  deleted_by uuid
+);
+create index if not exists notes_group_ref on public.notes (group_id, ref);
+create index if not exists notes_author on public.notes (author);
+
+create table if not exists public.replies (
+  id         uuid primary key default gen_random_uuid(),
+  note_id    uuid not null references public.notes (id) on delete cascade,
+  group_id   uuid not null references public.groups (id) on delete cascade,
+  author     uuid not null default auth.uid() references public.profiles (id),
+  body       text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  deleted_by uuid
+);
+create index if not exists replies_note on public.replies (note_id);
+create index if not exists replies_group on public.replies (group_id);
+
+create table if not exists public.reactions (
+  note_id    uuid not null references public.notes (id) on delete cascade,
+  group_id   uuid not null references public.groups (id) on delete cascade,
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  emoji      text not null check (emoji in ('🙏', '❤️', '💡', '👍', '❓')),
+  created_at timestamptz not null default now(),
+  primary key (note_id, user_id, emoji)
+);
+create index if not exists reactions_group on public.reactions (group_id);
+
+-- word = -1 for a whole verse, otherwise the word's position in the verse
+create table if not exists public.highlights (
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  tr         text not null check (tr in ('BSB', 'KJV')),
+  ref        text not null check (ref ~ '^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}$'),
+  word       int  not null default -1 check (word >= -1 and word < 400),
+  color      smallint not null check (color between 1 and 5),
+  group_id   uuid references public.groups (id) on delete set null,   -- null = only me
+  updated_at timestamptz not null default now(),
+  primary key (user_id, tr, ref, word)
+);
+create index if not exists highlights_group on public.highlights (group_id);
+
+create table if not exists public.note_history (
+  id         bigint generated always as identity primary key,
+  note_id    uuid not null references public.notes (id) on delete cascade,
+  body       text not null,
+  changed_by uuid,
+  changed_at timestamptz not null default now()
+);
+create table if not exists public.reply_history (
+  id         bigint generated always as identity primary key,
+  reply_id   uuid not null references public.replies (id) on delete cascade,
+  body       text not null,
+  changed_by uuid,
+  changed_at timestamptz not null default now()
+);
+
+-- ───────────────────────── helpers ─────────────────────────
+create or replace function public.is_member(g uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from members where group_id = g and user_id = auth.uid());
+$$;
+
+create or replace function public.is_leader(g uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from members where group_id = g and user_id = auth.uid() and role = 'leader');
+$$;
+
+create or replace function public.shares_group(other uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from members a join members b on a.group_id = b.group_id
+    where a.user_id = auth.uid() and b.user_id = other);
+$$;
+
+-- Start a group: the person who starts it becomes its leader.
+create or replace function public.create_group(group_name text) returns public.groups
+language plpgsql security definer set search_path = public as $$
+declare
+  g groups;
+  prefix text := upper(left(regexp_replace(coalesce(group_name, ''), '[^A-Za-z]', '', 'g'), 3));
+  alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  c text;
+  i int;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Add your name first'; end if;
+  if prefix = '' then prefix := 'GRP'; end if;
+  loop
+    c := prefix || '-';
+    for i in 1..4 loop
+      c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+    end loop;
+    exit when not exists (select 1 from groups where code = c);
+  end loop;
+  insert into groups (name, code, created_by) values (btrim(group_name), c, auth.uid()) returning * into g;
+  insert into members (group_id, user_id, role) values (g.id, auth.uid(), 'leader');
+  return g;
+end $$;
+
+-- Join with a code like WED-7KQ2.
+create or replace function public.join_group(group_code text) returns public.groups
+language plpgsql security definer set search_path = public as $$
+declare g groups;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Add your name first'; end if;
+  select * into g from groups where code = upper(btrim(group_code));
+  if not found then raise exception 'No group with that code'; end if;
+  insert into members (group_id, user_id) values (g.id, auth.uid()) on conflict do nothing;
+  return g;
+end $$;
+
+-- A leader can make another member a leader (or back to member).
+create or replace function public.set_role(g uuid, member uuid, new_role text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_leader(g) then raise exception 'Only a leader can do that'; end if;
+  if new_role not in ('leader', 'member') then raise exception 'Unknown role'; end if;
+  update members set role = new_role where group_id = g and user_id = member;
+end $$;
+
+-- ───────────────────────── triggers: keep history, lock fields ─────────────────────────
+create or replace function public.notes_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.id := old.id; new.author := old.author; new.group_id := old.group_id;
+  new.ref := old.ref; new.created_at := old.created_at;
+  if auth.uid() is distinct from old.author then
+    new.body := old.body;                 -- leaders may hide or restore, never rewrite
+  end if;
+  if new.body is distinct from old.body then
+    insert into note_history (note_id, body, changed_by) values (old.id, old.body, auth.uid());
+    new.updated_at := now();
+  end if;
+  if new.deleted_at is not null and old.deleted_at is null then new.deleted_by := auth.uid(); end if;
+  if new.deleted_at is null then new.deleted_by := null; end if;
+  return new;
+end $$;
+drop trigger if exists notes_guard on public.notes;
+create trigger notes_guard before update on public.notes for each row execute function public.notes_guard();
+
+create or replace function public.replies_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.id := old.id; new.author := old.author; new.note_id := old.note_id;
+  new.group_id := old.group_id; new.created_at := old.created_at;
+  if auth.uid() is distinct from old.author then new.body := old.body; end if;
+  if new.body is distinct from old.body then
+    insert into reply_history (reply_id, body, changed_by) values (old.id, old.body, auth.uid());
+    new.updated_at := now();
+  end if;
+  if new.deleted_at is not null and old.deleted_at is null then new.deleted_by := auth.uid(); end if;
+  if new.deleted_at is null then new.deleted_by := null; end if;
+  return new;
+end $$;
+drop trigger if exists replies_guard on public.replies;
+create trigger replies_guard before update on public.replies for each row execute function public.replies_guard();
+
+-- a reply's group always matches its note's group
+create or replace function public.replies_group() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  select group_id into new.group_id from notes where id = new.note_id;
+  if new.group_id is null then raise exception 'Private notes have no replies'; end if;
+  return new;
+end $$;
+drop trigger if exists replies_group on public.replies;
+create trigger replies_group before insert on public.replies for each row execute function public.replies_group();
+
+create or replace function public.reactions_group() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  select group_id into new.group_id from notes where id = new.note_id;
+  if new.group_id is null then raise exception 'Private notes have no reactions'; end if;
+  return new;
+end $$;
+drop trigger if exists reactions_group on public.reactions;
+create trigger reactions_group before insert on public.reactions for each row execute function public.reactions_group();
+
+-- ───────────────────────── row-level security ─────────────────────────
+alter table public.profiles     enable row level security;
+alter table public.groups       enable row level security;
+alter table public.members      enable row level security;
+alter table public.notes        enable row level security;
+alter table public.replies      enable row level security;
+alter table public.reactions    enable row level security;
+alter table public.highlights   enable row level security;
+alter table public.note_history enable row level security;
+alter table public.reply_history enable row level security;
+
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to authenticated
+  using (id = auth.uid() or shares_group(id));
+drop policy if exists profiles_insert on public.profiles;
+create policy profiles_insert on public.profiles for insert to authenticated with check (id = auth.uid());
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_update on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists groups_read on public.groups;
+create policy groups_read on public.groups for select to authenticated using (is_member(id));
+drop policy if exists groups_rename on public.groups;
+create policy groups_rename on public.groups for update to authenticated using (is_leader(id)) with check (is_leader(id));
+
+drop policy if exists members_read on public.members;
+create policy members_read on public.members for select to authenticated using (is_member(group_id));
+drop policy if exists members_leave on public.members;
+create policy members_leave on public.members for delete to authenticated
+  using (user_id = auth.uid() or is_leader(group_id));
+
+drop policy if exists notes_read on public.notes;
+create policy notes_read on public.notes for select to authenticated
+  using (author = auth.uid() or (group_id is not null and is_member(group_id)));
+drop policy if exists notes_write on public.notes;
+create policy notes_write on public.notes for insert to authenticated
+  with check (author = auth.uid() and (group_id is null or is_member(group_id)));
+drop policy if exists notes_change on public.notes;
+create policy notes_change on public.notes for update to authenticated
+  using (author = auth.uid() or (group_id is not null and is_leader(group_id)))
+  with check (author = auth.uid() or (group_id is not null and is_leader(group_id)));
+-- no delete policy: notes can only be hidden (deleted_at), never erased by the app
+
+drop policy if exists replies_read on public.replies;
+create policy replies_read on public.replies for select to authenticated using (is_member(group_id));
+drop policy if exists replies_write on public.replies;
+create policy replies_write on public.replies for insert to authenticated
+  with check (author = auth.uid() and is_member((select n.group_id from notes n where n.id = note_id)));
+drop policy if exists replies_change on public.replies;
+create policy replies_change on public.replies for update to authenticated
+  using (author = auth.uid() or is_leader(group_id))
+  with check (author = auth.uid() or is_leader(group_id));
+
+drop policy if exists reactions_read on public.reactions;
+create policy reactions_read on public.reactions for select to authenticated using (is_member(group_id));
+drop policy if exists reactions_write on public.reactions;
+create policy reactions_write on public.reactions for insert to authenticated
+  with check (user_id = auth.uid() and is_member((select n.group_id from notes n where n.id = note_id)));
+drop policy if exists reactions_remove on public.reactions;
+create policy reactions_remove on public.reactions for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists highlights_read on public.highlights;
+create policy highlights_read on public.highlights for select to authenticated
+  using (user_id = auth.uid() or (group_id is not null and is_member(group_id)));
+drop policy if exists highlights_write on public.highlights;
+create policy highlights_write on public.highlights for insert to authenticated
+  with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+drop policy if exists highlights_change on public.highlights;
+create policy highlights_change on public.highlights for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+drop policy if exists highlights_remove on public.highlights;
+create policy highlights_remove on public.highlights for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists note_history_read on public.note_history;
+create policy note_history_read on public.note_history for select to authenticated
+  using (exists (select 1 from notes n where n.id = note_id and (n.author = auth.uid() or (n.group_id is not null and is_member(n.group_id)))));
+drop policy if exists reply_history_read on public.reply_history;
+create policy reply_history_read on public.reply_history for select to authenticated
+  using (exists (select 1 from replies r where r.id = reply_id and is_member(r.group_id)));
+
+revoke all on all tables in schema public from anon;
+grant select, insert, update on public.profiles, public.notes, public.replies to authenticated;
+grant select, update on public.groups to authenticated;
+grant select, delete on public.members to authenticated;
+grant select, insert, delete on public.reactions to authenticated;
+grant select, insert, update, delete on public.highlights to authenticated;
+grant select on public.note_history, public.reply_history to authenticated;
+grant execute on function public.create_group(text), public.join_group(text), public.set_role(uuid, uuid, text) to authenticated;
+
+-- ───────────────────────── live updates ─────────────────────────
+alter table public.reactions  replica identity full;
+alter table public.highlights replica identity full;
+do $$
+declare t text;
+begin
+  foreach t in array array['notes', 'replies', 'reactions', 'highlights', 'members'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
+
+-- Live cursors use a private Realtime channel per group ("group:<id>"): only members may join it.
+drop policy if exists group_presence_read on realtime.messages;
+create policy group_presence_read on realtime.messages for select to authenticated
+  using (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid));
+drop policy if exists group_presence_write on realtime.messages;
+create policy group_presence_write on realtime.messages for insert to authenticated
+  with check (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid));

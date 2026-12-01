@@ -1,0 +1,138 @@
+# mimétés
+
+*mimétés* (μιμηταί, "imitators"): "Be imitators of me, as I am of Christ" (1 Corinthians 11:1).
+
+A free, open-source Bible study app for churches and small groups:
+
+- **Berean Standard Bible and King James Version**: one at a time, or side by side on a computer
+- **Tyndale Open Study Notes**, cross-references and Tyndale's articles for each chapter
+- **Greek and Hebrew**: tap any word to see the original word, its meaning, grammar and lexicon entry. You can also read the whole verse word by word, or trace a Greek or Hebrew word through the chapter.
+- **Highlights** for verses and single words, in five colors
+- **Search** by words, phrases, Strong's numbers or a typed passage
+- **Bible study groups**:
+  - notes on any verse, private or shared with your group
+  - replies and reactions (🙏 ❤️ 💡 👍 ❓)
+  - shared highlights
+  - live cursors that show where everyone is reading, and **Follow** to move with the leader
+
+Everyone shows up as their first name and last initial, like "Jesse M."
+
+It's a plain website, with no app store and no build step. It runs on **GitHub Pages** (free). Group sharing runs on **Supabase** (a free database with sign-in).
+
+---
+
+## 1. Put it on GitHub Pages (5 minutes, on a computer)
+
+1. Unzip `mimetes.zip` on your computer. You'll get a folder called `mimetes` with fewer than 100 files, which is GitHub's limit for one upload.
+2. On GitHub, open your repository. If it already has files from an earlier upload, delete the old `data` folder first, or start a fresh repository.
+3. Click **Add file → Upload files**. Open the `mimetes` folder, select **everything inside it** (including the `data`, `vendor` and `supabase` folders), drag it onto the page and click **Commit changes**.
+   - Phones can't upload folders, so use a computer for this step.
+4. Open **Settings → Pages**. Under **Build and deployment → Source**, choose **Deploy from a branch**, then branch **main** and folder **/ (root)**, and **Save**.
+5. Wait a minute or two. Your app is live at `https://<your-username>.github.io/<repository-name>/`.
+
+**Check it worked:** the app should open on Genesis 1 with the text showing. If it says a file is missing, the `data` folder didn't fully upload; drag it in again.
+
+At this point everything works except group sharing. Notes are saved on each person's own device.
+
+> Files whose names start with a dot (`.github`, `.nojekyll`) are hidden on Mac and Windows and often don't upload. That's fine. The only thing that needs one is the nightly backup, and "Turn on nightly backups" below shows how to add it by hand.
+
+## 2. Turn on group sharing (10 minutes)
+
+### Create the database
+1. Go to [supabase.com](https://supabase.com), sign up and click **New project**. The Free plan is fine to start. Save the database password somewhere safe.
+2. When it's ready, open **SQL Editor → New query**. Paste in the whole of [`supabase/schema.sql`](supabase/schema.sql), then click **Run**.
+3. Open **Project Settings → API** (or the **Connect** button) and copy two things:
+   - **Project URL**
+   - the **anon / public** key. This key is meant to be public; the security rules in `schema.sql` protect the data.
+4. In your GitHub repository, edit `config.js` and paste both in:
+   ```js
+   window.MIMETES_CONFIG = {
+     supabaseUrl: "https://abcdefgh.supabase.co",
+     supabaseAnonKey: "eyJhbGciOi..."
+   };
+   ```
+   Commit the change. The site republishes in about a minute.
+
+### Set up sign-in emails
+People sign in with a link or 6-digit code sent to their email, so there are no passwords to forget. They stay signed in on that device afterwards.
+
+1. In Supabase, open **Authentication → URL Configuration**:
+   - Set **Site URL** to `https://<your-username>.github.io/mimetes/`
+   - Add the same address under **Redirect URLs**.
+2. **Add an email sender (required).** Supabase's built-in email only sends to members of your Supabase team, about 2 emails an hour, so it can't send sign-in links to your group. Connect a free email service under **Authentication → Emails → SMTP Settings**. Two options:
+   - **Brevo**: free account; follow Brevo's "Supabase SMTP" guide. Or any similar service: Resend, SendGrid, Mailgun…
+   - **A church Gmail account**: turn on 2-step verification, create an **App password**, then use:
+     - host `smtp.gmail.com`
+     - port `465`
+     - user: the Gmail address
+     - password: the app password
+3. Then raise **Authentication → Rate Limits → emails per hour** to something like 60.
+4. Under **Authentication → Emails → Templates → Magic Link**, add the code to the email so people can type it if the link opens in a different browser. Use this body:
+   ```html
+   <h2>Sign in to mimétés</h2>
+   <p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p>
+   <p>Or type this code in the app: <b>{{ .Token }}</b></p>
+   ```
+
+### Start your group
+Open the app, tap a verse, then open the **Notes** tab:
+1. Sign in with your email.
+2. Enter your first name and last initial.
+3. Tap **Start or join a group**, name it (for example "Wednesday Bible Study"), and share the invite code it gives you, like `WED-7KQ2`.
+
+Whoever starts a group is its **leader**. Leaders can:
+- make others leaders
+- hide a note or reply
+- see and restore deleted notes
+- download the group's notes
+
+## 3. How your Bible study notes are kept safe
+
+Notes are kept safe in several layers:
+
+| Protection | What it covers |
+|---|---|
+| **Nothing is ever erased by the app** | "Delete" only hides a note. The author or a leader can bring it back from **Group → Recently deleted**. The database won't allow a note to be truly erased. |
+| **Every edit is saved** | When someone edits a note or reply, the previous wording is kept in a history table. |
+| **Locked fields** | No one can change who wrote a note, which group it's in, or which verse it's on. Leaders can hide others' notes but never rewrite them. |
+| **Offline safety** | If someone's connection drops, their note waits on their device and sends itself when they're back online. |
+| **Nightly encrypted backups** | A GitHub Action copies the whole database every night, encrypts it with your passphrase, and keeps 90 days of copies. This also stops a free Supabase project from going to sleep. |
+| **Download anytime** | Leaders can download the group's notes as readable text or as a full `.json` file from **Group → Keep a copy**. |
+| **Private by default** | Notes are "Only me" unless shared with a group. Only group members can read a group's notes, replies, highlights or live cursors. |
+
+### Turn on nightly backups
+0. If your repository has no `.github/workflows/backup.yml` file, add it: click **Add file → Create new file**, type `.github/workflows/backup.yml` as the name, and paste in the contents of that file from the zip. You may need to show hidden files to open it, or open it in any text editor.
+1. In Supabase, click **Connect** and copy the **Session pooler** connection string. Use this one, not "Direct connection", because GitHub's servers can't reach the direct one. Put your database password into it.
+2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `SUPABASE_DB_URL`: the connection string from step 1
+   - `BACKUP_PASSPHRASE`: a long passphrase. **Write it down somewhere safe**; you'll need it to restore.
+3. Open **Actions → Nightly backup → Run workflow** once to check it works. After that it runs by itself every night.
+
+To restore, download a backup from **Actions → Nightly backup → (a run) → Artifacts**. Then run [`supabase/restore.sh`](supabase/restore.sh) against a new, empty Supabase project. Someone comfortable with a terminal can do this in a few minutes.
+
+### Free plan vs. Pro
+The free Supabase plan pauses a project after a week with no activity, and it has no built-in daily backups. The nightly backup above covers both: it keeps the project awake and gives you 90 days of your own copies.
+
+If your church comes to depend on it, Supabase Pro adds daily backups, kept for 7 days, and never pauses. It costs about $25 a month, and your backups keep running either way.
+
+## Sources and licenses
+
+- Code: MIT license (see `LICENSE`)
+- Berean Standard Bible: public domain
+- King James Version: public domain
+- Tyndale Open Study Notes: © Tyndale House Publishers, CC BY-SA 4.0
+- Greek and Hebrew text, glosses, grammar and lexicons (Abbott-Smith, Brown-Driver-Briggs): STEPBible.org (Tyndale House, Cambridge), CC BY 4.0
+- English to Greek/Hebrew word alignment: Clear Bible, CC BY 4.0
+- Sign-in and database: [supabase-js](https://github.com/supabase/supabase-js), MIT, included in `vendor/`
+
+## For developers
+
+- `index.html`: the whole reading app (no build step)
+- `cloud.js`: sign-in, groups, notes, replies, reactions, shared highlights and live cursors
+- `config.js`: your Supabase URL and anon key
+- `data/text/`: BSB and KJV, a few books per file
+- `data/study/`: Tyndale notes, cross-references and Greek/Hebrew, one file per book
+- other files in `data/`: lexicons, grammar, and the whole Bible for search
+- `supabase/schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
+
+Live cursors use a private Supabase Realtime channel per group (`group:<id>`). Its access rules are at the end of `schema.sql`.
