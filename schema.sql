@@ -332,3 +332,51 @@ create policy group_presence_read on realtime.messages for select to authenticat
 drop policy if exists group_presence_write on realtime.messages;
 create policy group_presence_write on realtime.messages for insert to authenticated
   with check (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid));
+
+-- ───────────────────────── v2: this week's passage, feedback ─────────────────────────
+-- passage is "book.chapter" or "book.chapter.verse" or "book.chapter.verse-verse" (book 0-65)
+alter table public.groups add column if not exists passage text;
+alter table public.groups add column if not exists passage_note text;
+alter table public.groups add column if not exists passage_set_at timestamptz;
+alter table public.groups drop constraint if exists groups_passage_ok;
+alter table public.groups add constraint groups_passage_ok check (
+  (passage is null or passage ~ '^[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?$')
+  and (passage_note is null or char_length(passage_note) <= 200));
+
+-- leaders may rename a group or set its passage, but never change its code or creator
+create or replace function public.groups_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.id := old.id; new.code := old.code; new.created_by := old.created_by; new.created_at := old.created_at;
+  if new.passage is distinct from old.passage or new.passage_note is distinct from old.passage_note then
+    new.passage_set_at := now();
+  else
+    new.passage_set_at := old.passage_set_at;
+  end if;
+  return new;
+end $$;
+drop trigger if exists groups_guard on public.groups;
+create trigger groups_guard before update on public.groups for each row execute function public.groups_guard();
+
+-- feedback from testers: anyone may send; only you read it (Supabase → Table Editor → feedback)
+create table if not exists public.feedback (
+  id         bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  user_id    uuid default auth.uid(),
+  name       text check (name is null or char_length(name) <= 60),
+  message    text not null check (char_length(btrim(message)) between 1 and 4000),
+  page       text check (page is null or char_length(page) <= 200),
+  device     text check (device is null or char_length(device) <= 300)
+);
+alter table public.feedback enable row level security;
+drop policy if exists feedback_send on public.feedback;
+create policy feedback_send on public.feedback for insert to anon, authenticated
+  with check (user_id is null or user_id = auth.uid());
+grant insert on public.feedback to anon, authenticated;
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'groups') then
+    alter publication supabase_realtime add table public.groups;
+  end if;
+end $$;

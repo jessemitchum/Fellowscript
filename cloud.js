@@ -3,6 +3,12 @@
 "use strict";
 const CFG = window.MIMETES_CONFIG || {};
 const CLOUD_ON = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase && window.supabase.createClient);
+let INVITE = null;
+try {
+  const q = new URLSearchParams(location.search), j = (q.get("join") || "").toUpperCase().replace(/\s+/g, "");
+  if (/^[A-Z]{1,3}-[A-Z0-9]{4}$/.test(j)) INVITE = j;
+  if (q.has("join")) history.replaceState(null, "", location.pathname + location.hash);
+} catch (e) {}
 const EMOJI = ["🙏", "❤️", "💡", "👍", "❓"];
 const PCOL = ["#d9482b", "#2e6b5e", "#3b6fd8", "#a347c2", "#c27a17", "#1f8a9e", "#b8336a"];
 let SB = null, ME = null, PROF = null, GROUPS = [], GID = null, ROLE = null;
@@ -23,9 +29,22 @@ async function startCloud() {
     const { data } = await SB.auth.getSession();
     ME = data && data.session ? data.session.user : null;
     await afterAuth();
+    await handleInvite();
     addEventListener("online", flushOutbox);
     setInterval(flushOutbox, 30000);
   } catch (e) { cloudMsg = "Couldn't reach the notes server. Your notes are kept on this device for now."; refreshMine(); }
+}
+async function handleInvite() {
+  if (!INVITE) return;
+  if (ME && PROF) {
+    const code = INVITE; INVITE = null;
+    const known = GROUPS.find(g => g.code === code);
+    if (known) { if (known.id !== GID) await selectGroup(known.id); toast("You're in " + known.name); return; }
+    const { data, error } = await SB.rpc("join_group", { group_code: code });
+    if (error) { toast(/No group/.test(error.message) ? `No group has the code ${code}` : error.message); return; }
+    await loadGroups(); await selectGroup(data.id); toast("Joined " + data.name); return;
+  }
+  S.tab = "mine"; save(); panel(); if (narrow()) openSheet();
 }
 async function afterAuth() {
   const tok = ++authTok;
@@ -56,9 +75,9 @@ async function afterProfile(tok) {
   await selectGroup(want);
 }
 async function loadGroups() {
-  const { data, error } = await SB.from("members").select("role, groups(id, name, code)").eq("user_id", ME.id);
+  const { data, error } = await SB.from("members").select("role, groups(id, name, code, passage, passage_note, passage_set_at)").eq("user_id", ME.id);
   if (error) throw error;
-  GROUPS = (data || []).filter(r => r.groups).map(r => ({ id: r.groups.id, name: r.groups.name, code: r.groups.code, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
+  GROUPS = (data || []).filter(r => r.groups).map(r => ({ id: r.groups.id, name: r.groups.name, code: r.groups.code, passage: r.groups.passage || null, passage_note: r.groups.passage_note || "", passage_set_at: r.groups.passage_set_at || null, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
 }
 async function fetchAll(make) {
   const out = []; let from = 0;
@@ -89,6 +108,7 @@ async function selectGroup(gid) {
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
   startChannels();
   renderAll();
+  maybeOpenPassage();
 }
 function stopChannels() {
   try { if (RT) SB.removeChannel(RT); } catch (e) {}
@@ -109,7 +129,13 @@ function startChannels() {
         if (p.eventType === "DELETE") { if (p.old) delete GHL[hlKey(p.old)]; }
         else if (p.new) { if (p.new.user_id === ME.id) return; if (p.new.group_id === GID) GHL[hlKey(p.new)] = p.new; else delete GHL[hlKey(p.new)]; }
         applyGHL(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: "group_id=eq." + GID }, () => reloadMembers());
+      .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: "group_id=eq." + GID }, () => reloadMembers())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "groups", filter: "id=eq." + GID }, p => {
+        const g = GROUPS.find(x => x.id === GID); if (!g || !p.new) return;
+        const changed = p.new.passage_set_at && p.new.passage_set_at !== g.passage_set_at;
+        Object.assign(g, { name: p.new.name, passage: p.new.passage || null, passage_note: p.new.passage_note || "", passage_set_at: p.new.passage_set_at || null });
+        renderWeek(); if (changed && g.passage) toast("New passage for this week: " + passageLabel(g.passage));
+      });
   }
   RT.subscribe();
   if (GID) {
@@ -214,6 +240,55 @@ function followStep() {
   FOLLOW_NAV = true; try { go(p.b, p.c, p.v); } finally { FOLLOW_NAV = false; }
 }
 
+/* ---------- this week's passage ---------- */
+const weekGroup = () => GROUPS.find(g => g.id === GID);
+function parsePassage(p) { if (!p) return null; const [b, c, vv] = String(p).split("."); const [v1, v2] = (vv || "").split("-").map(Number); return { b: +b, c: +c, v: v1 || 0, v2: v2 || 0 }; }
+function passageLabel(p) { const x = parsePassage(p); return x && B[x.b] ? refLabel(x.b, x.c, x.v, x.v2) : ""; }
+function passageFromText(t) {
+  t = String(t || "").trim(); let v2 = 0; const r = t.match(/^(.*[:.]\s*\d+)\s*[-–—]\s*(\d+)$/); if (r) { t = r[1]; v2 = +r[2]; }
+  const ref = parseRef(t); if (!ref) return null;
+  return `${ref.b}.${ref.c}${ref.v ? "." + ref.v + (v2 > ref.v ? "-" + v2 : "") : ""}`;
+}
+function renderWeek() {
+  const el = $("#wk"); if (!el) return;
+  const g = weekGroup();
+  if (!g || !g.passage || !parsePassage(g.passage) || !B[parsePassage(g.passage).b]) { el.hidden = true; el.innerHTML = ""; return; }
+  const x = parsePassage(g.passage), here = S.b === x.b && S.c === x.c;
+  el.hidden = false;
+  el.innerHTML = `<span class="wkl">This week</span><b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? `<span class="wkn">${esc(g.passage_note)}</span>` : ""}<span class="sp"></span>${here ? `<span class="wkh">You're reading it</span>` : `<button class="wkb" data-a="wkgo">Open</button>`}`;
+  $$(".v.wkv", readEl).forEach(v => v.classList.remove("wkv"));
+  if (here && x.v) $$(".v", readEl).forEach(v => { const n = +v.dataset.v; if (n >= x.v && n <= (x.v2 || x.v)) v.classList.add("wkv"); });
+}
+function maybeOpenPassage() {
+  const g = weekGroup(); if (!g || !g.passage || !g.passage_set_at) return;
+  S.seenWeek = S.seenWeek || {};
+  if (S.seenWeek[g.id] === g.passage_set_at) return;
+  S.seenWeek[g.id] = g.passage_set_at; save();
+  const x = parsePassage(g.passage); if (!x || !B[x.b]) return;
+  if (!(S.b === x.b && S.c === x.c)) go(x.b, x.c, x.v || 0);
+  toast("This week: " + passageLabel(g.passage) + (g.passage_note ? " — " + g.passage_note : ""));
+}
+
+/* ---------- feedback ---------- */
+function feedbackOv() {
+  openOv(`<div class="dh"><h3>Send feedback</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   <p class="tip" style="margin-top:0">What's working, what's confusing, what you wish it did? It goes straight to the person who runs mimétés.</p>
+   <div class="comp"><textarea id="fbtext" maxlength="4000" placeholder="Type your feedback…" aria-label="Your feedback"></textarea><div class="cb"><span style="flex:1"></span><button class="btn" data-a="fbsend">Send</button></div></div>
+   <p class="tip">We'll include the passage you're on and your type of device, so problems are easier to fix.</p></div>`);
+}
+async function sendFeedback(t) {
+  const ta = $("#fbtext", dlg), msg = (ta && ta.value || "").trim(); if (!msg) { ta && ta.focus(); return; }
+  const page = refLabel(S.b, S.c, S.v || 1) + " · " + S.tr, device = String(navigator.userAgent || "").slice(0, 300), name = PROF ? fullName(PROF) : null;
+  if (CLOUD_ON && SB) {
+    t.disabled = true; t.textContent = "Sending…";
+    const { error } = await SB.from("feedback").insert({ name, message: msg.slice(0, 4000), page, device });
+    if (!error) { closeOv(); toast("Thank you — feedback sent"); return; }
+    t.disabled = false; t.textContent = "Send";
+  }
+  if (CFG.feedbackEmail) { location.href = `mailto:${encodeURIComponent(CFG.feedbackEmail)}?subject=${encodeURIComponent("mimétés feedback")}&body=${encodeURIComponent(msg + "\n\n—\n" + page + "\n" + device)}`; closeOv(); return; }
+  toast("Couldn't send feedback just now — please try again later");
+}
+
 /* ---------- notes ---------- */
 function noteList() {
   if (!CLOUD_ON || !ME || !PROF) return Object.entries(S.notes || {}).map(([id, n]) => ({ id, ref: n.r, body: n.t, author: "me", at: n.at, edited: !!n.ed, group: false, mine: true, local: true }));
@@ -232,8 +307,9 @@ function markNotes() {
   if (!cur || typeof readEl === "undefined") return;
   const set = new Set(noteList().map(n => n.ref));
   $$(".v", readEl).forEach(el => { const vn = $(".vn", el); if (vn) vn.classList.toggle("hn", set.has(`${S.b}.${S.c}.${el.dataset.v}`)); });
+  renderWeek();
 }
-function renderAll() { if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); renderPeers(); if (S.tab === "mine") panel(); }
+function renderAll() { renderWeek(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); renderPeers(); if (S.tab === "mine") panel(); }
 function refreshMine() {
   markNotes();
   if (S.tab !== "mine") return;
@@ -305,11 +381,11 @@ function signInView() {
 }
 function joinView() {
   const local = Object.keys(S.notes || {}).length;
-  return `<div class="card"><h4>Join your Bible study</h4><p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
+  return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4><p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
    <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial"></div>
-   <div class="frow"><input class="field" id="jcode" maxlength="10" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2" aria-label="Group code"></div>
+   <div class="frow"><input class="field" id="jcode" maxlength="10" value="${esc(INVITE || "")}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2" aria-label="Group code"></div>
    <div class="frow"><button class="btn" data-a="anonjoin">Join</button></div>
-   <p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>
+   ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>`}
    <p class="tip">You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group.</p>
    <p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>
    ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}
@@ -361,6 +437,7 @@ function exportNotes(fmt) {
     download(`mimetes-${stamp}.txt`, t, "text/plain");
   }
 }
+const inviteLink = code => location.origin + location.pathname + "?join=" + encodeURIComponent(code);
 const refLabelOf = r => { const [b, c, v] = r.split(".").map(Number); return refLabel(b, c, v); };
 
 /* ---------- group dialog ---------- */
@@ -370,8 +447,14 @@ function groupOv() {
   const g = GROUPS.find(x => x.id === GID);
   const members = MEMBERS.slice().sort((a, b) => (a.role === "leader" ? 0 : 1) - (b.role === "leader" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""));
   openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Anyone who signs in and enters it can read and add to this group's notes.</p>
+   ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
      <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
+     <div class="lbl" style="margin-top:22px">This week's passage</div>
+     ${isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
+       <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
+       <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Update passage" : "Set passage"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>
+       <p class="tip">Everyone in the group sees it at the top of the app, and their app opens to it the next time they visit.</p>`
+     : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
      <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
      ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>` : ""}</div>`).join("")}
      <div class="lbl" style="margin-top:22px">Highlights</div>
@@ -431,7 +514,7 @@ async function cloudAction(a, d, t) {
       if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", host).focus(); return true; }
       if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4}$/.test(code)) { toast("Codes look like WED-7KQ2"); $("#jcode", host).focus(); return true; }
       t.disabled = true; t.textContent = "Joining…"; cloudMsg = "";
-      PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code };
+      PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code }; INVITE = null;
       const { error } = await SB.auth.signInAnonymously();
       if (error) {
         PENDING_JOIN = null; t.disabled = false; t.textContent = "Join";
@@ -534,7 +617,18 @@ async function cloudAction(a, d, t) {
       await loadGroups(); await selectGroup((GROUPS[0] || {}).id); closeOv(); toast("You left the group"); return true;
     }
     case "grole": { const { error } = await SB.rpc("set_role", { g: GID, member: d.u, new_role: d.r }); if (error) { fail(error); return true; } await reloadMembers(); groupOv(); return true; }
-    case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" in mimétés: ${location.href.split("#")[0]} — tap any verse, open Notes, enter your first name, last initial and the code ${g.code}, then tap Join.`); return true; }
+    case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" on mimétés: ${inviteLink(g.code)}\nOpen the link, type your first name and last initial, and tap Join. (Group code: ${g.code})`); return true; }
+    case "wkgo": { const x = parsePassage((weekGroup() || {}).passage); if (x) go(x.b, x.c, x.v || 0); return true; }
+    case "wkhere": { const i = $("#wkref", dlg); if (i) i.value = `${bn(S.b)} ${S.c}`; return true; }
+    case "wkset": case "wkclear": {
+      let passage = null, note = null;
+      if (a === "wkset") { passage = passageFromText(($("#wkref", dlg) || {}).value); if (!passage) { toast("Type a passage like John 3 or John 3:1-21"); $("#wkref", dlg).focus(); return true; } note = (($("#wknote", dlg) || {}).value || "").trim().slice(0, 200) || null; }
+      const { data, error } = await SB.from("groups").update({ passage, passage_note: note }).eq("id", GID).select().single();
+      if (error) { fail(error); return true; }
+      const g = weekGroup(); Object.assign(g, { passage: data.passage || null, passage_note: data.passage_note || "", passage_set_at: data.passage_set_at || null });
+      S.seenWeek = S.seenWeek || {}; S.seenWeek[g.id] = g.passage_set_at; save();
+      renderWeek(); groupOv(); toast(passage ? "Passage set: " + passageLabel(passage) : "Passage cleared"); return true;
+    }
     case "tghl": S.showGhl = !S.showGhl; save(); applyGHL(); groupOv(); return true;
     case "tshl": S.shareHl = !S.shareHl; save(); await reshareHighlights(); groupOv(); return true;
     case "exp": exportNotes(d.f); return true;

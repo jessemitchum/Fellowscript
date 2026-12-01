@@ -307,6 +307,16 @@ body.noside .side{display:none}
 .chnav button{border-radius:12px;background:var(--card)}
 .here{background:var(--card)}
 .brandm{display:none}
+.wk{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--acc);color:var(--accink);font-size:13.5px;min-height:40px;box-sizing:border-box;overflow:hidden}
+.wk[hidden]{display:none}
+.wk .wkl{font:600 10.5px var(--ui);letter-spacing:.16em;text-transform:uppercase;opacity:.8;white-space:nowrap}
+.wk b{font:500 16px var(--serif);white-space:nowrap}
+.wk .wkn{opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wk .sp{flex:1}
+.wk .wkb{height:28px;padding:0 14px;border-radius:999px;background:var(--gold);color:#1f2421;font-weight:600;font-size:13px;flex:none}
+.wk .wkh{font-size:12.5px;opacity:.85;white-space:nowrap;flex:none}
+.v.wkv .vn{background:var(--goldsoft);color:var(--ink);border-radius:5px;padding:2px 5px;margin:-2px 2px -2px 0}
+@media (max-width:600px){.wk{padding:6px 12px;gap:8px}.wk .wkn{display:none}}
 @media (max-width:600px){.brandm{display:grid;place-items:center;width:34px;height:34px;flex:none;margin-right:2px}.brandm img{border-radius:8px}.top .ib[data-a=prev],.top .ib[data-a=next]{display:none}.chh h1{font-size:32px}}
 </style>
 </head>
@@ -326,6 +336,7 @@ body.noside .side{display:none}
   <button class="ib" data-a="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
   <button class="ib" data-a="menu" aria-label="Settings and highlights"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
  </header>
+ <div class="wk" id="wk" hidden aria-label="This week's passage"></div>
  <div class="here" id="here" hidden aria-label="Who is here now"></div>
  <div class="main">
   <main class="read" id="read" aria-live="polite"></main>
@@ -334,9 +345,9 @@ body.noside .side{display:none}
 </div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612010759"></script>
-<script src="config.js?v=202612010759"></script>
-<script src="cloud.js?v=202612010759"></script>
+<script src="supabase.js?v=202612011130"></script>
+<script src="config.js?v=202612011130"></script>
+<script src="cloud.js?v=202612011130"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
@@ -646,6 +657,7 @@ function menuOv(){
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="fs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="fs" data-d="1" aria-label="Larger text">A+</button></div></div>
    <div class="set"><span>Verses</span><div class="segs" style="margin:0"><button data-a="lines" data-l="0" aria-pressed="${!S.lines}">Paragraph</button><button data-a="lines" data-l="1" aria-pressed="${S.lines}">One per line</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
+   ${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve mimétés</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
@@ -705,6 +717,8 @@ document.addEventListener("click",async e=>{
     case"nsave":{const ta=$("#ntext",panelHost()),tx=(ta&&ta.value||"").trim();if(!tx){ta&&ta.focus();break}const id=ta.dataset.edit||("n"+Date.now().toString(36));const old=S.notes[id];S.notes[id]={r:old?old.r:`${S.b}.${S.c}.${S.v||1}`,t:tx.slice(0,4000),at:old?old.at:Date.now(),ed:old?1:0};save();markNotes();panel();toast("Note saved");break}
     case"nedit":{const n=S.notes[d.id],ta=$("#ntext",panelHost());if(!n||!ta)break;ta.value=n.t;ta.dataset.edit=d.id;$("[data-a=nsave]",panelHost()).textContent="Update";ta.focus();break}
     case"ndel":{if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Tap to delete";break}delete S.notes[d.id];save();markNotes();panel();break}
+    case"feedback":feedbackOv();break;
+    case"fbsend":sendFeedback(t);break;
     case"clearhl":if(confirmClear()){S.hl={};S.whl={};save();render({scroll:false});menuOv()}break;
   }
 });

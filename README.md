@@ -9,7 +9,7 @@ A free, open-source Bible study app for churches and small groups:
 - **Greek and Hebrew**: tap any word to see the original word, its meaning, grammar and lexicon entry. You can also read the whole verse word by word, or trace a Greek or Hebrew word through the chapter.
 - **Highlights** for verses and single words, in five colors
 - **Search** by words, phrases, Strong's numbers or a typed passage
-- **Bible study groups**:
+- **Bible study groups** (join with just your name and a group code):
   - notes on any verse, private or shared with your group
   - replies and reactions (🙏 ❤️ 💡 👍 ❓)
   - shared highlights
@@ -55,32 +55,26 @@ At this point everything works except group sharing. Notes are saved on each per
    ```
    Commit the change. The site republishes in about a minute.
 
-### Set up sign-in emails
-People sign in with a link or 6-digit code sent to their email, so there are no passwords to forget. They stay signed in on that device afterwards.
+### Turn on joining by name (1 minute)
+In Supabase, open **Authentication → Sign In / Providers**, switch on **Allow anonymous sign-ins**, and click **Save**.
 
-1. In Supabase, open **Authentication → URL Configuration**:
-   - Set **Site URL** to `https://<your-username>.github.io/mimetes/`
-   - Add the same address under **Redirect URLs**.
-2. **Add an email sender (required).** Supabase's built-in email only sends to members of your Supabase team, about 2 emails an hour, so it can't send sign-in links to your group. Connect a free email service under **Authentication → Emails → SMTP Settings**. Two options:
-   - **Brevo**: free account; follow Brevo's "Supabase SMTP" guide. Or any similar service: Resend, SendGrid, Mailgun…
-   - **A church Gmail account**: turn on 2-step verification, create an **App password**, then use:
-     - host `smtp.gmail.com`
-     - port `465`
-     - user: the Gmail address
-     - password: the app password
-3. Then raise **Authentication → Rate Limits → emails per hour** to something like 60.
-4. Under **Authentication → Emails → Templates → Magic Link**, add the code to the email so people can type it if the link opens in a different browser. Use this body:
-   ```html
-   <h2>Sign in to mimétés</h2>
-   <p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p>
-   <p>Or type this code in the app: <b>{{ .Token }}</b></p>
-   ```
+People then join by typing their first name, last initial and your group code. There's no email or password.
+- Each person stays signed in on their own phone or computer.
+- On a new device they join again as a new person. Their earlier notes stay with the group, but they can't edit them from the new device.
+- Anyone with the group code can join, so share it only with your group.
+
+*Optional, later:* to also offer "Sign in with email," set up an email sender in **Authentication → Emails → SMTP Settings** (Brevo, Gmail, etc.), then set `emailSignIn: true` in `config.js`.
 
 ### Start your group
 Open the app, tap a verse, then open the **Notes** tab:
-1. Sign in with your email.
-2. Enter your first name and last initial.
-3. Tap **Start or join a group**, name it (for example "Wednesday Bible Study"), and share the invite code it gives you, like `WED-7KQ2`.
+1. Enter your first name and last initial, leave the code blank, and tap **Join**.
+2. Tap **Start or join a group**, name it (for example "Wednesday Bible Study"), and share the invite code it gives you, like `WED-7KQ2`.
+
+**Invite links:** in the group window, tap **Copy invite** and text it. The link opens mimétés with your group code already filled in, so people just type their name and tap **Join**.
+
+**This week's passage:** leaders set it in the group window, for example "John 3:1-21" with a note like "Read before Wednesday". Everyone sees it in a teal bar at the top, and their app opens to it the next time they visit. When you change it, members see the update right away.
+
+**Feedback:** testers tap **⋯ → Send feedback**. Read what they send in Supabase under **Table Editor → feedback**.
 
 Whoever starts a group is its **leader**. Leaders can:
 - make others leaders
@@ -137,7 +131,7 @@ If your church comes to depend on it, Supabase Pro adds daily backups, kept for 
 - `study-GEN.txt` … `study-REV.txt`: Tyndale notes, cross-references and Greek/Hebrew, one file per book
 - `lex-G.txt`, `lex-H.txt`, `morph.txt`, `conc.txt`: lexicons, grammar codes and Strong's concordance
 - `bible-BSB.txt`, `bible-KJV.txt`: whole Bibles, used for search
-- `schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
+- `schema.sql`: tables, security rules, history, passage, feedback and realtime setup (safe to re-run; run it again after each update)
 - `restore.sh`, `backup-workflow.yml`: backups
 
 The data files are gzip-compressed JSON, base64-encoded. Live cursors use a private Supabase Realtime channel per group (`group:<id>`); its access rules are at the end of `schema.sql`.
