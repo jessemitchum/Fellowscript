@@ -5,7 +5,12 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>mimétés</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="mimétés">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151517" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Noto+Serif:wght@400&family=Noto+Serif+Hebrew:wght@400&display=swap" media="print" onload="this.media='all'">
@@ -28,7 +33,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 /* top bar */
 .top{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 16px;padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);background:var(--bg)}
 .brand{font:500 17px var(--serif);letter-spacing:.01em;margin-right:8px;white-space:nowrap}
-.brand b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--ink);color:var(--bg);font:600 13px var(--serif);margin-right:8px;vertical-align:-3px}
+.brand{display:flex;align-items:center;gap:9px}.brand img{display:block;border-radius:7px}
 .ib{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;color:var(--ink2)}
 .ib:hover{background:var(--hover)}
 .ib:disabled{opacity:.3;cursor:default}
@@ -258,12 +263,58 @@ body.noside .side{display:none}
  .prow,.phead{grid-template-columns:1fr;gap:0}
 }
 @media (max-width:360px){.seg button{padding:0 7px;font-size:12px}}
+
+/* ===== mimétés brand layer: teal · cream · gold, book serif, soft cards ===== */
+:root{--bg:#faf8f3;--card:#ffffff;--line:#ebe6da;--hover:#f2eee4;--sel:#f6efd9;--gold:#e2b23c;--goldsoft:rgba(226,178,60,.22);--acc:#2e6b5e;--accink:#f6f1e4;--accbg:#e7f0ec;--ink:#1f2421;--ink2:#3b423e;--mute:#6f746f}
+:root[data-theme=dark]{--bg:#121513;--card:#1a1e1c;--line:#2a302d;--hover:#222825;--sel:#2b2a1f;--gold:#e2b23c;--goldsoft:rgba(226,178,60,.18);--acc:#7cc4b2;--accink:#0f1a17;--accbg:#1e2d29;--ink:#ecebe5;--ink2:#cfcdc4;--mute:#9b9d97}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121513;--card:#1a1e1c;--line:#2a302d;--hover:#222825;--sel:#2b2a1f;--gold:#e2b23c;--goldsoft:rgba(226,178,60,.18);--acc:#7cc4b2;--accink:#0f1a17;--accbg:#1e2d29;--ink:#ecebe5;--ink2:#cfcdc4;--mute:#9b9d97}}
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.brand{font:500 18px var(--serif);letter-spacing:-.005em}
+.refb{font-weight:500}
+.seg{background:var(--hover);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accink);box-shadow:none}
+.chh{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:26px}
+.chh small{order:-1;font:600 11px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--acc)}
+.chh h1{font-weight:500;font-size:40px}
+.chh h1::after{content:"";display:block;width:56px;height:5px;border-radius:3px;background:var(--gold);margin-top:14px}
+.vn{color:var(--acc)}
+.v.on{background:linear-gradient(to bottom,transparent 58%,var(--goldsoft) 58%,var(--goldsoft) 92%,transparent 92%);box-shadow:none}
+.v.on[class*=hl]{box-shadow:none;text-decoration:underline 2px var(--gold);text-underline-offset:7px;text-decoration-skip-ink:none}
+.w.lit{background:var(--goldsoft);box-shadow:0 0 0 2px var(--goldsoft)}
+.side{background:var(--card)}
+.ph h2,.phr h2{font-weight:500;font-size:20px}
+.tabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+.btn{background:var(--acc);color:var(--accink);border-radius:10px}
+.btn.ghost{background:none;color:var(--ink2);border:1px solid var(--line)}
+.chip{border-color:var(--line);background:var(--card)}
+.chip[aria-pressed=true]{background:var(--accbg);color:var(--acc)}
+.lbl{color:var(--acc);letter-spacing:.14em}
+.gbar{background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 18%,transparent)}
+.gbar button{color:var(--acc)}
+.card,.comp,details.art,.ic,.dlg{border-radius:16px}
+.card{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.note>p:first-child>a.ref:first-child{color:var(--acc)}
+.xprev{background:var(--sel);border-left:0}
+.hit b{color:var(--acc)}
+.hit mark{background:var(--goldsoft)}
+.go{background:var(--acc);color:var(--accink)}
+.cgrid button.cur,.bgrid button.cur{background:var(--acc);color:var(--accink)}
+.sheet{border-radius:22px 22px 0 0;background:var(--card)}
+.grab i{background:var(--gold);opacity:.7}
+.pill{background:var(--acc);color:var(--accink)}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px}
+.empty{font-family:var(--serif);font-size:16px}
+.chnav button{border-radius:12px;background:var(--card)}
+.here{background:var(--card)}
+.brandm{display:none}
+@media (max-width:600px){.brandm{display:grid;place-items:center;width:34px;height:34px;flex:none;margin-right:2px}.brandm img{border-radius:8px}.top .ib[data-a=prev],.top .ib[data-a=next]{display:none}.chh h1{font-size:32px}}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="top">
-  <div class="brand" title="mimétés — imitators (1 Corinthians 11:1)"><b>m</b>mimétés</div>
+  <div class="brand" title="mimétés — imitators (1 Corinthians 11:1)"><img src="icon.svg" alt="" width="26" height="26">mimétés</div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
