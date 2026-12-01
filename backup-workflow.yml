@@ -1,0 +1,50 @@
+# Nightly backup of every note, reply, reaction, highlight, group and member.
+#  • The backup is encrypted with your BACKUP_PASSPHRASE before it leaves the runner,
+#    so it is safe even though this repository is public.
+#  • Each backup is kept for 90 days under Actions → this workflow → the run → Artifacts.
+#  • The nightly visit also keeps a free Supabase project from pausing for inactivity.
+# Secrets needed (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL      the "Session pooler" connection string from Supabase (Connect button)
+#   BACKUP_PASSPHRASE    a long passphrase you keep somewhere safe (you need it to restore)
+name: Nightly backup
+on:
+  schedule:
+    - cron: "17 10 * * *"   # every day at 2:17 am Pacific
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then
+            echo "::error::Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets (see README → Backups)."; exit 1; fi
+      - name: Dump the database
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          stamp=$(date -u +%Y-%m-%d)
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          mkdir out
+          # Everything the app stores (tables, rules and data), plus who each account belongs to.
+          docker run --rm -e DB postgres:17 sh -c 'pg_dump "$DB" --schema=public --no-owner --no-privileges' | sed '/^CREATE SCHEMA public;$/d;/^COMMENT ON SCHEMA public /d' > out/mimetes-$stamp.sql
+          docker run --rm -e DB postgres:17 sh -c 'psql "$DB" -At -c "copy (select id, email, created_at from auth.users) to stdout with csv header"' > out/accounts-$stamp.csv
+          test -s out/mimetes-$stamp.sql
+          grep -c "^COPY public\." out/mimetes-$stamp.sql
+      - name: Encrypt
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          tar -czf backup.tgz -C out .
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "mimetes-backup-$STAMP.tgz.gpg" backup.tgz
+          rm -rf out backup.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mimetes-backup-${{ env.STAMP }}
+          path: mimetes-backup-*.tgz.gpg
+          retention-days: 90

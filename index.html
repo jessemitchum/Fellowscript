@@ -282,7 +282,7 @@ body.noside .side{display:none}
 </div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="vendor/supabase.js"></script>
+<script src="supabase.js"></script>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
 <script>
@@ -312,19 +312,20 @@ async function inflate(b64){
   if(!pakoP)pakoP=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc)});
   await pakoP;return pako.ungzip(bin,{to:"string"});
 }
+const OLDPATH=p=>{let m;if((m=p.match(/^text-(\d+)\.txt$/)))return`data/text/${m[1]}.txt`;if((m=p.match(/^study-(\w+)\.txt$/)))return`data/study/${m[1]}.txt`;if((m=p.match(/^lex-(\w)\.txt$/)))return`data/lex/${m[1]}.txt`;if((m=p.match(/^bible-(\w+)\.txt$/)))return`data/bible/${m[1]}.txt`;if(/^(conc|morph)\.txt$/.test(p))return"data/"+p;return null};
 function getJSON(p){
-  if(!cache.has(p))cache.set(p,(async()=>{let r;try{r=await fetch(p)}catch(e){const er=new Error("offline");er.file=p;throw er}if(!r.ok){const er=new Error(r.status===404?"missing":"http "+r.status);er.file=p;throw er}const t=await r.text();return JSON.parse(t.startsWith("H4sI")?await inflate(t):t)})().catch(e=>{cache.delete(p);throw e}));
+  if(!cache.has(p))cache.set(p,(async()=>{let r;try{r=await fetch(p);if(r.status===404){const alt=OLDPATH(p);if(alt){const r2=await fetch(alt);if(r2.ok)r=r2}}}catch(e){const er=new Error("offline");er.file=p;throw er}if(!r.ok){const er=new Error(r.status===404?"missing":"http "+r.status);er.file=p;throw er}const t=await r.text();return JSON.parse(t.startsWith("H4sI")?await inflate(t):t)})().catch(e=>{cache.delete(p);throw e}));
   return cache.get(p);
 }
 const TGROUP=[0, 2, 5, 9, 12, 17, 19, 23, 25, 37, 41, 43, 53];
 const tgroup=b=>{let g=0;for(let i=0;i<TGROUP.length;i++)if(b>=TGROUP[i])g=i;return g+1};
-const book=b=>getJSON(`data/text/${tgroup(b)}.txt`).then(G=>{const K=G[CODES[b]];if(!K)throw new Error("missing");return K});
-const study=b=>getJSON(`data/study/${CODES[b]}.txt`);
+const book=b=>getJSON(`text-${tgroup(b)}.txt`).then(G=>{const K=G[CODES[b]];if(!K)throw new Error("missing");return K});
+const study=b=>getJSON(`study-${CODES[b]}.txt`);
 const orig=study;
-const lex=he=>getJSON(`data/lex/${he?"H":"G"}.txt`);
-const morph=()=>getJSON("data/morph.txt");
-const conc=()=>getJSON("data/conc.txt");
-const bible=t=>getJSON(`data/bible/${t}.txt`);
+const lex=he=>getJSON(`lex-${he?"H":"G"}.txt`);
+const morph=()=>getJSON("morph.txt");
+const conc=()=>getJSON("conc.txt");
+const bible=t=>getJSON(`bible-${t}.txt`);
 const d36=s=>{const n=parseInt(s,36);return{b:Math.floor(n/1e6),c:Math.floor(n/1e3)%1e3,v:n%1e3}};
 
 /* ---------- lexicon helpers ---------- */
@@ -381,7 +382,7 @@ async function render(opts={}){
   $("[data-a=prev]").disabled=b===0&&c===1;$("[data-a=next]").disabled=b===65&&c===B[65][5];
   document.title=`${chapterTitle()} · mimétés`;
   if(!cur||cur.b!==b)readEl.innerHTML=`<div class="col"><div class="load">Loading ${esc(bn(b))}…</div></div>`;
-  let K;try{K=await book(b)}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload the whole <b>data</b> folder to your GitHub repository, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
+  let K;try{K=await book(b)}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload <b>all</b> the files from the mimétés folder to your GitHub repository (select them all at once), wait a minute, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
   if(tok!==renderTok)return;
   cur={b,c,K};
   const bs=K.BSB[c-1]||[],kj=K.KJV[c-1]||[],n=Math.max(bs.length,kj.length);

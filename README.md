@@ -21,26 +21,28 @@ It's a plain website, with no app store and no build step. It runs on **GitHub P
 
 ---
 
-## 1. Put it on GitHub Pages (5 minutes, on a computer)
+## 1. Put it on GitHub Pages (5 minutes; works from a phone or a computer)
 
-1. Unzip `mimetes.zip` on your computer. You'll get a folder called `mimetes` with fewer than 100 files, which is GitHub's limit for one upload.
-2. On GitHub, open your repository. If it already has files from an earlier upload, delete the old `data` folder first, or start a fresh repository.
-3. Click **Add file → Upload files**. Open the `mimetes` folder, select **everything inside it** (including the `data`, `vendor` and `supabase` folders), drag it onto the page and click **Commit changes**.
-   - Phones can't upload folders, so use a computer for this step.
-4. Open **Settings → Pages**. Under **Build and deployment → Source**, choose **Deploy from a branch**, then branch **main** and folder **/ (root)**, and **Save**.
-5. Wait a minute or two. Your app is live at `https://<your-username>.github.io/<repository-name>/`.
+Everything is in **one folder with no subfolders**, 94 files in all. That's under GitHub's limit of 100 files per upload, and phones can upload it too.
 
-**Check it worked:** the app should open on Genesis 1 with the text showing. If it says a file is missing, the `data` folder didn't fully upload; drag it in again.
+1. Unzip `mimetes.zip`. On iPhone, tap it in the **Files** app and it unzips into a `mimetes` folder.
+2. On GitHub, open your repository and click **Add file → Upload files**.
+3. Add **all the files** from the `mimetes` folder at once:
+   - **iPhone:** tap **choose your files**, open the `mimetes` folder, tap **Select** (top right), then **Select All**, then **Open**.
+   - **Computer:** open the folder, press Ctrl+A (⌘A on Mac), and drag the files onto the page.
+4. Wait until the list of files finishes uploading, then click **Commit changes**.
+5. In **Settings → Pages**, under **Source**, choose **Deploy from a branch**, then **main** and **/ (root)**, and **Save**.
+6. Wait a minute or two. Your app is live at `https://<your-username>.github.io/<repository-name>/`.
+
+**Check it worked:** the app should open on Genesis 1 with the text showing. If it says a file is missing, upload the files again and make sure all 94 are selected.
 
 At this point everything works except group sharing. Notes are saved on each person's own device.
-
-> Files whose names start with a dot (`.github`, `.nojekyll`) are hidden on Mac and Windows and often don't upload. That's fine. The only thing that needs one is the nightly backup, and "Turn on nightly backups" below shows how to add it by hand.
 
 ## 2. Turn on group sharing (10 minutes)
 
 ### Create the database
 1. Go to [supabase.com](https://supabase.com), sign up and click **New project**. The Free plan is fine to start. Save the database password somewhere safe.
-2. When it's ready, open **SQL Editor → New query**. Paste in the whole of [`supabase/schema.sql`](supabase/schema.sql), then click **Run**.
+2. When it's ready, open **SQL Editor → New query**. Paste in the whole of `schema.sql`, then click **Run**.
 3. Open **Project Settings → API** (or the **Connect** button) and copy two things:
    - **Project URL**
    - the **anon / public** key. This key is meant to be public; the security rules in `schema.sql` protect the data.
@@ -101,14 +103,14 @@ Notes are kept safe in several layers:
 | **Private by default** | Notes are "Only me" unless shared with a group. Only group members can read a group's notes, replies, highlights or live cursors. |
 
 ### Turn on nightly backups
-0. If your repository has no `.github/workflows/backup.yml` file, add it: click **Add file → Create new file**, type `.github/workflows/backup.yml` as the name, and paste in the contents of that file from the zip. You may need to show hidden files to open it, or open it in any text editor.
+0. Add the backup job: in GitHub click **Add file → Create new file**, type `.github/workflows/backup.yml` as the name, paste in the contents of `backup-workflow.yml`, and click **Commit changes**.
 1. In Supabase, click **Connect** and copy the **Session pooler** connection string. Use this one, not "Direct connection", because GitHub's servers can't reach the direct one. Put your database password into it.
 2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret** and add:
    - `SUPABASE_DB_URL`: the connection string from step 1
    - `BACKUP_PASSPHRASE`: a long passphrase. **Write it down somewhere safe**; you'll need it to restore.
 3. Open **Actions → Nightly backup → Run workflow** once to check it works. After that it runs by itself every night.
 
-To restore, download a backup from **Actions → Nightly backup → (a run) → Artifacts**. Then run [`supabase/restore.sh`](supabase/restore.sh) against a new, empty Supabase project. Someone comfortable with a terminal can do this in a few minutes.
+To restore, download a backup from **Actions → Nightly backup → (a run) → Artifacts**. Then run `restore.sh` against a new, empty Supabase project. Someone comfortable with a terminal can do this in a few minutes.
 
 ### Free plan vs. Pro
 The free Supabase plan pauses a project after a week with no activity, and it has no built-in daily backups. The nightly backup above covers both: it keeps the project awake and gives you 90 days of your own copies.
@@ -123,16 +125,19 @@ If your church comes to depend on it, Supabase Pro adds daily backups, kept for 
 - Tyndale Open Study Notes: © Tyndale House Publishers, CC BY-SA 4.0
 - Greek and Hebrew text, glosses, grammar and lexicons (Abbott-Smith, Brown-Driver-Briggs): STEPBible.org (Tyndale House, Cambridge), CC BY 4.0
 - English to Greek/Hebrew word alignment: Clear Bible, CC BY 4.0
-- Sign-in and database: [supabase-js](https://github.com/supabase/supabase-js), MIT, included in `vendor/`
+- Sign-in and database: [supabase-js](https://github.com/supabase/supabase-js), MIT, included as `supabase.js`
 
 ## For developers
 
 - `index.html`: the whole reading app (no build step)
 - `cloud.js`: sign-in, groups, notes, replies, reactions, shared highlights and live cursors
 - `config.js`: your Supabase URL and anon key
-- `data/text/`: BSB and KJV, a few books per file
-- `data/study/`: Tyndale notes, cross-references and Greek/Hebrew, one file per book
-- other files in `data/`: lexicons, grammar, and the whole Bible for search
-- `supabase/schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
+- `supabase.js`: supabase-js, bundled so the app doesn't depend on a CDN
+- `text-1.txt` … `text-13.txt`: BSB and KJV, a few books per file
+- `study-GEN.txt` … `study-REV.txt`: Tyndale notes, cross-references and Greek/Hebrew, one file per book
+- `lex-G.txt`, `lex-H.txt`, `morph.txt`, `conc.txt`: lexicons, grammar codes and Strong's concordance
+- `bible-BSB.txt`, `bible-KJV.txt`: whole Bibles, used for search
+- `schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
+- `restore.sh`, `backup-workflow.yml`: backups
 
-Live cursors use a private Supabase Realtime channel per group (`group:<id>`). Its access rules are at the end of `schema.sql`.
+The data files are gzip-compressed JSON, base64-encoded. Live cursors use a private Supabase Realtime channel per group (`group:<id>`); its access rules are at the end of `schema.sql`.
