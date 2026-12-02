@@ -422,3 +422,27 @@ begin
     alter publication supabase_realtime add table public.marks;
   end if;
 end $$;
+
+-- ───────────────────────── v5: leaders can delete a group ─────────────────────────
+-- Nobody loses their writing: every member's group notes and replies are copied back to them as private notes first.
+-- Then the group, its members list, shared notes, replies and reactions are removed. Shared highlights and markup become private.
+create or replace function public.delete_group(g uuid, confirm_name text) returns void
+language plpgsql security definer set search_path = public as $$
+declare gname text;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not is_leader(g) then raise exception 'Only a leader can delete a group'; end if;
+  select name into gname from groups where id = g;
+  if gname is null then raise exception 'No group like that'; end if;
+  if lower(btrim(coalesce(confirm_name, ''))) <> lower(btrim(gname)) then raise exception 'Type the group name exactly to delete it'; end if;
+  insert into notes (author, ref, body, created_at, updated_at)
+    select n.author, n.ref, left('[' || gname || '] ' || n.body, 4000), n.created_at, n.updated_at
+    from notes n where n.group_id = g and n.deleted_at is null;
+  insert into notes (author, ref, body, created_at, updated_at)
+    select r.author, n.ref, left('[' || gname || ', reply to ' || coalesce(p.first_name || ' ' || p.last_initial || '.', 'a note') || '] ' || r.body, 4000), r.created_at, r.updated_at
+    from replies r join notes n on n.id = r.note_id left join profiles p on p.id = n.author
+    where r.group_id = g and r.deleted_at is null and n.deleted_at is null;
+  delete from groups where id = g;
+end $$;
+revoke all on function public.delete_group(uuid, text) from public, anon;
+grant execute on function public.delete_group(uuid, text) to authenticated;

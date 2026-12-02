@@ -89,6 +89,7 @@ Whoever starts a group is its **leader**. Leaders can:
 - hide a note or reply
 - see and restore deleted notes
 - download the group's notes
+- delete the group (Group › Delete this group). Everyone's notes and replies are kept as their own private notes.
 - turn on **Teach with my layout** (Layout button) so the group sees the same windows and verse
 
 **Updating from an earlier version?** Run the whole of `supabase/schema.sql` again in the SQL Editor (it's safe to re-run). That adds the table for shared markup. Until you do, markup still works but stays on each person's device.

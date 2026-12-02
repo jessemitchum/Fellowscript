@@ -167,7 +167,7 @@ async function reloadMembers() {
     const mem = await fetchAll(() => SB.from("members").select("user_id, role, profiles(first_name, last_initial)").eq("group_id", GID));
     MEMBERS = mem.map(m => ({ id: m.user_id, role: m.role, name: fullName(m.profiles) }));
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
-    if (!MEMBERS.some(m => m.id === ME.id)) { await loadGroups(); await selectGroup((GROUPS[0] || {}).id); return; }
+    if (!MEMBERS.some(m => m.id === ME.id)) { const gone = groupName(); await loadGroups(); await selectGroup((GROUPS[0] || {}).id); if (gone) toast(`You're no longer in ${gone}. Your notes from it are kept as private notes.`); return; }
     ROLE = (MEMBERS.find(m => m.id === ME.id) || {}).role || ROLE;
   } catch (e) {}
   refreshMine();
@@ -596,6 +596,9 @@ function groupOv() {
    <div class="lbl">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2" autocapitalize="characters" maxlength="10"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>
    <div class="lbl" style="margin-top:22px">Account</div><div class="set"><span>${esc(fullName(PROF))}${ME.email ? " · " + esc(ME.email) : ""}</span><span style="display:flex;gap:6px"><button class="chip" data-a="editname">Change name</button><button class="chip" data-a="signout">Sign out</button></span></div>
    ${g ? `<div class="frow"><button class="chip" data-a="gleave">Leave ${esc(g.name)}</button></div>` : ""}
+   ${g && isLeader() ? `<div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">Delete this group</div>
+     <p class="tip" style="margin:0 0 10px">This removes ${esc(g.name)} for everyone: its members list, shared notes, replies and reactions. Nobody loses their writing. Each person's notes and replies are copied back to them as private notes, labeled “${esc(g.name)}”. Shared highlights and markup become private. This can't be undone.</p>
+     <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div>` : ""}
    </div>`);
   const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", e => { closeOv(); selectGroup(e.target.value); });
 }
@@ -743,6 +746,16 @@ async function cloudAction(a, d, t) {
       const { error } = await SB.from("members").delete().match({ group_id: GID, user_id: ME.id });
       if (error) { fail(error); return true; }
       await loadGroups(); await selectGroup((GROUPS[0] || {}).id); closeOv(); toast("You left the group"); return true;
+    }
+    case "gdelete": {
+      const g = GROUPS.find(x => x.id === GID); if (!g) return true;
+      const typed = ($("#gdelname", dlg) || {}).value || "";
+      if (typed.trim().toLowerCase() !== g.name.trim().toLowerCase()) { toast(`Type “${g.name}” to confirm`); $("#gdelname", dlg)?.focus(); return true; }
+      t.disabled = true; t.textContent = "Deleting…";
+      const { error } = await SB.rpc("delete_group", { g: g.id, confirm_name: typed });
+      if (error) { t.disabled = false; t.textContent = "Delete"; toast(/function|schema cache|does not exist/i.test(error.message || "") ? "This needs the latest schema.sql. In Supabase, open SQL Editor, run it, then try again." : error.message); return true; }
+      S.teach = false; save();
+      await loadGroups(); await selectGroup((GROUPS[0] || {}).id); closeOv(); toast(`${g.name} was deleted. Everyone's notes were kept as private notes.`); return true;
     }
     case "grole": { const { error } = await SB.rpc("set_role", { g: GID, member: d.u, new_role: d.r }); if (error) { fail(error); return true; } await reloadMembers(); groupOv(); return true; }
     case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" on mimétés: ${inviteLink(g.code)}\nOpen the link, type your first name and last initial, and tap Join. (Group code: ${g.code})`); return true; }
