@@ -496,6 +496,15 @@ body.nohere .here{display:none}
 .tdots{display:flex;justify-content:center;gap:6px;margin:18px 0 4px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--acc);width:20px;border-radius:4px}
 .tnav{justify-content:center;margin-top:12px}.tnav .btn{min-width:110px;justify-content:center}
 .linkb{margin-top:10px;font-size:13px;font-weight:600;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+
+.xbtn{display:inline-flex!important;align-items:center;gap:5px}.xbtn svg{width:16px;height:16px;flex:none}.xbtn .xlab:empty{display:none}
+.trm{display:none;align-items:center;gap:3px;height:36px;padding:0 10px 0 12px;border-radius:11px;background:var(--hover);font:600 13px var(--ui);color:var(--ink);white-space:nowrap;max-width:132px;flex:none}
+.trm .trml{overflow:hidden;text-overflow:ellipsis}.trm svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:899px){.top .seg{display:none}.trm.mbl{display:inline-flex}}
+.xv{font-family:var(--serif),"Noto Serif Thai","Noto Serif",serif}
+.xattr{margin:28px 0 0;font:12.5px var(--ui);color:var(--mute)}.xattr a{color:var(--acc)}
+.xrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.xrow span{font-size:12.5px;color:var(--mute)}
+.xsel{padding:14px 16px;border-radius:14px;background:var(--accbg)}.xsel b{font-size:16px}
 /* phone tab bar */
 @media (min-width:900px){.tabbar{display:none!important}}
 .tabbar{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;height:62px;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(20,30,25,.14),0 0 0 1px var(--line);display:flex;align-items:center;justify-content:space-around;transition:transform .2s}
@@ -537,8 +546,9 @@ body.nohere .here{display:none}
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
   <div class="sp"></div>
   <div class="seg" role="group" aria-label="Translation">
-   <button data-a="tr" data-t="BSB">BSB</button><button data-a="tr" data-t="KJV">KJV</button><button data-a="tr" data-t="BOTH"><span class="dsk">Side by side</span><span class="mbl">Both</span></button>
+   <button data-a="tr" data-t="BSB">BSB</button><button data-a="tr" data-t="KJV">KJV</button><button data-a="tr" data-t="BOTH"><span class="dsk">Side by side</span><span class="mbl">Both</span></button><button data-a="trpick" class="xbtn" aria-label="More translations" title="More translations"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="xlab"></span></button>
   </div>
+  <button class="trm mbl" data-a="trpick" aria-label="Choose a translation"><span class="trml">BSB</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib dsk" data-a="side" aria-label="Show or hide the study panel" title="Study panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
   <button class="lbtn" data-a="layout" aria-label="Customize layout"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg><span>Layout</span></button>
   <button class="ib tsearch" data-a="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
@@ -561,9 +571,9 @@ body.nohere .here{display:none}
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612021045"></script>
-<script src="config.js?v=202612021045"></script>
-<script src="cloud.js?v=202612021045"></script>
+<script src="supabase.js?v=202612021459"></script>
+<script src="config.js?v=202612021459"></script>
+<script src="cloud.js?v=202612021459"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
@@ -574,7 +584,7 @@ const bn=b=>B[b][0],ab=b=>B[b][1].split("|")[0];
 const IC={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',trace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',expand:'<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'};
 
 /* ---------- state ---------- */
-const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
+const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("mimetes1")||"{}"))}catch(e){S={...DEF}}
 const setHash=(h,push)=>{try{if(location.hash!==h)history[push?"pushState":"replaceState"](null,"",h)}catch(e){try{if(push)history.replaceState(null,"",h)}catch(_){}}};
 const save=()=>{try{localStorage.setItem("mimetes1",JSON.stringify(S))}catch(e){}};
@@ -657,17 +667,29 @@ function chapterTitle(){return `${bn(S.b)} ${S.c}`}
 async function render(opts={}){
   const tok=++renderTok,{b,c}=S;
   $("#refb").firstChild.nodeValue=window.innerWidth<420&&bn(b).length>9?`${ab(b)} ${c} `:`${chapterTitle()} `;
-  $$(".seg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.t===S.tr));
+  $$(".seg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.t?x.dataset.t===S.tr:String(XUSE())));$$(".xbtn .xlab").forEach(x=>x.textContent=XUSE()?xShort(S.xt):"");$$(".trml").forEach(x=>x.textContent=S.tr==="X"?xShort(S.xt):S.tr==="BX"?"BSB+"+xShort(S.xt):S.tr==="BOTH"?"BSB+KJV":S.tr);
   $("[data-a=prev]").disabled=b===0&&c===1;$("[data-a=next]").disabled=b===65&&c===B[65][5];
   document.title=`${chapterTitle()} · Fellowscript`;
   if(!cur||cur.b!==b)readEl.innerHTML=`<div class="col"><div class="load">Loading ${esc(bn(b))}…</div></div>`;
   let K;try{K=await book(b)}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload <b>all</b> the files from the Fellowscript folder to your GitHub repository (select them all at once), wait a minute, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
   if(tok!==renderTok)return;
-  cur={b,c,K};
+  if((S.tr==="X"||S.tr==="BX")&&!S.xt)S.tr="BSB";
+  let xv=null,xerr=false;
+  if(XUSE()){try{xv=await xChapter(S.xt.id,b,c)}catch(e){xerr=true}if(tok!==renderTok)return}
+  cur={b,c,K,X:xv};
   const bs=K.BSB[c-1]||[],kj=K.KJV[c-1]||[],n=Math.max(bs.length,kj.length);
   const vcls=v=>{const h=S.hl[`${b}.${c}.${v}`];return `v${h?" hl"+h:""}`};
   let body="";
-  if(S.tr==="BOTH"&&window.innerWidth>=600){
+  const XT=S.xt,xdir=XT&&XT.dir==="rtl"?' dir="rtl"':' dir="auto"',xmsg=()=>xerr?`<p class="load">Couldn't load ${esc(XT.name)}. Check your connection and <button class="chip" data-a="retry">try again</button>, or <button class="chip" data-a="tr" data-t="BSB">read the BSB</button>.</p>`:`<p class="load">${esc(XT.name)} doesn't include ${esc(chapterTitle())}. <button class="chip" data-a="tr" data-t="BSB">Read it in the BSB</button></p>`;
+  if(S.tr==="X"){
+    if(!xv||!xv.length)body=xmsg();
+    else{body=`<div class="${S.lines?"lines":""}">`;for(let v=1;v<=xv.length;v++){if(xv[v-1]==null)continue;body+=`<span class="${vcls(v)} xv" data-v="${v}" data-tr="X"${xdir}><sup class="vn">${v}</sup>${esc(xv[v-1])}</span> `}body+=`</div>`}
+  }else if(S.tr==="BX"&&window.innerWidth>=600){
+    body=`<div class="phead"><div>Berean Standard Bible</div><div dir="auto">${esc(XT.name)}</div></div>`+(xv&&xv.length?"":`<div class="prow"><span></span><span class="xv">${xmsg()}</span></div>`);
+    for(let v=1;v<=bs.length;v++)body+=`<div class="prow"><span class="${vcls(v)}" data-v="${v}" data-tr="BSB"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span><span class="${vcls(v)} xv" data-v="${v}" data-tr="X"${xdir}>${xv&&xv[v-1]!=null?`<sup class="vn">${v}</sup>${esc(xv[v-1])}`:""}</span></div>`;
+  }else if(S.tr==="BX"){
+    body=`<div class="stack">`+(xv&&xv.length?"":xmsg());for(let v=1;v<=bs.length;v++){body+=`<span class="${vcls(v)}" data-v="${v}" data-tr="BSB" style="display:block"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span>`;if(xv&&xv[v-1]!=null)body+=`<span class="kjl xv ${vcls(v)}" data-v="${v}" data-tr="X"${xdir}><b style="font:600 10px var(--ui);letter-spacing:.06em;margin-right:6px">${esc(xShort(XT))}</b>${esc(xv[v-1])}</span>`}body+=`</div>`;
+  }else if(S.tr==="BOTH"&&window.innerWidth>=600){
     body=`<div class="phead"><div>Berean Standard Bible</div><div>King James Version</div></div>`;
     for(let v=1;v<=n;v++)body+=`<div class="prow"><span class="${vcls(v)}" data-v="${v}" data-tr="BSB"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span><span class="${vcls(v)} kj" data-v="${v}" data-tr="KJV"><sup class="vn">${v}</sup>${wordsHTML(kj[v-1],"KJV",b,c,v)}</span></div>`;
   }else if(S.tr==="BOTH"){
@@ -677,9 +699,10 @@ async function render(opts={}){
     for(let v=1;v<=src.length;v++)body+=`<span class="${vcls(v)}" data-v="${v}" data-tr="${S.tr}"><sup class="vn">${v}</sup>${wordsHTML(src[v-1],S.tr,b,c,v)}</span> `;body+=`</div>`;
   }
   const prev=c>1||b>0,next=!(b===65&&c===B[65][5]);
-  readEl.innerHTML=`<div class="col"><div class="chh"><h1>${esc(chapterTitle())}</h1><small>${S.tr==="BOTH"?"BSB · KJV":S.tr==="KJV"?"King James Version":"Berean Standard Bible"}</small></div><div class="txt">${body}</div>
+  readEl.innerHTML=`<div class="col"><div class="chh"><h1>${esc(chapterTitle())}</h1><small dir="auto">${S.tr==="X"?esc(S.xt.name):S.tr==="BX"?"BSB · "+esc(xShort(S.xt)):S.tr==="BOTH"?"BSB · KJV":S.tr==="KJV"?"King James Version":"Berean Standard Bible"}</small></div><div class="txt">${body}</div>
+   ${XUSE()&&xv&&xv.length?`<p class="xattr" dir="auto">${esc(S.xt.name)}${S.xt.lic||S.xt.web?` · <a href="${esc(S.xt.lic||S.xt.web)}" target="_blank" rel="noopener">License</a>`:""} · Text from the Free Use Bible API</p>`:""}
    <div class="chnav">${prev?`<button data-a="prev">${IC.back}${esc(prevLabel())}</button>`:"<span></span>"}${next?`<button data-a="next">${esc(nextLabel())}${IC.next}</button>`:""}</div></div>`;
-  readEl.classList.toggle("par",S.tr==="BOTH");
+  readEl.classList.toggle("par",S.tr==="BOTH"||S.tr==="BX");
   if(opts.scroll==="keep")showVerse();
   else if(opts.scroll!==false){if(S.v>1){const el=$(`.v[data-v="${S.v}"]`,readEl);if(el)el.scrollIntoView({block:"center"})}else readEl.scrollTop=0}
   markSel();markNotes();applyGHL();applyMarks();renderPeers();applyTrace();panel();
@@ -727,7 +750,7 @@ async function panel(){
     for(const id of order){
       if(id==="study"){if(!winOn("study")&&!W&&!SRC)continue;h+=`<section class="win study${S.wcol.study?" wcl":""}" data-w="study">${study}</section>`;continue}
       if(!winOn(id))continue;
-      h+=`<section class="win${S.wcol[id]?" wcl":""}" data-w="${id}"><header class="wh"><span class="wi">${WINS[id][1]}</span><h3>${esc(id==="kjv"?(S.tr==="KJV"?"BSB":"KJV"):WINS[id][0])}</h3><span class="sp"></span><small>${esc(refLabel(b,c,v))}</small>${colB(id)}</header><div class="wb" id="wb-${id}"><div class="empty">Loading…</div></div></section>`}
+      h+=`<section class="win${S.wcol[id]?" wcl":""}" data-w="${id}"><header class="wh"><span class="wi">${WINS[id][1]}</span><h3 dir="auto">${esc(id==="kjv"?(S.xt&&S.tr!=="X"&&S.tr!=="BX"?xShort(S.xt):S.tr==="KJV"||S.tr==="X"||S.tr==="BX"?"BSB":"KJV"):WINS[id][0])}</h3><span class="sp"></span><small>${esc(refLabel(b,c,v))}</small>${colB(id)}</header><div class="wb" id="wb-${id}"><div class="empty">Loading…</div></div></section>`}
     host.innerHTML=h||`<section class="win"><div class="whint">Every window is turned off. <button class="chip" data-a="layout">Choose windows</button></div></section>`;
     const fill=async(id,fn)=>{const el=$("#wb-"+id,host);if(!el||S.wcol[id])return;try{const x=await fn();if(tok===panelTok&&el.isConnected)el.innerHTML=x}catch(e){if(tok===panelTok)el.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}};
     fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v));fill("kjv",()=>kjvView(b,c,v));
@@ -743,7 +766,9 @@ async function panel(){
   }catch(e){if(tok===panelTok)pb.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}
 }
 async function kjvView(b,c,v){
-  const K=cur&&cur.b===b?cur.K:await book(b),other=S.tr==="KJV"?"BSB":"KJV",vs=K[other][c-1]||[];
+  const K=cur&&cur.b===b?cur.K:await book(b);
+  if(S.xt&&S.tr!=="X"&&S.tr!=="BX"){let xv=null;try{xv=await xChapter(S.xt.id,b,c)}catch(e){}if(xv&&xv.length){const a=Math.max(1,v-1),z=Math.min(xv.length,v+1);let h="";for(let i=a;i<=z;i++)if(xv[i-1]!=null)h+=`<p class="kv${i===v?" on":""}" dir="auto"><sup>${i}</sup>${esc(xv[i-1])}</p>`;return h+`<p class="about" dir="auto">${esc(S.xt.name)}${S.xt.lic?` · <a href="${esc(S.xt.lic)}" target="_blank" rel="noopener">License</a>`:""}</p>`}}
+  const other=S.tr==="KJV"?"BSB":"KJV",vs=K[other][c-1]||[];
   const a=Math.max(1,v-1),z=Math.min(vs.length,v+1);let h="";
   for(let i=a;i<=z;i++)h+=`<p class="kv${i===v?" on":""}"><sup>${i}</sup>${esc(vs[i-1]||"")}</p>`;
   return h+`<p class="about">${other==="KJV"?"King James Version":"Berean Standard Bible"} (public domain).</p>`;
@@ -811,11 +836,51 @@ function layoutOv(){
 }
 
 
+
+/* ---------- more translations (Free Use Bible API) ---------- */
+const XAPI="https://bible.helloao.org/api/",XCACHE=new Map();let XLIST=null;
+const XUSE=()=>!!S.xt&&(S.tr==="X"||S.tr==="BX");
+async function xChapter(id,b,c){const k=`${id}/${CODES[b]}/${c}`;if(XCACHE.has(k))return XCACHE.get(k);
+  const p=(async()=>{let r;try{r=await fetch(XAPI+k+".json")}catch(e){throw new Error("offline")}
+    if(r.status===404||r.status===403)return null;if(!r.ok)throw new Error("http");
+    const j=await r.json(),vs=[];
+    for(const it of (j.chapter&&j.chapter.content)||[]){if(!it||it.type!=="verse"||!it.number)continue;let t="";
+      for(const x of it.content||[]){if(typeof x==="string")t+=x+" ";else if(x&&typeof x.text==="string")t+=x.text+" ";else if(x&&x.lineBreak)t+=" "}
+      t=t.replace(/\s+/g," ").replace(/\s+([,.;:!?)\]])/g,"$1").trim();vs[it.number-1]=vs[it.number-1]?vs[it.number-1]+" "+t:t}
+    return vs})();
+  XCACHE.set(k,p);p.catch(()=>XCACHE.delete(k));return p}
+async function xList(){if(XLIST)return XLIST;const r=await fetch(XAPI+"available_translations.json");if(!r.ok)throw new Error("http");const j=await r.json();
+  XLIST=(j.translations||[]).filter(t=>t&&t.id&&(!t.availableFormats||t.availableFormats.includes("json"))).map(t=>({id:t.id,name:t.name||t.englishName||t.id,en:t.englishName||"",short:t.shortName||t.id,lang:t.languageName||"",langEn:t.languageEnglishName||t.language||"",dir:t.textDirection==="rtl"?"rtl":"ltr",web:t.website||"",lic:t.licenseUrl||"",pd:!!(t.license&&t.license.publicDomain),books:t.numberOfBooks||0}));return XLIST}
+const xShort=t=>String(t.short||t.id).slice(0,10);
+const XLANGS=[["Thai","Thai"],["Spanish","Spanish"],["Polish","Polish"],["Japanese","Japanese"],["Chinese","Chinese"],["Korean","Korean"],["Arabic","Arabic"],["French","French"]];
+let XQ="",XSEL=null;
+function trOv(){
+  const cur0=S.xt,sel=XSEL||cur0;
+  const pick=t=>`<button class="hit xrow" data-a="xpick" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span>${esc([t.langEn||t.lang,t.en&&t.en!==t.name?t.en:"",t.books&&t.books<66?(t.books===27?"New Testament only":t.books+" books"):""].filter(Boolean).join(" · "))}</span></button>`;
+  openOv(`<div class="dh"><h3>Translations</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   <div class="lbl" style="margin-top:0">Built in</div>
+   <div class="segs" style="margin:0 0 6px"><button data-a="trset" data-t="BSB" aria-pressed="${S.tr==="BSB"}">BSB</button><button data-a="trset" data-t="KJV" aria-pressed="${S.tr==="KJV"}">KJV</button><button data-a="trset" data-t="BOTH" aria-pressed="${S.tr==="BOTH"}">BSB + KJV</button></div>
+   <p class="tip" style="margin:0 0 18px">These two include word study: tap any word for its Greek or Hebrew.</p>
+   ${sel?`<div class="xsel"><div class="lbl" style="margin:0 0 4px">${esc(sel.langEn||sel.lang||"Selected")}</div><b dir="auto">${esc(sel.name)}</b>
+     <div class="frow" style="margin-top:10px"><button class="btn" data-a="trset" data-t="X">Read this</button><button class="btn ghost" data-a="trset" data-t="BX">Side by side with BSB</button></div>
+     <p class="tip" style="margin:8px 0 0">${sel.lic||sel.web?`<a href="${esc(sel.lic||sel.web)}" target="_blank" rel="noopener">License and source</a> · `:""}Study notes and word study stay in English.</p></div>`:""}
+   <div class="lbl" style="margin-top:18px">More translations</div>
+   <div class="frow" style="margin:0 0 8px"><input class="field" id="xq" placeholder="Search by language or name" value="${esc(XQ)}" autocomplete="off" autocapitalize="off" aria-label="Search translations"></div>
+   <div class="xr" style="margin-bottom:8px">${XLANGS.map(([q,l])=>`<button class="chip" data-a="xlang" data-q="${q}">${l}</button>`).join("")}</div>
+   <div id="xres"><div class="empty">Loading translations…</div></div>
+   <p class="tip">From the free, open <a href="https://bible.helloao.org" target="_blank" rel="noopener">Free Use Bible API</a> by AO Lab. Each translation has its own license; check it before printing or sharing copies.</p></div>`);
+  const show=()=>{const el=$("#xres",dlg);if(!el||!XLIST)return;const q=XQ.trim().toLowerCase();
+    const hits=XLIST.filter(t=>!q||[t.name,t.en,t.lang,t.langEn,t.short,t.id].some(x=>String(x).toLowerCase().includes(q)));
+    el.innerHTML=hits.length?hits.slice(0,80).map(pick).join("")+(hits.length>80?`<p class="tip">${hits.length-80} more. Type to narrow the list.</p>`:""):`<div class="empty">No translations match “${esc(XQ)}”.</div>`};
+  xList().then(show).catch(()=>{const el=$("#xres",dlg);if(el)el.innerHTML=`<div class="empty">Couldn't load the list of translations. Check your connection. <button class="chip" data-a="trpick">Try again</button></div>`});
+  const i=$("#xq",dlg);if(i)i.addEventListener("input",e=>{XQ=e.target.value;show()});
+}
+
 /* ---------- help & tour ---------- */
 const HELP=[
 ["start","Getting started",`<p>Fellowscript is a place to read the Bible, study it closely and talk about it with your group. It's free, and there's nothing to install.</p>
 <ol><li><b>Choose a passage.</b> Tap the book and chapter at the top (like “John 3”). Use the arrows beside it, or swipe, to move between chapters.</li>
-<li><b>Choose a translation.</b> <b>BSB</b> (Berean Standard Bible) or <b>KJV</b>, or <b>Side by side</b> (“Both” on a phone) to read them together.</li>
+<li><b>Choose a translation.</b> <b>BSB</b> (Berean Standard Bible) or <b>KJV</b>, or <b>Side by side</b> to read them together. For other languages, tap the <b>globe</b> (on a phone, the translation button at the top), search for a language like <i>Thai</i> or <i>Spanish</i>, then choose <b>Read this</b> or <b>Side by side with BSB</b>. Tapping a word for its Greek or Hebrew works in the BSB and KJV.</li>
 <li><b>Search.</b> Tap the magnifying glass. Type a word (<i>grace</i>), a phrase in quotes (<i>"born again"</i>), a reference (<i>Rom 8:28</i>) or a Strong's number (<i>G26</i>).</li>
 <li><b>Make it comfortable.</b> In <b>Settings</b> (the gear, or ⋯ on a phone) you can change the text size, show one verse per line, and switch to dark mode.</li></ol>
 <p class="tip"><b>Put it on your home screen.</b> iPhone: tap Share, then <b>Add to Home Screen</b>. Android: open the browser menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p>`],
@@ -1100,7 +1165,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 1.6 (Dec 2) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 1.7 (Dec 2) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
@@ -1134,6 +1199,10 @@ document.addEventListener("click",async e=>{
     case"closesheet":closeSheet();break;
     case"side":S.lay.side=!S.lay.side;S.side=S.lay.side;save();applyLook();if(S.lay.side)panel();break;
     case"layout":layoutOv();break;
+    case"trpick":XSEL=null;trOv();break;
+    case"xlang":XQ=d.q;{const i=$("#xq",dlg);if(i){i.value=XQ;i.dispatchEvent(new Event("input"))}}break;
+    case"xpick":{const t=(XLIST||[]).find(x=>x.id===d.id);if(!t)break;XSEL=t;const q=XQ;trOv();XQ=q;$(".xsel",dlg)?.scrollIntoView({block:"nearest"});break}
+    case"trset":{if((d.t==="X"||d.t==="BX")){const t=XSEL||S.xt;if(!t)break;S.xt=t}if(W&&d.t!=="BOTH"&&d.t!==(W&&W.tr)){W=null;if(S.tab==="word")S.tab="notes"}S.tr=d.t;XSEL=null;save();closeOv();render({scroll:"keep"});break}
     case"help":helpOv(d.s||"");break;
     case"tour":closeOv();tourOv(0);break;
     case"tourgo":tourOv(+d.i);break;
@@ -1174,7 +1243,7 @@ document.addEventListener("click",async e=>{
     case"bigsheet":sheet.classList.toggle("big");break;
     case"hlv":{const k=`${S.b}.${S.c}.${S.v}`;if(+d.c)S.hl[k]=+d.c;else delete S.hl[k];save();refreshVerseCls();cloudHL("v",k,+d.c);panel();break}
     case"hlw":{if(!W)break;const k=`${W.tr}|${S.b}.${S.c}.${W.v}.${W.i}`,el=$(`.v[data-v="${W.v}"][data-tr="${W.tr}"] .w[data-i="${W.i}"]`,readEl);if(+d.c)S.hl;if(+d.c)S.whl[k]=+d.c;else delete S.whl[k];save();cloudHL("w",k,+d.c);if(el){for(let n=1;n<=5;n++)el.classList.toggle("hl"+n,S.whl[k]==n)}panel();toast(+d.c?"Word highlighted":"Highlight removed");break}
-    case"copyv":{const v=S.v||1,tx=S.tr==="KJV"?cur.K.KJV[S.c-1][v-1]:cur.K.BSB[S.c-1][v-1];copy(`${tx} (${refLabel(S.b,S.c,v)} ${S.tr==="KJV"?"KJV":"BSB"})`);break}
+    case"copyv":{const v=S.v||1,isX=S.tr==="X"&&cur.X&&cur.X[v-1]!=null,tx=isX?cur.X[v-1]:S.tr==="KJV"?cur.K.KJV[S.c-1][v-1]:cur.K.BSB[S.c-1][v-1];copy(`${tx} (${refLabel(S.b,S.c,v)} ${isX?xShort(S.xt):S.tr==="KJV"?"KJV":"BSB"})`);break}
     case"osrc":SRC={j:+d.j};W=null;S.tab="word";markSel();panel();break;
     case"more":{const df=t.previousElementSibling;df.classList.remove("clip");t.remove();break}
     case"trace":{TRACE=TRACE?.k===d.k?null:{k:d.k,l:d.l};await applyTrace();panel();if(narrow()&&TRACE){sheet.classList.remove("big")}break}
