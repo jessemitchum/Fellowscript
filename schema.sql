@@ -387,3 +387,38 @@ alter table public.groups add column if not exists call_url text;
 alter table public.groups drop constraint if exists groups_call_ok;
 alter table public.groups add constraint groups_call_ok check (
   call_url is null or call_url ~ '^https://[a-z0-9-]+\.daily\.co/[A-Za-z0-9_-]{1,64}$');
+
+-- ───────────────────────── v4: markup (underline, circle, box, symbols, tags, links) ─────────────────────────
+create table if not exists public.marks (
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  tr         text not null check (tr in ('BSB', 'KJV')),
+  ref        text not null check (ref ~ '^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}$'),
+  word       int  not null default -1 check (word >= -1 and word < 400),
+  kind       text not null check (kind in ('style', 'sym', 'tag', 'link')),
+  value      text not null check (char_length(value) between 1 and 300),
+  group_id   uuid references public.groups (id) on delete set null,   -- null = only me
+  updated_at timestamptz not null default now(),
+  primary key (user_id, tr, ref, word, kind)
+);
+create index if not exists marks_group on public.marks (group_id);
+alter table public.marks enable row level security;
+drop policy if exists marks_read on public.marks;
+create policy marks_read on public.marks for select to authenticated
+  using (user_id = auth.uid() or (group_id is not null and is_member(group_id)));
+drop policy if exists marks_write on public.marks;
+create policy marks_write on public.marks for insert to authenticated
+  with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+drop policy if exists marks_change on public.marks;
+create policy marks_change on public.marks for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+drop policy if exists marks_remove on public.marks;
+create policy marks_remove on public.marks for delete to authenticated using (user_id = auth.uid());
+revoke all on public.marks from anon;
+grant select, insert, update, delete on public.marks to authenticated;
+alter table public.marks replica identity full;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'marks') then
+    alter publication supabase_realtime add table public.marks;
+  end if;
+end $$;

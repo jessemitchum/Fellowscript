@@ -340,16 +340,164 @@ details.art summary span{font-weight:600}
 .cdot{width:8px;height:8px;border-radius:50%;background:#ff5a5a;flex:none;animation:blink 1.6s infinite}
 .callf{flex:1;min-height:0;background:#111}
 .cload{color:#ddd;display:grid;place-items:center;height:100%;font-size:14px}
+.cerr{height:100%;overflow:auto;box-sizing:border-box;padding:16px 18px;color:#eee;font-size:14px;line-height:1.5;background:#1a1e1c}
+.cerr b{font-size:15px}.cerr p{margin:6px 0}.cerr .cdet{color:#9b9d97;font-size:12px}
+.cerr .frow{flex-wrap:wrap}.cerr .btn.ghost{color:#eee;border-color:#3a403d;display:inline-flex;align-items:center;text-decoration:none}
 @media (max-width:899px){
  .callw{position:relative;z-index:1;left:auto;right:auto;top:auto;bottom:auto;flex:none;width:auto;height:min(34vh,280px);border-radius:0;box-shadow:none}
  .callw.big{width:auto;height:min(60vh,520px)}
  .callw.min{width:auto;height:44px}
 }
 @media (max-width:600px){.brandm{display:grid;place-items:center;width:34px;height:34px;flex:none;margin-right:2px}.brandm img{border-radius:8px}.top .ib[data-a=prev],.top .ib[data-a=next]{display:none}.chh h1{font-size:32px}}
+
+/* ===== v1.5 workspace: rail, cards, windows, markup ===== */
+button{white-space:nowrap}
+.appc{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.rail{display:none}
+.lbtn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:500;color:var(--ink);flex:none}
+.lbtn:hover{background:var(--hover)}
+.lbtn svg{width:17px;height:17px}
+.lbtn[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:transparent}
+.sidecol{display:contents}
+@media (min-width:900px){
+ .app{flex-direction:row}
+ .rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;flex:none;padding:16px 0;background:var(--card);border-right:1px solid var(--line)}
+ .rlogo{border-radius:10px;margin-bottom:14px}
+ .rb2{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--mute)}
+ .rb2:hover{background:var(--hover);color:var(--ink)}
+ .rb2[aria-pressed=true]{background:var(--accbg);color:var(--acc)}
+ .rb2 svg{width:20px;height:20px}
+ .rail .sp{flex:1}
+ .top{height:68px;padding:0 24px;border-bottom:0;background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;gap:10px}
+ .top .brand,.top .tsearch,.top .tmenu{display:none}
+ .refb,.top .ib[data-a=prev],.top .ib[data-a=next]{background:var(--card);border:1px solid var(--line)}
+ .top .ib{border-radius:11px;width:38px;height:38px}
+ .refb{height:40px;border-radius:12px;font-size:18px}
+ .seg{border:0;background:#ebe7dd}
+ :root[data-theme=dark] .seg{background:var(--hover)}
+ .seg button{height:34px;border-radius:9px;padding:0 14px}
+ .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+ .wk{margin:0 24px 10px;border-radius:14px}
+ .here{margin:0 24px 10px;border:0;background:none;padding:0}
+ .main{gap:18px;padding:0 24px 0 24px}
+ .read{border-radius:22px 22px 0 0;scrollbar-width:thin}
+ .col{background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 1px 2px rgba(30,40,35,.04),0 12px 32px rgba(30,40,35,.06);max-width:820px;min-height:100%;padding:44px 60px 120px}
+ .par .col{max-width:1180px}
+ .sidecol{display:flex;flex-direction:column;gap:14px;width:420px;flex:none;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 24px;scrollbar-width:thin}
+ body.noside .sidecol{display:none}
+ .side{width:auto;border:0;background:none;display:flex;flex-direction:column;gap:14px;min-height:auto}
+ #callslot:empty{display:none}
+ .side .pan{height:auto}
+ .side .pb{overflow:visible;padding:14px 18px 18px}
+ .callw.dock{position:relative;left:auto;bottom:auto;z-index:1;width:auto;height:280px;border-radius:18px;box-shadow:0 8px 24px rgba(30,40,35,.08)}
+ .callw.dock.big{width:auto;height:460px}
+ .callw.dock.min{width:auto;height:44px}
+ body.noside .callw.dock{position:fixed;left:96px;bottom:20px;width:380px}
+}
+.win{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(30,40,35,.04),0 8px 24px rgba(30,40,35,.05);overflow:hidden;flex:none}
+.wh{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 8px 0 16px;border-bottom:1px solid var(--line)}
+.wh .wi{display:flex;color:var(--acc)}.wh .wi svg{width:17px;height:17px}
+.wh h3{margin:0;font:600 13.5px var(--ui);color:var(--ink);white-space:nowrap}
+.wh small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wh .sp{flex:1}
+.wh .ib,.phr .ib{width:32px;height:32px;color:var(--mute)}
+.win.wcl .wb,.win.wcl .pb,.win.wcl .tabs,.win.wcl .tools,.win.wcl .mkb{display:none}
+.win.wcl .wh{border-bottom:0}
+.win .ph{padding:12px 16px 0}
+.win .phr h2{font-size:19px}
+.win.study.wcl .ph{padding-bottom:12px}
+.wb{padding:14px 18px 16px}
+.wb .note:last-child{margin-bottom:0}
+.wb .about{margin-top:12px}
+.kv{font:16px/1.65 var(--serif);color:var(--ink2);margin:0 0 8px}
+.kv.on{color:var(--ink)}
+.kv sup{font:600 10.5px var(--ui);color:var(--acc);margin-right:3px}
+.whint{padding:18px;font-size:14px;color:var(--mute);line-height:1.6}
+/* markup toolbar */
+.mkb{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-top:10px;padding:4px;border-radius:14px;background:var(--hover)}
+.mkt{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--ink2);flex:none}
+.mkt:hover{background:var(--card)}
+.mkt[aria-pressed=true]{background:var(--accbg);color:var(--acc)}
+.mkt svg{width:18px;height:18px}
+.mks{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
+.mkb .segs{margin:0 0 0 auto;flex:none}
+.mkb .segs button{height:26px;padding:0 9px;font-size:12px}
+/* markup on the text */
+:root{--mu:#3b6fd8;--mw:#2e6b5e;--mc:#c4553a;--mbx:#8a4fbf;--ms:#6f746f}
+.w.mk-u{text-decoration:underline 2px var(--mu);text-underline-offset:5px;text-decoration-skip-ink:none}
+.w.mk-w{text-decoration:underline wavy 1.5px var(--mw);text-underline-offset:5px;text-decoration-skip-ink:none}
+.w.mk-c{box-shadow:inset 0 0 0 1.6px var(--mc);border-radius:999px;padding:0 4px;margin:0 -1px}
+.w.mk-b{box-shadow:inset 0 0 0 1.6px var(--mbx);border-radius:3px;padding:0 3px;margin:0 -1px}
+.w.mk-s{text-decoration:line-through 2px var(--ms)}
+.w.mkg{opacity:.92}.w.mkg.mk-c,.w.mkg.mk-b{box-shadow:inset 0 0 0 1.6px var(--gmc,var(--mc))}
+.w.mk-c.lit,.w.mk-b.lit{background:var(--goldsoft)}
+.msym{display:inline-grid;place-items:center;width:1.05em;height:1.05em;border-radius:50%;background:#fbf0cf;color:#a87b0b;vertical-align:-.12em;margin-right:4px;cursor:default}
+.msym svg{width:.68em;height:.68em;stroke-width:2.2}
+.msym.g{background:var(--hover);color:var(--mute)}
+:root[data-theme=dark] .msym{background:#3a321b;color:#e2b23c}
+.mtag{display:inline-flex;align-items:center;height:1.15em;padding:0 .45em;margin-left:.35em;border-radius:999px;background:var(--accbg);color:var(--acc);font:600 .55em/1 var(--ui);vertical-align:.25em;white-space:nowrap;cursor:pointer}
+.mtag.g{background:var(--hover);color:var(--mute)}
+a.ref.mlink{font:600 .6em var(--ui);margin-left:.4em;vertical-align:.2em;white-space:nowrap;background:var(--hover);padding:2px 7px;border-radius:999px;border:0}
+body.nocur .pc{display:none}
+body.nonm .vn.hn::after{display:none}
+body.nohere .here{display:none}
+/* layout drawer */
+.ov.drawer{justify-content:flex-end;padding:16px}
+.ov.drawer .dlg{max-width:420px;max-height:none;height:100%;border-radius:22px}
+.arrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.arr{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:500;color:var(--ink)}
+.arr[aria-pressed=true]{border:2px solid var(--acc);padding:7px}
+.arr i{display:flex;gap:4px;height:40px}.arr i b{flex:1;border-radius:4px;background:var(--hover)}.arr i b:first-child{background:var(--accbg)}
+.lrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
+.lrow .wi{display:flex;color:var(--acc)}.lrow .wi svg{width:17px;height:17px}
+.lrow .t{flex:1;min-width:0}.lrow .t small{display:block;font-weight:400;color:var(--mute);font-size:12px;white-space:normal}
+.lrow .ib{width:30px;height:30px;color:var(--mute)}.lrow .ib svg{width:16px;height:16px}
+.tg{position:relative;width:40px;height:24px;border-radius:999px;background:#d9d4c8;flex:none;transition:background .15s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.tg[aria-pressed=true]{background:var(--acc)}.tg[aria-pressed=true]::after{transform:translateX(16px)}
+:root[data-theme=dark] .tg{background:#3a403d}
+.teach{margin-top:18px;padding:14px 16px;border-radius:16px;background:var(--accbg)}
+.teach .lrow{border:0;padding:0}
+.teach p{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink2)}
+.tband{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--accbg);color:var(--acc);font-size:13px;font-weight:500}
+.tband[hidden]{display:none}
+.tband svg{width:16px;height:16px}
+.tband .sp{flex:1}
+.tband button{font-weight:600;color:var(--acc);height:28px;padding:0 10px;border-radius:999px;background:var(--card)}
+@media (min-width:900px){.tband{margin:0 24px 10px;border-radius:12px}}
+.lays{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* phone tab bar */
+@media (min-width:900px){.tabbar{display:none!important}}
+.tabbar{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;height:62px;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(20,30,25,.14),0 0 0 1px var(--line);display:flex;align-items:center;justify-content:space-around;transition:transform .2s}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;width:68px;font:600 10.5px var(--ui);color:var(--mute)}
+.tabbar i{display:grid;place-items:center;width:46px;height:28px;border-radius:999px}
+.tabbar svg{width:19px;height:19px}
+.tabbar button[aria-current=page]{color:var(--acc)}.tabbar button[aria-current=page] i{background:var(--accbg)}
+@media (max-width:899px){
+ body.sheeton .tabbar,body.incall:not(.incall-min) .tabbar.hidecall{transform:translateY(140%)}
+ .col{padding-bottom:150px}
+ .pill{bottom:92px}
+ .toast{bottom:96px}
+ body.sheeton .toast{bottom:80px}
+ .top .lbtn{width:36px;height:36px;padding:0;justify-content:center;border:0;background:none}.top .lbtn span{display:none}
+ .mkb{margin-top:8px}
+ .ov.drawer{padding:0}.ov.drawer .dlg{max-width:none;border-radius:0}
+}
 </style>
 </head>
 <body>
 <div class="app">
+ <nav class="rail dsk" aria-label="Main">
+  <img class="rlogo" src="icon.svg" alt="mimétés" width="38" height="38" title="mimétés — imitators (1 Corinthians 11:1)">
+  <button class="rb2" data-a="pick" aria-label="Choose a passage" title="Read"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></button>
+  <button class="rb2" data-a="search" aria-label="Search" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></button>
+  <button class="rb2" data-a="rnotes" aria-label="Group notes" title="Notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></button>
+  <button class="rb2" data-a="groupov" aria-label="Bible study group" title="Group"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></button>
+  <span class="sp"></span>
+  <button class="rb2" data-a="layout" aria-label="Customize layout" title="Layout"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></button>
+  <button class="rb2" data-a="menu" aria-label="Settings and highlights" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
+ </nav>
+ <div class="appc">
  <header class="top">
   <div class="brand" title="mimétés — imitators (1 Corinthians 11:1)"><img src="icon.svg" alt="" width="26" height="26">mimétés</div>
   <span class="brandm" aria-hidden="true"><img src="icon.svg" alt="" width="28" height="28"></span>
@@ -361,21 +509,30 @@ details.art summary span{font-weight:600}
    <button data-a="tr" data-t="BSB">BSB</button><button data-a="tr" data-t="KJV">KJV</button><button data-a="tr" data-t="BOTH"><span class="dsk">Side by side</span><span class="mbl">Both</span></button>
   </div>
   <button class="ib dsk" data-a="side" aria-label="Show or hide the study panel" title="Study panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
-  <button class="ib" data-a="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-  <button class="ib" data-a="menu" aria-label="Settings and highlights"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+  <button class="lbtn" data-a="layout" aria-label="Customize layout"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg><span>Layout</span></button>
+  <button class="ib tsearch" data-a="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+  <button class="ib tmenu" data-a="menu" aria-label="Settings and highlights"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
  </header>
  <div class="wk" id="wk" hidden aria-label="This week's passage"></div>
  <div class="here" id="here" hidden aria-label="Who is here now"></div>
+ <div class="tband" id="tband" hidden></div>
  <div class="main">
   <main class="read" id="read" aria-live="polite"></main>
-  <aside class="side" id="side" aria-label="Study panel"></aside>
+  <div class="sidecol"><div id="callslot"></div><aside class="side" id="side" aria-label="Study panel"></aside></div>
+ </div>
  </div>
 </div>
+<nav class="tabbar mbl" aria-label="Sections">
+ <button data-a="tbread" aria-current="page"><i><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></i>Read</button>
+ <button data-a="tbstudy"><i><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></i>Study</button>
+ <button data-a="tbgroup"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></i>Group</button>
+ <button data-a="tbcall"><i><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></i>Call</button>
+</nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612011413"></script>
-<script src="config.js?v=202612011413"></script>
-<script src="cloud.js?v=202612011413"></script>
+<script src="supabase.js?v=202612012040"></script>
+<script src="config.js?v=202612012040"></script>
+<script src="cloud.js?v=202612012040"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
@@ -386,7 +543,7 @@ const bn=b=>B[b][0],ab=b=>B[b][1].split("|")[0];
 const IC={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',trace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',expand:'<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'};
 
 /* ---------- state ---------- */
-const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g"};
+const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("mimetes1")||"{}"))}catch(e){S={...DEF}}
 const setHash=(h,push)=>{try{if(location.hash!==h)history[push?"pushState":"replaceState"](null,"",h)}catch(e){try{if(push)history.replaceState(null,"",h)}catch(_){}}};
 const save=()=>{try{localStorage.setItem("mimetes1",JSON.stringify(S))}catch(e){}};
@@ -494,7 +651,7 @@ async function render(opts={}){
   readEl.classList.toggle("par",S.tr==="BOTH");
   if(opts.scroll==="keep")showVerse();
   else if(opts.scroll!==false){if(S.v>1){const el=$(`.v[data-v="${S.v}"]`,readEl);if(el)el.scrollIntoView({block:"center"})}else readEl.scrollTop=0}
-  markSel();markNotes();applyGHL();renderPeers();applyTrace();panel();
+  markSel();markNotes();applyGHL();applyMarks();renderPeers();applyTrace();panel();
   orig(b).catch(()=>{});study(b).catch(()=>{});
 }
 function step(d){let{b,c}=S;c+=d;if(c<1){if(b===0)return;b--;c=B[b][5]}else if(c>B[b][5]){if(b===65)return;b++;c=1}return{b,c}}
@@ -519,17 +676,32 @@ function markSel(){
 /* ---------- panel ---------- */
 const narrow=()=>window.innerWidth<900;
 const panelHost=()=>narrow()?$("#sheetc"):$("#side");
-let panelTok=0;
+let panelTok=0,PTAB="";
 async function panel(){
-  const host=panelHost(),tok=++panelTok,{b,c}=S,v=S.v||1,vk=`${b}.${c}.${v}`,hv=S.hl[vk];
-  if(!narrow())$("#sheetc").innerHTML="";else $("#side").innerHTML="";
-  const tabs=[...(W||SRC?["word"]:[]),"notes","original","mine"],tab=tabs.includes(S.tab)?S.tab:"notes";
+  const host=panelHost(),tok=++panelTok,{b,c}=S,v=S.v||1,vk=`${b}.${c}.${v}`,hv=S.hl[vk],nw=narrow();
+  if(!nw)$("#sheetc").innerHTML="";else $("#side").innerHTML="";
+  const pin=nw?{}:{notes:winOn("tyndale"),original:winOn("orig"),mine:winOn("group")};
+  const tabs=[...(W||SRC?["word"]:[]),"notes","original","mine"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs[0]||"");PTAB=tab;
   const dots=(act,cur)=>[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="${act}" data-c="${n}" aria-label="Color ${n}" aria-pressed="${cur==n}"></button>`).join("")+(cur?`<button class="dot x" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"");
-  host.innerHTML=`<div class="pan"><div class="ph"><div class="phr"><h2>${esc(refLabel(b,c,v))}</h2>${narrow()?`<button class="ib" data-a="bigsheet" aria-label="Expand">${IC.expand}</button><button class="ib" data-a="closesheet" aria-label="Close">${IC.x}</button>`:""}</div>
+  const colB=id=>nw?"":`<button class="ib" data-a="wcol" data-w="${id}" aria-label="${S.wcol[id]?"Expand":"Collapse"}" title="${S.wcol[id]?"Expand":"Collapse"}">${S.wcol[id]?IC.plus:IC.minus}</button>`;
+  const tabLbl=t=>t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(notesAt(b,c,v).length?` · ${notesAt(b,c,v).length}`:"");
+  const study=`<div class="pan"><div class="ph"><div class="phr"><h2>${esc(refLabel(b,c,v))}</h2>${nw?`<button class="ib" data-a="bigsheet" aria-label="Expand">${IC.expand}</button><button class="ib" data-a="closesheet" aria-label="Close">${IC.x}</button>`:colB("study")}</div>
    <div class="tools">${dots("hlv",hv)}<span style="width:6px"></span><button class="chip" data-a="copyv">${IC.copy}Copy</button></div>
-   <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-a="tab" data-t="${t}" aria-selected="${t===tab}">${t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(notesAt(b,c,v).length?` · ${notesAt(b,c,v).length}`:"")}</button>`).join("")}</div></div>
-   <div class="pb" id="pb">${tab==="word"?wordHead():""}<div class="empty">Loading…</div></div></div>`;
-  const pb=$("#pb",host);
+   ${mkBar()}
+   ${tabs.length>1||tab==="word"?`<div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-a="tab" data-t="${t}" aria-selected="${t===tab}">${tabLbl(t)}</button>`).join("")}</div>`:""}</div>
+   ${tab?`<div class="pb" id="pb">${tab==="word"?wordHead():""}<div class="empty">Loading…</div></div>`:""}</div>`;
+  if(nw){host.innerHTML=study}
+  else{
+    const L=LAY(),order=(L.order||DEFLAY.order).filter(id=>WINS[id]);let h="";
+    for(const id of order){
+      if(id==="study"){if(!winOn("study")&&!W&&!SRC)continue;h+=`<section class="win study${S.wcol.study?" wcl":""}" data-w="study">${study}</section>`;continue}
+      if(!winOn(id))continue;
+      h+=`<section class="win${S.wcol[id]?" wcl":""}" data-w="${id}"><header class="wh"><span class="wi">${WINS[id][1]}</span><h3>${esc(id==="kjv"?(S.tr==="KJV"?"BSB":"KJV"):WINS[id][0])}</h3><span class="sp"></span><small>${esc(refLabel(b,c,v))}</small>${colB(id)}</header><div class="wb" id="wb-${id}"><div class="empty">Loading…</div></div></section>`}
+    host.innerHTML=h||`<section class="win"><div class="whint">Every window is turned off. <button class="chip" data-a="layout">Choose windows</button></div></section>`;
+    const fill=async(id,fn)=>{const el=$("#wb-"+id,host);if(!el||S.wcol[id])return;try{const x=await fn();if(tok===panelTok&&el.isConnected)el.innerHTML=x}catch(e){if(tok===panelTok)el.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}};
+    fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v));fill("kjv",()=>kjvView(b,c,v));
+  }
+  const pb=$("#pb",host);if(!pb||(!nw&&S.wcol.study))return;
   try{
     let h="";
     if(tab==="word")h=await wordView(b,c,v);
@@ -538,6 +710,117 @@ async function panel(){
     else h=await origView(b,c,v);
     if(tok===panelTok)pb.innerHTML=h;
   }catch(e){if(tok===panelTok)pb.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}
+}
+async function kjvView(b,c,v){
+  const K=cur&&cur.b===b?cur.K:await book(b),other=S.tr==="KJV"?"BSB":"KJV",vs=K[other][c-1]||[];
+  const a=Math.max(1,v-1),z=Math.min(vs.length,v+1);let h="";
+  for(let i=a;i<=z;i++)h+=`<p class="kv${i===v?" on":""}"><sup>${i}</sup>${esc(vs[i-1]||"")}</p>`;
+  return h+`<p class="about">${other==="KJV"?"King James Version":"Berean Standard Bible"} (public domain).</p>`;
+}
+
+/* ---------- layout & teaching ---------- */
+const SVG=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const WIC={book:SVG('<path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/>'),users:SVG('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/>'),lang:SVG('<path d="M4 6h9M8.5 4v2c0 4-2 7-5 8.5M6 10c1.2 2 3.2 3.6 5.5 4.5"/><path d="M13 20l3.5-9 3.5 9M14.2 17h4.6"/>'),note:SVG('<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>'),cam:SVG('<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'),here:SVG('<circle cx="12" cy="10" r="3"/><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/>'),share:SVG('<path d="M12 4v11M7.5 8.5L12 4l4.5 4.5M5 14v5h14v-5"/>'),lay:SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/>')};
+IC.plus=SVG('<path d="M12 5v14M5 12h14"/>');IC.minus=SVG('<path d="M6 12h12"/>');IC.up=SVG('<path d="M6 15l6-6 6 6"/>');IC.down=SVG('<path d="M6 9l6 6 6-6"/>');
+const WINS={study:["Verse study",WIC.note],group:["Group notes",WIC.users],tyndale:["Tyndale notes",WIC.book],orig:["Greek & Hebrew",WIC.lang],kjv:["Second translation",WIC.book]};
+const DEFLAY={arr:"study",side:true,order:["study","group","tyndale","orig","kjv"],on:{study:1},call:1,here:1,text:{cur:1,ghl:1,nm:1,gmk:1}};
+const ARRS={focus:["Focus",[1]],study:["Study",[3,2]],classroom:["Classroom",[2,2]],parallel:["Parallel",[2,2,1.4]]};
+const cloneLay=l=>JSON.parse(JSON.stringify(l));
+function fixLay(l){l=Object.assign(cloneLay(DEFLAY),l||{});l.text=Object.assign({},DEFLAY.text,l.text||{});l.on=Object.assign({},l.on||{});const o=(l.order||[]).filter(x=>WINS[x]);for(const k of DEFLAY.order)if(!o.includes(k))o.push(k);l.order=o;return l}
+S.lay=fixLay(S.lay||{side:S.side!==false});
+let TEACH=null,OWNVIEW=false;
+const LAY=()=>TEACH&&!OWNVIEW&&TEACH.lay?TEACH.lay:S.lay;
+const winOn=w=>w==="call"?!!LAY().call:!!(LAY().on||{})[w];
+const txtOn=k=>!!(LAY().text||{})[k];
+function teachSnap(){const l=S.lay;return{arr:l.arr,side:l.side,order:l.order,on:l.on,call:l.call,here:l.here,text:l.text}}
+function teachCheck(){
+  const t=typeof PEERS!=="undefined"?Object.entries(PEERS).find(([,p])=>p&&p.lead&&p.lay):null;
+  const prev=TEACH;TEACH=t&&!(typeof isLeader==="function"&&isLeader()&&S.teach)?{uid:t[0],n:t[1].n||"The leader",lay:fixLay(t[1].lay)}:null;
+  if(!TEACH)OWNVIEW=false;
+  if(TEACH&&!OWNVIEW&&(!prev||prev.uid!==TEACH.uid)&&typeof FOLLOW!=="undefined"&&FOLLOW!==TEACH.uid){FOLLOW=TEACH.uid;toast(`${TEACH.n} is teaching — you're following their layout and verse`)}
+  if(!TEACH&&prev&&typeof FOLLOW!=="undefined"&&FOLLOW===prev.uid){FOLLOW=null}
+  if(JSON.stringify(prev&&!OWNVIEW?prev.lay:0)!==JSON.stringify(TEACH&&!OWNVIEW?TEACH.lay:0)||!!prev!==!!TEACH){applyLook();if(cur)panel()}
+  renderTeach();
+}
+function renderTeach(){const el=$("#tband");if(!el)return;
+  if(!TEACH){el.hidden=true;el.innerHTML="";return}
+  el.hidden=false;el.innerHTML=OWNVIEW?`${WIC.lay}<span>${esc(TEACH.n)} is teaching · you're using your own view</span><span class="sp"></span><button data-a="teachfollow">Follow</button>`:`${WIC.lay}<span>Following ${esc(TEACH.n)}’s layout and verse</span><span class="sp"></span><button data-a="ownview">My view</button>`}
+function setPreset(k){const l=S.lay;l.arr=k;
+  if(k==="focus"){l.side=false}
+  else if(k==="study"){l.side=true;l.on={study:1};l.call=1}
+  else if(k==="classroom"){l.side=true;l.on={study:1,group:1,tyndale:1};l.call=1;l.here=1;l.order=["group","study","tyndale","orig","kjv"]}
+  else if(k==="parallel"){l.side=true;l.on={study:1};S.tr="BOTH"}}
+function layChanged(rerender){S.side=S.lay.side;save();applyLook();if(rerender)render({scroll:"keep"});else{panel();applyMarks();if(typeof applyGHL==="function")applyGHL()}if(typeof cloudMoved==="function")cloudMoved(true);if($("#callw")&&typeof callShell==="function")callShell();layoutOv()}
+function layoutOv(){
+  const l=S.lay,isL=typeof isLeader==="function"&&isLeader()&&typeof GID!=="undefined"&&GID,inG=typeof GID!=="undefined"&&GID;
+  const tg=(a,on,extra="")=>`<button class="tg" data-a="${a}" ${extra} aria-pressed="${!!on}" aria-label="Turn on or off"></button>`;
+  const rows=l.order.map((id,i)=>`<div class="lrow"><span class="wi">${WINS[id][1]}</span><span class="t">${esc(WINS[id][0])}${id==="study"?"<small>Highlights, markup, word study and every tab</small>":id==="kjv"?"<small>The verse in the other translation</small>":""}</span><button class="ib" data-a="wmove" data-w="${id}" data-d="-1" aria-label="Move up" ${i?"":"disabled"}>${IC.up}</button><button class="ib" data-a="wmove" data-w="${id}" data-d="1" aria-label="Move down" ${i<l.order.length-1?"":"disabled"}>${IC.down}</button>${tg("won",l.on[id],`data-w="${id}"`)}</div>`).join("");
+  const trow=(k,label,sub)=>`<div class="lrow"><span class="t">${label}${sub?`<small>${sub}</small>`:""}</span>${tg("ttxt",l.text[k],`data-k="${k}"`)}</div>`;
+  const following=TEACH&&!OWNVIEW;
+  const html=`<div class="dh"><h3>Customize layout</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   ${following?`<div class="teach" style="margin:0 0 16px"><b>${esc(TEACH.n)} is teaching</b><p>You're seeing their layout. Changes here are saved for when you use your own view.</p><div class="frow"><button class="btn ghost" data-a="ownview">Use my view</button></div></div>`:""}
+   <div class="lbl">Arrangement</div>
+   <div class="arrs">${Object.entries(ARRS).map(([k,[n,cols]])=>`<button class="arr" data-a="preset" data-p="${k}" aria-pressed="${l.arr===k}"><i>${cols.map(()=>"<b></b>").join("")}</i>${n}</button>`).join("")}</div>
+   <div class="lbl" style="margin-top:22px">Windows${narrow()?" · on a computer":""}</div>
+   <div class="lrow"><span class="wi">${WIC.note}</span><span class="t">Study column<small>Show the windows beside the Bible</small></span>${tg("lside",l.side)}</div>
+   ${rows}
+   <div class="lrow"><span class="wi">${WIC.cam}</span><span class="t">Video call in the column<small>Off: the call floats over the page</small></span>${tg("lcall",l.call)}</div>
+   <div class="lrow"><span class="wi">${WIC.here}</span><span class="t">Who’s here bar</span>${tg("lhere",l.here)}</div>
+   <div class="lbl" style="margin-top:22px">On the text</div>
+   ${trow("cur","Live cursors","Where others are reading")}${trow("ghl","Group highlights")}${trow("gmk","Group markup &amp; tags")}${trow("nm","Note markers","A dot on verses with notes")}
+   <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="lfs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="lfs" data-d="1" aria-label="Larger text">A+</button></div></div>
+   <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="ltheme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
+   ${isL?`<div class="teach"><div class="lrow"><span class="wi">${WIC.share}</span><span class="t">Teach with my layout</span>${tg("teach",S.teach)}</div><p>${esc(typeof groupName==="function"?groupName():"Your group")} will see the windows you choose here, opened to your verse. Anyone can switch back to their own view.</p>${S.teach?`<p><b>${Object.keys(PEERS||{}).length}</b> ${Object.keys(PEERS||{}).length===1?"person is":"people are"} here now.</p>`:""}</div>`:inG?`<p class="tip" style="margin-top:16px">When a leader turns on “Teach with my layout,” your screen follows theirs. You can switch back with “My view.”</p>`:""}
+   <div class="lbl" style="margin-top:22px">Saved layouts</div>
+   <div class="frow"><input class="field" id="layname" placeholder="Name this layout (Wednesday class)" maxlength="40"><button class="btn" data-a="laysave">Save</button></div>
+   <div class="lays">${Object.keys(S.lays).map(n=>`<span class="chip"><button data-a="layuse" data-n="${esc(n)}">${esc(n)}</button><button data-a="laydel" data-n="${esc(n)}" aria-label="Delete ${esc(n)}">${IC.x}</button></span>`).join("")||`<span class="tip">None yet.</span>`}</div>
+   <div class="frow" style="margin-top:18px"><button class="btn ghost" data-a="layreset">Reset to default</button></div></div>`;
+  const keep=ov.classList.contains("open")&&ov.classList.contains("drawer")?$(".db",dlg)?.scrollTop:0;
+  if(ov.classList.contains("open")&&ov.classList.contains("drawer")){dlg.innerHTML=html;$(".db",dlg).scrollTop=keep}else{openOv(html);ov.classList.add("drawer")}
+}
+
+/* ---------- markup ---------- */
+const MKS={u:["Underline",SVG('<path d="M7 4v7a5 5 0 0010 0V4"/><path d="M5 20h14"/>')],w:["Wavy underline",SVG('<path d="M7 4v6a5 5 0 0010 0V4"/><path d="M4 19.5c1.3-1.4 2.7-1.4 4 0s2.7 1.4 4 0 2.7-1.4 4 0 2.7 1.4 4 0"/>')],c:["Circle",SVG('<ellipse cx="12" cy="12" rx="9" ry="6.5"/>')],b:["Box",SVG('<rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/>')],s:["Strike through",SVG('<path d="M5 12h14"/><path d="M16 7.5C15 5.8 13.6 5 12 5c-2.5 0-4 1.3-4 3 0 3 8 2.5 8 6.5 0 1.7-1.6 3.5-4 3.5-1.9 0-3.4-.9-4.3-2.5"/>')]};
+const SYMS={star:["Key truth",SVG('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>')],heart:["Promise",SVG('<path d="M12 20s-7.5-4.3-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.7-7.5 10-7.5 10z"/>')],q:["Question",SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/>')],cross:["Gospel",SVG('<path d="M12 3v18M6.5 8.5h11"/>')],pray:["Prayer",SVG('<path d="M12 4v16M8 9c-2 2-3 4.5-2.5 8L12 20M16 9c2 2 3 4.5 2.5 8L12 20"/>')]};
+const MKI={tag:SVG('<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/>'),link:SVG('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>')};
+const wkey=()=>W?`${W.tr}|${S.b}.${S.c}.${W.v}.${W.i}`:"";
+const vref=()=>`${S.b}.${S.c}.${S.v||1}`;
+function mkBar(){
+  const ws=W?S.mk[wkey()]:null,vk=vref(),sy=S.sym[vk],inG=typeof GID!=="undefined"&&GID;
+  return `<div class="mkb" role="toolbar" aria-label="Markup">${W?Object.entries(MKS).map(([m,[l,ic]])=>`<button class="mkt" data-a="mkw" data-m="${m}" aria-label="${l} “${esc(W.text)}”" title="${l}" aria-pressed="${ws===m}">${ic}</button>`).join("")+`<i class="mks"></i>`:""}${Object.entries(SYMS).map(([k,[l,ic]])=>`<button class="mkt" data-a="sym" data-s="${k}" aria-label="Mark verse: ${l}" title="${l}" aria-pressed="${sy===k}">${ic}</button>`).join("")}<i class="mks"></i><button class="mkt" data-a="tagv" aria-label="Tag this verse" title="Tag" aria-pressed="${!!S.tag[vk]}">${MKI.tag}</button><button class="mkt" data-a="lnkv" aria-label="Link to another verse" title="Link to another verse" aria-pressed="${!!S.lnk[vk]}">${MKI.link}</button>${inG?`<div class="segs"><button data-a="mkvis" data-g="0" aria-pressed="${!S.mkGroup}">Only me</button><button data-a="mkvis" data-g="1" aria-pressed="${!!S.mkGroup}">Group</button></div>`:""}</div>`;
+}
+const refShort=r=>{const [b,c,v]=r.split(".").map(Number);return B[b]?`${ab(b)} ${c}:${v}`:r};
+function applyMarks(){
+  if(!cur||typeof readEl==="undefined")return;
+  $$(".w[class*=mk-]",readEl).forEach(el=>{el.className=el.className.replace(/\s*mk[-a-z]*/g,"");if(el.dataset.mt){el.removeAttribute("title");delete el.dataset.mt}});
+  $$(".msym,.mtag,.mlink",readEl).forEach(x=>x.remove());
+  const {b,c}=S,list=[];
+  for(const [k,st] of Object.entries(S.mk)){const [tr,r]=k.split("|"),p=r.split(".").map(Number);if(p[0]===b&&p[1]===c)list.push({kind:"style",tr,v:p[2],i:p[3],val:st,me:1})}
+  for(const [kind,map] of [["sym",S.sym],["tag",S.tag],["link",S.lnk]])for(const [r,val] of Object.entries(map)){const p=r.split(".").map(Number);if(p[0]===b&&p[1]===c&&val)list.push({kind,v:p[2],val,me:1})}
+  if(typeof GMK!=="undefined"&&txtOn("gmk")&&typeof GID!=="undefined"&&GID)for(const m of Object.values(GMK)){const p=m.ref.split(".").map(Number);if(p[0]===b&&p[1]===c)list.push({kind:m.kind,tr:m.tr,v:p[2],i:m.word,val:m.value,who:m.user_id})}
+  const nm=u=>typeof nameOf==="function"?nameOf(u):"Someone";
+  for(const m of list){
+    if(m.kind==="style"){const el=$(`.v[data-v="${m.v}"][data-tr="${m.tr}"] .w[data-i="${m.i}"]`,readEl);if(!el||!MKS[m.val])continue;if(!m.me&&[...el.classList].some(x=>/^mk-/.test(x)))continue;el.classList.add("mk-"+m.val);if(!m.me){el.classList.add("mkg");el.title=`${nm(m.who)} marked this`;el.dataset.mt=1}continue}
+    const vEl=$(`.v[data-v="${m.v}"]`,readEl);if(!vEl)continue;
+    if(m.kind==="sym"&&SYMS[m.val]){const vn=$(".vn",vEl);if(!vn||vEl.querySelector(`.msym[data-s="${m.val}"]`))continue;const x=document.createElement("span");x.className="msym"+(m.me?"":" g");x.dataset.s=m.val;x.title=SYMS[m.val][0]+(m.me?"":" · "+nm(m.who));x.innerHTML=SYMS[m.val][1];vn.before(x)}
+    else if(m.kind==="tag")for(const t of String(m.val).split(/[\s,]+/).filter(Boolean)){const x=document.createElement("span");x.className="mtag"+(m.me?"":" g");x.dataset.a="tagfind";x.dataset.t=t;x.textContent="#"+t;if(!m.me)x.title=nm(m.who);vEl.append(x)}
+    else if(m.kind==="link")for(const r of String(m.val).split(/\s+/).filter(x=>/^\d+\.\d+\.\d+$/.test(x))){const x=document.createElement("a");x.className="ref mlink";x.dataset.r=r;x.setAttribute("role","link");x.tabIndex=0;x.textContent="→ "+refShort(r);if(!m.me)x.title=nm(m.who);vEl.append(x)}
+  }
+}
+function tagOv(){const vk=vref(),cur0=S.tag[vk]||"",all=[...new Set(Object.values(S.tag).flatMap(x=>String(x).split(/[\s,]+/)).filter(Boolean))].sort();
+  openOv(`<div class="dh"><h3>Tag ${esc(refLabel(S.b,S.c,S.v||1))}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip" style="margin-top:0">Short words like <b>love</b> or <b>prayer</b>. Separate tags with spaces. Tap a tag on the page to see every verse with it.</p><div class="frow"><input class="field" id="tagin" value="${esc(cur0)}" placeholder="love grace" maxlength="120" autocapitalize="off"><button class="btn" data-a="tagsave">Save</button></div>${all.length?`<div class="lbl">Your tags</div><div class="xr">${all.map(t=>`<button class="chip" data-a="tagadd" data-t="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`:""}</div>`)}
+function lnkOv(){const vk=vref(),have=String(S.lnk[vk]||"").split(/\s+/).filter(Boolean);
+  openOv(`<div class="dh"><h3>Link ${esc(refLabel(S.b,S.c,S.v||1))}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip" style="margin-top:0">Connect this verse to another one, like <b>Romans 5:8</b>. The link shows at the end of the verse.</p><div class="frow"><input class="field" id="lnkin" placeholder="Romans 5:8" autocapitalize="off"><button class="btn" data-a="lnksave">Add</button></div>${have.length?`<div class="lbl">Linked</div><div class="xr">${have.map(r=>`<span class="chip">${esc(refShort(r))}<button data-a="lnkdel" data-r="${esc(r)}" aria-label="Remove link">${IC.x}</button></span>`).join("")}</div>`:""}</div>`)}
+async function tagFind(t){
+  const hits=Object.entries(S.tag).filter(([,v])=>String(v).split(/[\s,]+/).includes(t)).map(([r])=>r.split(".").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  if(typeof GMK!=="undefined")for(const m of Object.values(GMK))if(m.kind==="tag"&&String(m.value).split(/[\s,]+/).includes(t)){const p=m.ref.split(".").map(Number);if(!hits.some(h=>h.join(".")===p.join(".")))hits.push(p)}
+  openOv(`<div class="dh"><h3>#${esc(t)}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db" id="tagres">${hits.length?hits.map(([b,c,v])=>`<button class="hit" data-a="goref" data-b="${b}" data-c="${c}" data-v="${v}"><b>${esc(refLabel(b,c,v))}</b><span data-tx="${b}.${c}.${v}">…</span></button>`).join(""):`<div class="empty">No verses with this tag.</div>`}</div>`);
+  for(const [b,c,v] of hits){try{const K=await book(b),el=$(`[data-tx="${b}.${c}.${v}"]`,dlg);if(el)el.textContent=K.BSB[c-1][v-1]}catch(e){}}
+}
+function setMark(kind,key,val){
+  if(kind==="style"){if(val)S.mk[key]=val;else delete S.mk[key];const [tr,r]=key.split("|"),p=r.split(".");if(typeof cloudMark==="function")cloudMark("style",tr,p.slice(0,3).join("."),+p[3],val)}
+  else{const map=kind==="sym"?S.sym:kind==="tag"?S.tag:S.lnk;if(val)map[key]=val;else delete map[key];if(typeof cloudMark==="function")cloudMark(kind,"BSB",key,-1,val)}
+  save();applyMarks();
 }
 
 /* notes */
@@ -631,9 +914,10 @@ async function applyTrace(){
 
 /* ---------- sheet (phones) ---------- */
 const sheet=$("#sheet");
-function openSheet(){if(!narrow())return;sheet.classList.add("open");document.body.classList.add("sheeton");readEl.style.paddingBottom=sheet.offsetHeight+"px";
+function openSheet(){if(!narrow())return;sheet.classList.add("open");setTimeout(tabState,0);document.body.classList.add("sheeton");readEl.style.paddingBottom=sheet.offsetHeight+"px";
   requestAnimationFrame(()=>{const t=W?$(`.v[data-v="${W.v}"][data-tr="${W.tr}"] .w[data-i="${W.i}"]`,readEl):$(`.v.on`,readEl);if(!t)return;const r=t.getBoundingClientRect(),lim=innerHeight-sheet.offsetHeight-20;if(r.bottom>lim||r.top<70)readEl.scrollBy({top:r.top-Math.max(80,lim/3),behavior:"smooth"})})}
-function closeSheet(){sheet.classList.remove("open","big");document.body.classList.remove("sheeton");readEl.style.paddingBottom="";W=null;SRC=null;markSel()}
+function closeSheet(){sheet.classList.remove("open","big");document.body.classList.remove("sheeton");readEl.style.paddingBottom="";W=null;SRC=null;markSel();tabState()}
+function tabState(){const m=sheet.classList.contains("open")?(S.tab==="mine"?"tbgroup":"tbstudy"):"tbread";$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.a===m));if($(".tabbar [aria-current]"))$(".tabbar [aria-current]").setAttribute("aria-current","page")}
 {let y0=null,dy=0;const g=$("#grab");
  g.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;sheet.style.transition="none";g.setPointerCapture(e.pointerId)});
  g.addEventListener("pointermove",e=>{if(y0==null)return;dy=e.clientY-y0;sheet.style.transform=`translateY(${Math.max(dy,sheet.classList.contains("big")?0:-120)}px)`});
@@ -697,10 +981,10 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>mimétés</b> · version 1.4 (Dec 1) — “imitators.” “Be imitators of me, as I am of Christ” (1 Corinthians 11:1). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>mimétés</b> · version 1.5 (Dec 1) — “imitators.” “Be imitators of me, as I am of Christ” (1 Corinthians 11:1). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
-function applyLook(){document.body.classList.toggle("noside",!S.side);document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
+function applyLook(){const L=LAY(),bc=document.body.classList;bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
 
 /* ---------- utils ---------- */
 let toastT;function toast(m){clearTimeout(toastT);$(".toast")?.remove();const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);toastT=setTimeout(()=>t.remove(),2200)}
@@ -729,7 +1013,40 @@ document.addEventListener("click",async e=>{
     case"tab":S.tab=d.t;save();panel();break;
     case"nscope":S.nscope=d.s;save();panel();break;
     case"closesheet":closeSheet();break;
-    case"side":S.side=!S.side;save();applyLook();if(S.side)panel();break;
+    case"side":S.lay.side=!S.lay.side;S.side=S.lay.side;save();applyLook();if(S.lay.side)panel();break;
+    case"layout":layoutOv();break;
+    case"preset":{const tr0=S.tr;setPreset(d.p);layChanged(S.tr!==tr0);break}
+    case"won":S.lay.on[d.w]=S.lay.on[d.w]?0:1;S.lay.arr="";layChanged();break;
+    case"wmove":{const o=S.lay.order,i=o.indexOf(d.w),j=i+ +d.d;if(i<0||j<0||j>=o.length)break;[o[i],o[j]]=[o[j],o[i]];S.lay.arr="";layChanged();break}
+    case"lside":S.lay.side=!S.lay.side;layChanged();break;
+    case"lcall":S.lay.call=S.lay.call?0:1;layChanged();break;
+    case"lhere":S.lay.here=S.lay.here?0:1;layChanged();break;
+    case"ttxt":S.lay.text[d.k]=S.lay.text[d.k]?0:1;if(d.k==="ghl")S.showGhl=!!S.lay.text.ghl;layChanged();if(typeof renderPeers==="function")renderPeers();break;
+    case"lfs":S.fs=Math.min(30,Math.max(15,S.fs+ +d.d));save();applyLook();layoutOv();break;
+    case"ltheme":S.theme=d.t;save();applyLook();layoutOv();break;
+    case"teach":S.teach=!S.teach;save();if(typeof cloudMoved==="function")cloudMoved(true);toast(S.teach?"Your group now sees your layout":"Your group is back to their own layouts");layoutOv();break;
+    case"ownview":OWNVIEW=true;if(TEACH&&FOLLOW===TEACH.uid){FOLLOW=null}applyLook();panel();applyMarks();renderTeach();if(typeof renderPeers==="function")renderPeers();if(ov.classList.contains("open"))layoutOv();break;
+    case"teachfollow":OWNVIEW=false;if(TEACH){FOLLOW=TEACH.uid;if(typeof followStep==="function")followStep()}applyLook();panel();applyMarks();renderTeach();if(typeof renderPeers==="function")renderPeers();break;
+    case"laysave":{const n=($("#layname",dlg)?.value||"").trim().slice(0,40);if(!n){$("#layname",dlg)?.focus();break}S.lays[n]=cloneLay(S.lay);save();toast(`Saved “${n}”`);layoutOv();break}
+    case"layuse":{const l=S.lays[d.n];if(!l)break;S.lay=fixLay(cloneLay(l));layChanged();toast(`Using “${d.n}”`);break}
+    case"laydel":delete S.lays[d.n];save();layoutOv();break;
+    case"layreset":S.lay=fixLay({});layChanged();break;
+    case"wcol":S.wcol[d.w]=!S.wcol[d.w];save();panel();break;
+    case"rnotes":if(!S.lay.side){S.lay.side=true;S.side=true;save();applyLook()}if(winOn("group")){const el=$('.win[data-w="group"]');if(el){S.wcol.group=false;save();panel();setTimeout(()=>$('.win[data-w="group"]')?.scrollIntoView({behavior:"smooth",block:"nearest"}),60)}}else{S.tab="mine";S.wcol.study=false;save();panel()}break;
+    case"tbread":closeSheet();break;
+    case"tbstudy":if(S.tab==="mine")S.tab="notes";save();panel();openSheet();break;
+    case"tbgroup":S.tab="mine";save();panel();openSheet();break;
+    case"tbcall":{if(typeof CALL!=="undefined"&&CALL){if(typeof callShell==="function"){CALLSIZE="small";callShell()}}else if(typeof weekGroup==="function"&&weekGroup()&&weekGroup().call_url){if(typeof joinCall==="function")joinCall()}else toast(typeof GID!=="undefined"&&GID?"Your group has no video call yet. A leader can add one under Group.":"Join a group to use the video call");break}
+    case"mkw":{if(!W)break;const k=wkey();setMark("style",k,S.mk[k]===d.m?"":d.m);panel();break}
+    case"sym":{const k=vref();setMark("sym",k,S.sym[k]===d.s?"":d.s);panel();break}
+    case"tagv":tagOv();break;
+    case"tagadd":{const i=$("#tagin",dlg);if(i){const set=new Set(i.value.split(/[\s,]+/).filter(Boolean));set.add(d.t);i.value=[...set].join(" ")}break}
+    case"tagsave":{const i=$("#tagin",dlg),v=[...new Set((i?.value||"").toLowerCase().replace(/#/g,"").split(/[\s,]+/).map(x=>x.replace(/[^\p{L}\p{N}_-]/gu,"").slice(0,30)).filter(Boolean))].slice(0,8).join(" ");setMark("tag",vref(),v);closeOv();panel();break}
+    case"tagfind":tagFind(d.t);break;
+    case"lnkv":lnkOv();break;
+    case"lnksave":{const i=$("#lnkin",dlg),r=parseRef((i?.value||"").trim());if(!r||!r.v){toast("Type a verse, like Romans 5:8");i?.focus();break}const k=vref(),have=String(S.lnk[k]||"").split(/\s+/).filter(Boolean),nr=`${r.b}.${r.c}.${r.v}`;if(!have.includes(nr))have.push(nr);setMark("link",k,have.slice(0,12).join(" "));lnkOv();panel();break}
+    case"lnkdel":{const k=vref(),have=String(S.lnk[k]||"").split(/\s+/).filter(x=>x&&x!==d.r);setMark("link",k,have.join(" "));lnkOv();panel();break}
+    case"mkvis":{S.mkGroup=d.g==="1";save();if(typeof reshareMarks==="function")await reshareMarks();panel();break}
     case"mscope":S.mscope=d.s;save();panel();break;
     case"bigsheet":sheet.classList.toggle("big");break;
     case"hlv":{const k=`${S.b}.${S.c}.${S.v}`;if(+d.c)S.hl[k]=+d.c;else delete S.hl[k];save();refreshVerseCls();cloudHL("v",k,+d.c);panel();break}

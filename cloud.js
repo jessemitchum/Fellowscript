@@ -12,6 +12,7 @@ try {
 const EMOJI = ["🙏", "❤️", "💡", "👍", "❓"];
 const PCOL = ["#d9482b", "#2e6b5e", "#3b6fd8", "#a347c2", "#c27a17", "#1f8a9e", "#b8336a"];
 let SB = null, ME = null, PROF = null, GROUPS = [], GID = null, ROLE = null;
+let GMK = {}, MK_OFF = false;
 let PNAMES = {}, NOTES = {}, REPLIES = {}, REACTS = {}, GHL = {}, MEMBERS = [], PEERS = {};
 let FOLLOW = null, FOLLOW_NAV = false, RT = null, PRES = null, authTok = 0, cloudMsg = "", OTP_EMAIL = "", pendingRefresh = false;
 const pcolor = uid => { let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) | 0; return PCOL[Math.abs(h) % PCOL.length]; };
@@ -48,7 +49,7 @@ async function handleInvite() {
 }
 async function afterAuth() {
   const tok = ++authTok;
-  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null;
+  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null;
   if (!ME) { renderAll(); return; }
   try {
     const { data: p } = await SB.from("profiles").select("*").eq("id", ME.id).maybeSingle();
@@ -71,6 +72,7 @@ async function afterProfile(tok) {
   if (tok !== authTok) return;
   await migrateLocal();
   await syncMyHighlights();
+  await syncMyMarks();
   const want = S.gid && GROUPS.some(g => g.id === S.gid) ? S.gid : (GROUPS[0] && GROUPS[0].id) || null;
   await selectGroup(want);
 }
@@ -94,7 +96,7 @@ async function selectGroup(gid) {
   stopChannels();
   GID = gid || null; S.gid = GID; save();
   const g = GROUPS.find(x => x.id === GID); ROLE = g ? g.role : null;
-  NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; PEERS = {}; MEMBERS = [];
+  NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = [];
   try {
     const jobs = [fetchAll(() => SB.from("notes").select("*").is("group_id", null).eq("author", ME.id))];
     if (GID) jobs.push(
@@ -112,6 +114,7 @@ async function selectGroup(gid) {
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
     cloudMsg = "";
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
+  if (GID && !MK_OFF) { try { (await fetchAll(() => SB.from("marks").select("*").eq("group_id", GID).neq("user_id", ME.id))).forEach(m => { GMK[mkKey(m)] = m; }); } catch (e) { MK_OFF = true; } }
   startChannels();
   renderAll();
   maybeOpenPassage();
@@ -136,6 +139,10 @@ function startChannels() {
         if (p.eventType === "DELETE") { if (p.old) delete GHL[hlKey(p.old)]; }
         else if (p.new) { if (p.new.user_id === ME.id) return; if (p.new.group_id === GID) GHL[hlKey(p.new)] = p.new; else delete GHL[hlKey(p.new)]; }
         applyGHL(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "marks", filter: "group_id=eq." + GID }, p => {
+        if (p.eventType === "DELETE") { if (p.old) delete GMK[mkKey(p.old)]; }
+        else if (p.new) { if (p.new.user_id === ME.id) return; if (p.new.group_id === GID) GMK[mkKey(p.new)] = p.new; else delete GMK[mkKey(p.new)]; }
+        if (typeof applyMarks === "function") applyMarks(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: "group_id=eq." + GID }, () => reloadMembers())
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "groups", filter: "id=eq." + GID }, p => {
         const g = GROUPS.find(x => x.id === GID); if (!g || !p.new) return;
@@ -150,7 +157,7 @@ function startChannels() {
     PRES.on("presence", { event: "sync" }, () => {
       const st = PRES.presenceState(), next = {};
       for (const [k, arr] of Object.entries(st)) { const m = arr && arr[arr.length - 1]; if (m && k !== ME.id) next[k] = m; }
-      PEERS = next; renderPeers(); followStep();
+      PEERS = next; if (typeof teachCheck === "function") teachCheck(); renderPeers(); followStep();
     }).subscribe(status => { if (status === "SUBSCRIBED") cloudMoved(true); });
   }
 }
@@ -194,6 +201,35 @@ function cloudHL(kind, key, color) {
                   : SB.from("highlights").delete().match({ user_id: ME.id, tr, ref, word });
   q.then(({ error }) => { if (error) toast("Highlight saved on this device only"); });
 }
+const mkKey = m => `${m.user_id}|${m.tr}|${m.ref}|${m.word}|${m.kind}`;
+function mkFail(error) { const off = /marks|relation|schema cache|does not exist/i.test((error && error.message) || ""); if (off) MK_OFF = true; toast(off ? "Markup is saved on this device. To share it, run the v4 part of schema.sql in Supabase." : "Markup saved on this device only"); }
+function cloudMark(kind, tr, ref, word, value) {
+  if (!SB || !ME || !PROF || MK_OFF) return;
+  const row = { user_id: ME.id, tr, ref, word, kind };
+  const q = value ? SB.from("marks").upsert({ ...row, value: String(value).slice(0, 300), group_id: S.mkGroup && GID ? GID : null, updated_at: new Date().toISOString() })
+                  : SB.from("marks").delete().match(row);
+  q.then(({ error }) => { if (error) mkFail(error); });
+}
+async function syncMyMarks() {
+  if (MK_OFF) return;
+  try {
+    const rows = await fetchAll(() => SB.from("marks").select("*").eq("user_id", ME.id)), seen = new Set();
+    for (const m of rows) {
+      if (m.kind === "style") { const k = `${m.tr}|${m.ref}.${m.word}`; S.mk[k] = m.value; seen.add("style|" + k); }
+      else { const map = m.kind === "sym" ? S.sym : m.kind === "tag" ? S.tag : S.lnk; map[m.ref] = m.value; seen.add(m.kind + "|" + m.ref); }
+    }
+    const up = [], gid = S.mkGroup && GID ? GID : null;
+    for (const [k, v] of Object.entries(S.mk)) if (!seen.has("style|" + k)) { const [tr, r] = k.split("|"), p = r.split("."); up.push({ tr, ref: p.slice(0, 3).join("."), word: +p[3], kind: "style", value: v }); }
+    for (const [kind, map] of [["sym", S.sym], ["tag", S.tag], ["link", S.lnk]]) for (const [ref, v] of Object.entries(map)) if (v && !seen.has(kind + "|" + ref)) up.push({ tr: "BSB", ref, word: -1, kind, value: v });
+    if (up.length) { const { error } = await SB.from("marks").upsert(up.map(x => ({ ...x, user_id: ME.id, group_id: gid }))); if (error) throw error; }
+    save(); if (typeof applyMarks === "function") applyMarks();
+  } catch (e) { if (/marks|relation|schema cache|does not exist/i.test((e && e.message) || "")) MK_OFF = true; }
+}
+async function reshareMarks() {
+  if (!SB || !ME || MK_OFF) return;
+  const { error } = await SB.from("marks").update({ group_id: S.mkGroup && GID ? GID : null }).eq("user_id", ME.id);
+  if (error) mkFail(error); else toast(S.mkGroup ? "Your markup is visible to the group" : "Your markup is private");
+}
 async function reshareHighlights() {
   if (!SB || !ME) return;
   try { await SB.from("highlights").update({ group_id: S.shareHl && GID ? GID : null }).eq("user_id", ME.id); toast(S.shareHl ? "Your highlights are visible to the group" : "Your highlights are private"); }
@@ -202,7 +238,7 @@ async function reshareHighlights() {
 function applyGHL() {
   if (!cur || typeof readEl === "undefined") return;
   $$(".gh", readEl).forEach(el => { el.classList.remove("gh"); el.style.removeProperty("--gc"); el.removeAttribute("title"); });
-  if (!S.showGhl || !GID) return;
+  if (!S.showGhl || !GID || (typeof txtOn === "function" && !txtOn("ghl"))) return;
   for (const h of Object.values(GHL)) {
     const [b, c, v] = h.ref.split(".").map(Number);
     if (b !== S.b || c !== S.c) continue;
@@ -216,7 +252,8 @@ let moveT = 0, lastPos = "";
 function cloudMoved(force) {
   if (!PRES || !PROF) return;
   const pos = { n: fullName(PROF), b: S.b, c: S.c, v: S.v || 1, w: W ? W.i : -1, tr: W ? W.tr : (S.tr === "KJV" ? "KJV" : "BSB"), call: !!CALL, lead: isLeader(), at: Date.now() };
-  const key = [pos.b, pos.c, pos.v, pos.w, pos.tr, pos.call].join(".");
+  if (isLeader() && S.teach && typeof teachSnap === "function") pos.lay = teachSnap();
+  const key = [pos.b, pos.c, pos.v, pos.w, pos.tr, pos.call, JSON.stringify(pos.lay || 0)].join(".");
   if (!force && key === lastPos) return;
   lastPos = key; clearTimeout(moveT);
   moveT = setTimeout(() => { try { PRES.track(pos); } catch (e) {} }, 250);
@@ -285,10 +322,10 @@ function callShell() {
   if (!w) {
     w = document.createElement("section"); w.id = "callw"; w.className = "callw"; w.setAttribute("aria-label", "Video call");
     w.innerHTML = `<div class="callh"><span class="cdot"></span><b id="callt"></b><span class="sp"></span><button class="ib" data-a="callsize" aria-label="Bigger or smaller"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button><button class="ib" data-a="callhide" aria-label="Hide video (stay in call)"><svg viewBox="0 0 24 24"><path d="M6 12h12"></path></svg></button><button class="cleave" data-a="callleave">Leave</button></div><div class="callf" id="callf"></div>`;
-    if (narrow()) { const h = $("#here"); (h || $("#wk")).after(w); } else document.body.append(w);
+    if (narrow()) { const h = $("#here"); (h || $("#wk")).after(w); } else ($("#callslot") || document.body).append(w);
   }
   $("#callt", w).textContent = groupName() || "Video call";
-  w.className = "callw " + CALLSIZE; document.body.classList.add("incall"); document.body.classList.toggle("incall-min", CALLSIZE === "min");
+  w.className = "callw " + CALLSIZE + (!narrow() && typeof winOn === "function" && winOn("call") ? " dock" : ""); document.body.classList.add("incall"); document.body.classList.toggle("incall-min", CALLSIZE === "min");
   return w;
 }
 async function joinCall() {
@@ -307,9 +344,14 @@ async function joinCall() {
     }
     if (!frame) throw new Error("frame");
     box.querySelector(".cload")?.remove();
-    CALL = { frame, kind: "daily" };
-    frame.on("left-meeting", () => endCall(true));
-    try { await frame.join({ url: g.call_url, userName: name }); } catch (e) { await frame.join({ url: g.call_url }); }
+    CALL = { frame, kind: "daily", err: null };
+    const onErr = e => { const m = (e && (e.errorMsg || (e.error && (e.error.msg || e.error.type)) || e.message)) || "unknown error"; if (CALL) CALL.err = m; callError(m); };
+    frame.on("error", onErr);
+    try { frame.on("load-attempt-failed", onErr); } catch (e) {}
+    try { frame.on("camera-error", e => { const m = (e && (e.errorMsg || (e.error && (e.error.msg || e.error.type)))) || "camera"; callError("camera: " + m, true); }); } catch (e) {}
+    frame.on("left-meeting", () => { if (CALL && CALL.err) return; endCall(true); });
+    try { await frame.join({ url: g.call_url, userName: name }); }
+    catch (e) { try { await frame.join({ url: g.call_url }); } catch (e2) { onErr(e2); } }
   } catch (e) {
     box.innerHTML = "";
     const f = document.createElement("iframe"); f.src = g.call_url; f.allow = "camera; microphone; fullscreen; display-capture; autoplay; speaker-selection"; f.title = "Video call"; f.style.cssText = "width:100%;height:100%;border:0;display:block";
@@ -318,6 +360,20 @@ async function joinCall() {
   cloudMoved(true); renderWeek();
   // teaching mode: follow a leader who is in the call
   if (!isLeader() && !FOLLOW) { const lead = Object.entries(PEERS).find(([, p]) => p.call && p.lead); if (lead) { FOLLOW = lead[0]; renderPeers(); followStep(); toast(`Following ${lead[1].n || "the leader"} through the passage — tap Following to stop`); } }
+}
+function callError(msg, soft) {
+  const g = weekGroup(), m = String(msg || "");
+  let why = "The call couldn't connect.";
+  if (/exist|no such room|not found|404/i.test(m)) why = "Daily says this room doesn't exist. Check the room link in your Daily dashboard (Rooms), then paste it again under Group › Video call.";
+  else if (/not allowed|private|token|knock|eject|forbidden|401|403/i.test(m)) why = "This Daily room is private. In the Daily dashboard, open the room and set Privacy to Public.";
+  else if (/camera|microphone|NotAllowed|permission|denied|getUserMedia|cam-in-use|mic-in-use/i.test(m)) why = "Your browser blocked the camera or microphone. Allow them for this site (on iPhone: Settings › Safari › Camera and Microphone, or tap “aA” in the address bar › Website Settings), then try again.";
+  else if (/payment|billing|account|exceeded|limit|quota/i.test(m)) why = "Daily stopped the call because of an account limit. Check your Daily dashboard.";
+  else if (/network|connect|ice|timeout|offline/i.test(m)) why = "The connection dropped. Check your internet and try again.";
+  if (soft && CALL && !CALL.err) { toast(why); return; }
+  const w = callShell(), box = $("#callf", w);
+  box.innerHTML = `<div class="cerr"><b>Couldn't join the call</b><p></p><p class="cdet"></p><div class="frow"><button class="btn" data-a="callretry">Try again</button>${g && g.call_url ? `<a class="btn ghost" href="${esc(g.call_url)}" target="_blank" rel="noopener">Open in browser</a>` : ""}<button class="btn ghost" data-a="callleave">Close</button></div></div>`;
+  $("p", box).textContent = why; $(".cdet", box).textContent = "Daily said: " + m;
+  if (CALLSIZE === "min") { CALLSIZE = "small"; callShell(); }
 }
 function endCall(fromDaily) {
   const c = CALL; CALL = null;
@@ -376,10 +432,11 @@ function markNotes() {
   $$(".v", readEl).forEach(el => { const vn = $(".vn", el); if (vn) vn.classList.toggle("hn", set.has(`${S.b}.${S.c}.${el.dataset.v}`)); });
   renderWeek();
 }
-function renderAll() { renderWeek(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); renderPeers(); if (S.tab === "mine") panel(); }
+const mineShown = () => S.tab === "mine" || (typeof PTAB !== "undefined" && PTAB === "mine") || (typeof winOn === "function" && !narrow() && winOn("group"));
+function renderAll() { renderWeek(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); if (typeof applyMarks === "function") applyMarks(); renderPeers(); if (mineShown()) panel(); }
 function refreshMine() {
   markNotes();
-  if (S.tab !== "mine") return;
+  if (!mineShown()) return;
   const host = panelHost(), a = document.activeElement;
   if (host && a && host.contains(a) && /TEXTAREA|INPUT/.test(a.tagName) && a.value.trim()) { pendingRefresh = true; return; }
   pendingRefresh = false; panel();
@@ -694,6 +751,7 @@ async function cloudAction(a, d, t) {
     case "callhide": CALLSIZE = "min"; callShell(); return true;
     case "callsize": CALLSIZE = CALLSIZE === "big" ? "small" : "big"; callShell(); return true;
     case "callleave": endCall(false); return true;
+    case "callretry": endCall(false); setTimeout(joinCall, 300); return true;
     case "callset": {
       const raw = (($("#callurl", dlg) || {}).value || "").trim(), url = raw.replace(/\/+$/, "") || null;
       if (url && !/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/.test(url)) { toast("Paste a Daily room link, like https://yourchurch.daily.co/wednesday"); return true; }
