@@ -579,7 +579,7 @@ function groupOv() {
        <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Update passage" : "Set passage"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>
        <p class="tip">Everyone in the group sees it at the top of the app, and their app opens to it the next time they visit.</p>`
      : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
-     <div class="lbl" style="margin-top:22px">Video call</div>
+     <div class="lbl" style="margin-top:22px">Video call <button class="linkb" data-a="help" data-s="video" style="margin:0 0 0 8px;letter-spacing:0;text-transform:none">How to set this up</button></div>
      ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="https://yourchurch.daily.co/wednesday-study" value="${esc(g.call_url || "")}" aria-label="Daily room link" autocapitalize="off" spellcheck="false"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
        <p class="tip">Paste a Daily room link (README → Video calls). Everyone in the group gets a Video call button at the top, beside this week's passage. When you're in the call, members who join follow you through the passage.</p>`
      : `<p class="tip">${g.call_url ? "Tap <b>Video call</b> at the top of the app to join." : "Your leader hasn't set up a video call yet."}</p>`}

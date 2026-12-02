@@ -473,6 +473,29 @@ body.nohere .here{display:none}
 .danger{margin-top:26px;padding:14px 16px;border-radius:14px;border:1px solid #f0cfc6;background:#fdf4f1}
 :root[data-theme=dark] .danger{border-color:#5a2e25;background:#2a1a16}
 .btn.bad{background:#c4472f;color:#fff}
+
+.help details{border:1px solid var(--line);border-radius:14px;margin:0 0 8px;background:var(--card)}
+.help summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+.help details[open] summary::after{transform:rotate(-135deg)}
+.help .hb{padding:0 16px 14px;font-size:14.5px;line-height:1.6;color:var(--ink2)}
+.help .hb p{margin:0 0 10px}.help .hb ul,.help .hb ol{margin:0 0 10px;padding-left:20px}.help .hb li{margin:0 0 6px}
+.help .hb .tip{background:var(--accbg);border-radius:10px;padding:10px 12px;margin-top:6px}
+.ov.tourov{align-items:center!important;justify-content:center!important;padding:16px!important}
+.ov.tourov .dlg{max-width:400px;width:100%;height:auto!important;max-height:92vh;border-radius:24px!important;margin:auto}
+.tour{padding:28px 26px 22px;text-align:center}
+.tour h3{margin:18px 0 8px;font:500 24px var(--serif);color:var(--ink)}
+.tour p{margin:0 auto;max-width:320px;font-size:15px;line-height:1.55;color:var(--ink2)}
+.tart{height:110px;display:grid;place-items:center;border-radius:18px;background:var(--accbg)}
+.tv{font:18px var(--serif)!important;color:var(--ink)!important}.tv sup{font:600 11px var(--ui);color:var(--acc);margin-right:3px}
+.tw{background:var(--goldsoft);border-radius:4px;padding:0 3px;box-shadow:0 0 0 2px var(--gold)}
+.tgk{margin-top:8px!important;font:16px var(--serif)!important;color:var(--acc)!important}
+.tpe{display:flex}.tpe span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 15px var(--ui);margin-left:-10px;box-shadow:0 0 0 3px var(--accbg)}.tpe span:first-child{margin:0}
+.tly{display:flex;gap:6px;width:150px;height:70px}.tly b{flex:1;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.tly b:first-child{flex:2;background:var(--acc)}
+.tdots{display:flex;justify-content:center;gap:6px;margin:18px 0 4px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--acc);width:20px;border-radius:4px}
+.tnav{justify-content:center;margin-top:12px}.tnav .btn{min-width:110px;justify-content:center}
+.linkb{margin-top:10px;font-size:13px;font-weight:600;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 /* phone tab bar */
 @media (min-width:900px){.tabbar{display:none!important}}
 .tabbar{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;height:62px;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(20,30,25,.14),0 0 0 1px var(--line);display:flex;align-items:center;justify-content:space-around;transition:transform .2s}
@@ -501,6 +524,7 @@ body.nohere .here{display:none}
   <button class="rb2" data-a="rnotes" aria-label="Group notes" title="Notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></button>
   <button class="rb2" data-a="groupov" aria-label="Bible study group" title="Group"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></button>
   <span class="sp"></span>
+  <button class="rb2" data-a="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/></svg></button>
   <button class="rb2" data-a="layout" aria-label="Customize layout" title="Layout"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></button>
   <button class="rb2" data-a="menu" aria-label="Settings and highlights" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
  </nav>
@@ -537,9 +561,9 @@ body.nohere .here{display:none}
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612021036"></script>
-<script src="config.js?v=202612021036"></script>
-<script src="cloud.js?v=202612021036"></script>
+<script src="supabase.js?v=202612021045"></script>
+<script src="config.js?v=202612021045"></script>
+<script src="cloud.js?v=202612021045"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
@@ -550,7 +574,7 @@ const bn=b=>B[b][0],ab=b=>B[b][1].split("|")[0];
 const IC={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',trace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',expand:'<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'};
 
 /* ---------- state ---------- */
-const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
+const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("mimetes1")||"{}"))}catch(e){S={...DEF}}
 const setHash=(h,push)=>{try{if(location.hash!==h)history[push?"pushState":"replaceState"](null,"",h)}catch(e){try{if(push)history.replaceState(null,"",h)}catch(_){}}};
 const save=()=>{try{localStorage.setItem("mimetes1",JSON.stringify(S))}catch(e){}};
@@ -786,6 +810,94 @@ function layoutOv(){
   if(ov.classList.contains("open")&&ov.classList.contains("drawer")){dlg.innerHTML=html;$(".db",dlg).scrollTop=keep}else{openOv(html);ov.classList.add("drawer")}
 }
 
+
+/* ---------- help & tour ---------- */
+const HELP=[
+["start","Getting started",`<p>Fellowscript is a place to read the Bible, study it closely and talk about it with your group. It's free, and there's nothing to install.</p>
+<ol><li><b>Choose a passage.</b> Tap the book and chapter at the top (like “John 3”). Use the arrows beside it, or swipe, to move between chapters.</li>
+<li><b>Choose a translation.</b> <b>BSB</b> (Berean Standard Bible) or <b>KJV</b>, or <b>Side by side</b> (“Both” on a phone) to read them together.</li>
+<li><b>Search.</b> Tap the magnifying glass. Type a word (<i>grace</i>), a phrase in quotes (<i>"born again"</i>), a reference (<i>Rom 8:28</i>) or a Strong's number (<i>G26</i>).</li>
+<li><b>Make it comfortable.</b> In <b>Settings</b> (the gear, or ⋯ on a phone) you can change the text size, show one verse per line, and switch to dark mode.</li></ol>
+<p class="tip"><b>Put it on your home screen.</b> iPhone: tap Share, then <b>Add to Home Screen</b>. Android: open the browser menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p>`],
+["study","Studying a verse",`<p><b>Tap a verse number</b> to open the study panel for that verse. On a computer it's on the right; on a phone it slides up from the bottom.</p>
+<ul><li><b>Tyndale</b>: study notes, articles and cross-references from the Tyndale Open Study Notes. Tap a blue reference to go there.</li>
+<li><b>Original</b>: the verse word by word in Greek or Hebrew, with the English meaning under each word.</li>
+<li><b>Notes</b>: your notes and your group's notes on this verse.</li>
+<li><b>Copy</b> copies the verse with its reference.</li></ul>
+<p><b>Tap any word</b> in the text to open the <b>Word</b> tab: the Greek or Hebrew word behind it, how to say it, its meaning and grammar, and every place it's used. Tap <i>Search everywhere</i> to see the whole Bible.</p>`],
+["mark","Highlights and markup",`<p>Open a verse (tap its number), then use the tools at the top of the panel.</p>
+<ul><li><b>Colors</b>: highlight the whole verse. Tap a word first to highlight just that word.</li>
+<li><b>Word marks</b> (tap a word first): underline, wavy underline, circle, box, or strike through.</li>
+<li><b>Verse symbols</b>: ☆ key truth, ♡ promise, ? question, ✝ gospel, and praying hands for prayer. They appear before the verse number.</li>
+<li><b>Tag</b>: add words like <i>love</i> or <i>prayer</i>. Tap a tag on the page to see every verse with it.</li>
+<li><b>Link</b>: connect this verse to another (like Romans 5:8). The link shows at the end of the verse.</li>
+<li><b>Only me / Group</b> (once you're in a group): choose whether your group can see your markup.</li></ul>
+<p>Tap the same tool again to remove it. All your highlights are listed in <b>Settings</b>, where you can jump to or remove them.</p>`],
+["notes","Notes, replies and reactions",`<ol><li>Open a verse and choose the <b>Notes</b> tab.</li>
+<li>Write your note. Under it, choose <b>Only me</b> or your group's name, then tap <b>Save</b>.</li>
+<li>In a group, everyone sees group notes right away. Tap <b>Reply</b> to answer, or tap 🙏 ❤️ 💡 👍 ❓ to react.</li>
+<li>To change or remove your note, use the buttons on it.</li></ol>
+<p>Switch between <b>This verse</b> and <b>Whole chapter</b> to see every note in the chapter. <b>Copy</b> copies them to paste anywhere.</p>
+<p class="tip">Nothing is lost for good: edits keep their history, and a leader can restore deleted notes from <b>Group › Recently deleted</b>.</p>`],
+["group","Joining or starting a group",`<p><b>To join:</b> open the invite link your leader sent, or tap <b>Notes</b> on any verse, then type your first name, the first letter of your last name, and the group code (like <i>WED-7KQ2</i>). No email or password.</p>
+<p><b>To start a group:</b> open <b>Group</b> (the people icon, or Settings › Bible study group), type a name and tap <b>Start</b>. Then tap <b>Copy invite</b> and send it by text or email.</p>
+<p><b>Together in real time</b></p>
+<ul><li><b>Here now</b> shows who's reading. Each person has a colored cursor on the verse they're reading.</li>
+<li>Tap a name to jump to where they are. Tap <b>Follow</b> to move with them as they read; tap again to stop.</li>
+<li><b>This week</b> at the top shows the passage your leader chose. Tap it to go there.</li></ul>
+<p class="tip"><b>Stay on the same phone or computer.</b> Your sign-in is kept in this browser. If you clear your browser's data or switch devices, you'll join as a new person and your earlier notes won't be linked to you.</p>`],
+["layout","Your layout",`<p>Tap <b>Layout</b> to choose what you see.</p>
+<ul><li><b>Arrangement</b>: <b>Focus</b> (just the Bible), <b>Study</b>, <b>Classroom</b> (group notes and Tyndale beside the text) or <b>Parallel</b> (two translations).</li>
+<li><b>Windows</b> (on a computer): turn on Verse study, Group notes, Tyndale notes, Greek &amp; Hebrew, or a Second translation, and move them up or down. Use <b>−</b> on any window to collapse it.</li>
+<li><b>On the text</b>: show or hide live cursors, group highlights, group markup and note markers.</li>
+<li><b>Saved layouts</b>: name the way you like it (like “Wednesday class”) and switch back any time.</li></ul>
+<p>On a phone, the bar at the bottom switches between <b>Read</b>, <b>Study</b>, <b>Group</b> and <b>Call</b>.</p>`],
+["teach","Leading and teaching",`<p>Leaders see extra settings under <b>Group</b>.</p>
+<ul><li><b>This week's passage</b>: set the passage and a short note. It opens for everyone.</li>
+<li><b>Teach with my layout</b> (in <b>Layout</b>): your group sees the windows you choose, opened to the verse you're on. Members see “Following your layout” and can tap <b>My view</b> to explore on their own, or <b>Follow</b> to come back.</li>
+<li><b>Members</b>: make someone a leader, or a member again.</li>
+<li><b>Highlights</b>: choose whether to show the group's highlights, and whether to share yours.</li>
+<li><b>Keep a copy</b>: download the group's notes, and restore anything from <b>Recently deleted</b>.</li>
+<li><b>Delete this group</b>: type the group's name to confirm. Everyone keeps their notes as private notes.</li></ul>`],
+["video","Video calls",`<p>Each group can have its own video call inside Fellowscript, using a free <b>Daily</b> account. A leader sets it up once.</p>
+<ol><li>Go to <b>daily.co</b> and create a free account.</li>
+<li>In the Daily dashboard, open <b>Rooms</b> and create a room. Leave it <b>public</b> (the default). Fellowscript can't join rooms that need a meeting token or “knock to enter”.</li>
+<li>Copy the room's link. It looks like <i>https://yourchurch.daily.co/wednesday-study</i>.</li>
+<li>In Fellowscript, open <b>Group</b>, paste the link under <b>Video call</b>, and tap <b>Save</b>.</li></ol>
+<p><b>Joining:</b> tap <b>Join call</b> in the <b>This week</b> bar (or <b>Call</b> on a phone). The first time, allow your camera and microphone.</p>
+<ul><li>When a leader is in the call, members follow the leader's verse automatically.</li>
+<li>Use the call window's buttons to make it bigger or smaller, hide it (you stay in the call), or leave.</li>
+<li>On a computer, the call can sit in the side column or float over the page. Change this in <b>Layout</b>.</li></ul>
+<p class="tip">Each leader's Daily account has its own free allowance, so separate groups don't share limits.</p>`],
+["trouble","If something isn't working",`<ul><li><b>It looks old after an update.</b> Close the tab or app completely and open it again. Settings shows the version at the bottom.</li>
+<li><b>The camera or microphone won't turn on.</b> Allow them for this site in your browser's settings (on iPhone: Settings › Safari › Camera and Microphone), then tap <b>Try again</b>.</li>
+<li><b>“Couldn't load this book”</b> means a data file is missing from the website. Tell whoever set up Fellowscript.</li>
+<li><b>Markup isn't showing for the group.</b> The person who set up Fellowscript needs to run the latest <i>schema.sql</i> in Supabase.</li>
+<li><b>My notes are gone.</b> Check you're on the same phone or computer and browser you used before. Leaders can restore deleted notes.</li></ul>
+<p>Still stuck? Use <b>Send feedback</b> in Settings.</p>`]];
+function helpOv(sec){
+  openOv(`<div class="dh"><h3>Help</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db help">
+   <div class="frow" style="margin:0 0 12px"><button class="btn ghost" data-a="tour">Take the quick tour</button></div>
+   ${HELP.map(([id,t,h])=>`<details id="help-${id}"${id===sec?" open":""}><summary>${esc(t)}</summary><div class="hb">${h}</div></details>`).join("")}</div>`);
+  if(sec)setTimeout(()=>{const el=$("#help-"+sec,dlg);if(el)el.scrollIntoView({block:"start"})},30);
+}
+const TOUR=[
+ ["Welcome to Fellowscript","Scripture, studied together. Read the Bible, study it closely and talk about it with your group, near or far.","welcome"],
+ ["Tap a verse number","Opens the study panel: Tyndale study notes, the original Greek or Hebrew, highlights, markup and notes.","verse"],
+ ["Tap any word","See the Greek or Hebrew word behind it, what it means, and everywhere else it's used.","word"],
+ ["Study with your group","Shared notes and replies, live cursors that show where everyone is reading, and video calls inside the Bible.","group"],
+ ["Make it yours","Tap Layout to choose your windows. Leaders can share their layout so everyone stays on the same page.","layout"]];
+let TOURI=0;
+function tourOv(i){TOURI=i=Math.max(0,Math.min(TOUR.length-1,i));const [t,b,k]=TOUR[i],last=i===TOUR.length-1;
+  const art={welcome:`<img src="icon.svg" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
+  const html=`<div class="tour"><div class="tart">${art}</div><h3>${esc(t)}</h3><p>${esc(b)}</p>
+   <div class="tdots">${TOUR.map((_,j)=>`<i${j===i?' class="on"':""}></i>`).join("")}</div>
+   <div class="frow tnav">${i?`<button class="btn ghost" data-a="tourgo" data-i="${i-1}">Back</button>`:`<button class="btn ghost" data-a="tourskip">Skip</button>`}<button class="btn" data-a="${last?"tourdone":"tourgo"}" data-i="${i+1}">${last?"Start reading":"Next"}</button></div>
+   ${last?`<button class="linkb" data-a="help" data-s="">Open the full Help guide</button>`:""}</div>`;
+  if(ov.classList.contains("open")&&$(".tour",dlg)){dlg.innerHTML=html}else{openOv(html);ov.classList.add("tourov")}
+}
+function maybeTour(){if(S.toured||navigator.webdriver||(typeof PENDING_JOIN!=="undefined"&&PENDING_JOIN)||/[?&]join=/.test(location.search))return;setTimeout(()=>{if(!ov.classList.contains("open"))tourOv(0)},700)}
+
 /* ---------- markup ---------- */
 const MKS={u:["Underline",SVG('<path d="M7 4v7a5 5 0 0010 0V4"/><path d="M5 20h14"/>')],w:["Wavy underline",SVG('<path d="M7 4v6a5 5 0 0010 0V4"/><path d="M4 19.5c1.3-1.4 2.7-1.4 4 0s2.7 1.4 4 0 2.7-1.4 4 0 2.7 1.4 4 0"/>')],c:["Circle",SVG('<ellipse cx="12" cy="12" rx="9" ry="6.5"/>')],b:["Box",SVG('<rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/>')],s:["Strike through",SVG('<path d="M5 12h14"/><path d="M16 7.5C15 5.8 13.6 5 12 5c-2.5 0-4 1.3-4 3 0 3 8 2.5 8 6.5 0 1.7-1.6 3.5-4 3.5-1.9 0-3.4-.9-4.3-2.5"/>')]};
 const SYMS={star:["Key truth",SVG('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>')],heart:["Promise",SVG('<path d="M12 20s-7.5-4.3-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.7-7.5 10-7.5 10z"/>')],q:["Question",SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/>')],cross:["Gospel",SVG('<path d="M12 3v18M6.5 8.5h11"/>')],pray:["Prayer",SVG('<g transform="translate(-1.2 0)"><path d="M13.6 2.6c-1.6 1.6-2.9 4.3-3.5 6.9l-1.6 2a1.4 1.4 0 00.2 2l1.3 1L9.8 17"/><path d="M13.6 2.6c2 .4 3.4 2.2 3.6 4.6l.1 5L16.4 17"/><path d="M13.6 2.6c.8 2.3.6 5.2-.6 8"/><path d="M8.8 17h8.6M9.3 17l-.5 4.2h9.8l-1-4.2"/></g>')]};
@@ -933,8 +1045,8 @@ function tabState(){const m=sheet.classList.contains("open")?(S.tab==="mine"?"tb
 
 /* ---------- overlays ---------- */
 const ov=$("#ov"),dlg=$("#dlg");let lastFocus=null;
-function openOv(html){lastFocus=document.activeElement;dlg.innerHTML=html;ov.classList.add("open");setTimeout(()=>($("input",dlg)||$("button",dlg))?.focus(),30)}
-function closeOv(){ov.classList.remove("open");dlg.innerHTML="";lastFocus?.focus?.()}
+function openOv(html){lastFocus=document.activeElement;ov.classList.remove("drawer","tourov");dlg.innerHTML=html;ov.classList.add("open");setTimeout(()=>($("input",dlg)||$("button",dlg))?.focus(),30)}
+function closeOv(){ov.classList.remove("open","drawer","tourov");dlg.innerHTML="";lastFocus?.focus?.()}
 ov.addEventListener("click",e=>{if(e.target===ov)closeOv()});
 function picker(bsel){
   if(bsel==null){const grid=(a,z)=>`<div class="bgrid">${B.slice(a,z).map((x,i)=>`<button data-a="pb" data-b="${a+i}" class="${a+i===S.b?"cur":""}">${esc(x[0])}</button>`).join("")}</div>`;
@@ -984,7 +1096,7 @@ function menuOv(){
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="fs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="fs" data-d="1" aria-label="Larger text">A+</button></div></div>
    <div class="set"><span>Verses</span><div class="segs" style="margin:0"><button data-a="lines" data-l="0" aria-pressed="${!S.lines}">Paragraph</button><button data-a="lines" data-l="1" aria-pressed="${S.lines}">One per line</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
-   ${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
+   <div class="set"><span>How to use Fellowscript</span><button class="chip" data-a="help">Help &amp; tour</button></div>${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
@@ -1022,6 +1134,10 @@ document.addEventListener("click",async e=>{
     case"closesheet":closeSheet();break;
     case"side":S.lay.side=!S.lay.side;S.side=S.lay.side;save();applyLook();if(S.lay.side)panel();break;
     case"layout":layoutOv();break;
+    case"help":helpOv(d.s||"");break;
+    case"tour":closeOv();tourOv(0);break;
+    case"tourgo":tourOv(+d.i);break;
+    case"tourskip":case"tourdone":S.toured=true;save();closeOv();break;
     case"preset":{const tr0=S.tr;setPreset(d.p);layChanged(S.tr!==tr0);break}
     case"won":S.lay.on[d.w]=S.lay.on[d.w]?0:1;S.lay.arr="";layChanged();break;
     case"wmove":{const o=S.lay.order,i=o.indexOf(d.w),j=i+ +d.d;if(i<0||j<0||j>=o.length)break;[o[i],o[j]]=[o[j],o[i]];S.lay.arr="";layChanged();break}
@@ -1100,7 +1216,7 @@ addEventListener("error",e=>{if(e.message&&!/ResizeObserver|Script error/.test(e
 addEventListener("unhandledrejection",e=>{const m=e.reason?.message||"";if(m)toast("Something went wrong: "+m)});
 applyLook();
 const AUTH_IN_URL=/access_token=|error_description=|[?&]code=/.test(location.hash+location.search);
-startCloud().then(()=>{if(AUTH_IN_URL){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);S.tab="mine";save();panel();if(narrow())openSheet()}});
+startCloud().then(()=>{maybeTour();if(AUTH_IN_URL){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);S.tab="mine";save();panel();if(narrow())openSheet()}});
 try{let ok=false;if(AUTH_IN_URL)throw 0;try{ok=fromHash()}catch(e){}
   if(!ok){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);render()}
 }catch(e){if(e===0)render();else readEl.innerHTML=`<div class="col"><p class="load">Fellowscript couldn't start: ${esc(e.message)}</p></div>`}
