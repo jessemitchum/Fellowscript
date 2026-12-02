@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fellowscript · Scripture, studied together</title>
+<meta name="description" content="Fellowscript is a free Bible study app for small groups and distance teaching: shared notes, live cursors, markup, Greek and Hebrew, Tyndale study notes and video calls inside the Bible. Nothing to install.">
+<link rel="canonical" href="https://fellowscript.org/about/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#2e6b5e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fellowscript">
+<meta property="og:title" content="Fellowscript · Scripture, studied together">
+<meta property="og:description" content="A free place for your small group to read, mark up, discuss and teach the Bible together, face to face on video.">
+<meta property="og:url" content="https://fellowscript.org/about/">
+<meta property="og:image" content="https://fellowscript.org/about/app-teaching.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
+<style>
+:root{--teal:#2e6b5e;--teal2:#245a4f;--gold:#e2b23c;--bg:#faf8f3;--card:#fff;--ink:#1f2421;--ink2:#3b423e;--mute:#5f665f;--line:#e6e1d6;--soft:#e7f0ec;--cream:#f6f1e4;--serif:"Newsreader",Georgia,serif;--ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ui);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 24px;border-radius:14px;font:600 15px var(--ui);text-decoration:none;white-space:nowrap;transition:background .15s,transform .15s}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--teal);color:var(--cream)}.btn.pri:hover{background:var(--teal2)}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.sec:hover{background:#f3f0e8}
+.btn svg{width:18px;height:18px}
+.eb{font:600 12px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+h1,h2,h3{margin:0}
+h2{font:500 clamp(30px,4vw,44px)/1.12 var(--serif);letter-spacing:-.01em;margin-top:10px}
+.lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);margin:16px 0 0}
+section{scroll-margin-top:80px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+/* nav */
+.nav{position:sticky;top:0;z-index:10;background:rgba(250,248,243,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:72px}
+.logo{display:flex;align-items:center;gap:11px;text-decoration:none}
+.logo img{border-radius:9px}
+.wm{font:500 24px var(--serif);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}.wm i{color:var(--teal)}
+.links{display:flex;gap:24px;font-weight:500;font-size:15px;color:var(--mute)}
+.links a{text-decoration:none}.links a:hover{color:var(--ink)}
+.nav .sp{flex:1}
+.nav .btn{height:42px;padding:0 18px;font-size:14px}
+/* hero */
+.hero{padding:56px 0 0;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:500;color:var(--mute)}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.hero h1{margin:24px auto 0;max-width:980px;font:500 clamp(42px,6.6vw,78px)/1.04 var(--serif);letter-spacing:-.02em}
+.hero h1 i{color:var(--teal)}
+.hero .lead{max-width:700px;margin:22px auto 0;font-size:clamp(17px,1.8vw,21px)}
+.ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+.verse{margin:22px 0 0;font:italic 17px var(--serif);color:var(--mute)}.verse span{font:13px var(--ui)}
+.shotwrap{position:relative;margin:56px auto 0;max-width:1120px}
+.glow{position:absolute;inset:8% 0 -6%;background:radial-gradient(60% 60% at 50% 40%,rgba(46,107,94,.2),transparent 70%);filter:blur(10px);pointer-events:none}
+.shot{position:relative;width:100%;border-radius:16px;border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,40,35,.16),0 2px 6px rgba(30,40,35,.06)}
+.phone{position:absolute;right:-44px;bottom:-64px;width:230px;border-radius:34px;padding:8px;background:#1f2421;box-shadow:0 30px 70px rgba(20,30,25,.3)}
+.phone img{border-radius:27px;width:100%;height:auto}
+/* how */
+.how{margin-top:160px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:44px}
+.num{width:44px;height:44px;border-radius:50%;background:var(--teal);color:var(--cream);display:grid;place-items:center;font-weight:600;font-size:17px}
+.steps h3{margin:18px 0 8px;font:500 26px var(--serif)}
+.steps p{margin:0;color:var(--mute)}
+.steps b{color:var(--ink);font-weight:600}
+/* video */
+.video{margin-top:150px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:64px;align-items:center}
+.pt{display:flex;gap:14px;margin-top:22px}
+.ic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--soft);color:var(--teal);display:grid;place-items:center}
+.ic svg{width:21px;height:21px}
+.pt h3{margin:2px 0 4px;font:600 16.5px var(--ui)}
+.pt p{margin:0;font-size:15px;color:var(--mute)}
+.callart{position:relative}
+.cframe{border-radius:20px;background:#f5f3ed;border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,40,35,.16);overflow:hidden}
+.cbar{display:flex;align-items:center;gap:8px;height:52px;padding:0 18px;font:500 17px var(--serif)}
+.cbar .sp{flex:1}
+.live{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--gold);font:600 12px var(--ui);white-space:nowrap}.live i{width:7px;height:7px;border-radius:50%;background:#c43c3c}
+.follow{margin:0 18px;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;background:var(--soft);font:500 12.5px var(--ui);color:var(--teal);white-space:nowrap;overflow:hidden}
+.follow .sp{flex:1}.follow b{padding:3px 10px;border-radius:999px;background:#fff;font-weight:600}
+.cbody{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;padding:12px 18px 18px}
+.ctext{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;font:16.5px/1.85 var(--serif)}
+.ctext small{display:block;font:600 10px var(--ui);letter-spacing:.16em;color:var(--teal)}
+.ctext strong{display:block;font:500 26px var(--serif);margin:2px 0 10px}
+sup{font:600 10.5px var(--ui);color:var(--teal);margin-right:3px}
+.hl{background:linear-gradient(to bottom,transparent 58%,rgba(226,178,60,.32) 58%,rgba(226,178,60,.32) 92%,transparent 92%)}
+.cur{position:relative;display:inline-block;width:0;height:1em}.cur::before{content:"";position:absolute;left:-1px;top:-1px;width:2px;height:1.25em;background:var(--teal)}.cur span{position:absolute;left:-1px;bottom:1.15em;font:600 10px/1.4 var(--ui);color:#fff;background:var(--teal);padding:1px 6px;border-radius:5px 5px 5px 0;white-space:nowrap}
+.call{background:#1a1e1c;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;background:var(--teal);color:var(--cream);font:600 12.5px var(--ui);white-space:nowrap}.chead i{width:7px;height:7px;border-radius:50%;background:#ff6b6b}.chead .sp{flex:1}.chead b{padding:3px 10px;border-radius:999px;background:#d64545;color:#fff}
+.tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.5fr 1fr 1fr;gap:6px;padding:6px;min-height:280px}
+.tile{position:relative;border-radius:12px;display:grid;place-items:center}
+.tile.big{grid-column:span 2;box-shadow:inset 0 0 0 3px var(--gold)}
+.tile.wide{grid-column:span 2}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 16px var(--ui);box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+.big .av{width:60px;height:60px;font-size:21px}
+.tile em{position:absolute;left:8px;bottom:8px;font:600 11px var(--ui);font-style:normal;color:var(--ink);background:rgba(255,255,255,.9);padding:2px 8px;border-radius:6px;white-space:nowrap}
+.cctl{display:flex;justify-content:center;gap:10px;padding:8px 0 12px}.cctl span{width:38px;height:38px;border-radius:50%;background:#2c322f;display:grid;place-items:center;color:#eee}.cctl svg{width:17px;height:17px}
+/* features */
+.features{margin-top:150px}
+.fhead{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.card h3{margin:14px 0 6px;font:600 17px var(--ui)}
+.card p{margin:0;font-size:15px;color:var(--mute)}
+/* markup */
+.markup{margin-top:150px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:64px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{height:34px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);display:inline-flex;align-items:center;font-size:13.5px;font-weight:500;white-space:nowrap}
+.markup img{border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(30,40,35,.12)}
+/* sources */
+.sources{margin-top:150px;background:var(--teal);color:var(--cream);padding:64px 0}
+.sources .wrap{display:grid;grid-template-columns:400px minmax(0,1fr);gap:64px}
+.sources .eb{color:var(--gold)}
+.sources h2{color:var(--cream)}
+.slist{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.slist div{padding:16px 0;border-bottom:1px solid rgba(246,241,228,.18)}
+.slist b{font-weight:600}.slist small{display:block;opacity:.78;font-size:13.5px;margin-top:2px}
+/* safe */
+.safe{margin-top:130px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:44px}
+.trio>div{display:flex;gap:16px}
+.trio h3{margin:2px 0 6px;font:600 17px var(--ui)}
+.trio p{margin:0;font-size:15px;color:var(--mute)}
+/* maker */
+.maker{margin-top:130px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:36px;align-items:start;max-width:900px}
+.mono{width:120px;height:120px;border-radius:50%;background:var(--soft);color:var(--teal);display:grid;place-items:center;font:500 44px var(--serif)}
+.maker h2{font-size:clamp(28px,3.4vw,38px)}
+.maker p{margin:14px 0 0;font-size:17px;color:var(--ink2)}
+.maker .sig{margin-top:18px;font:italic 18px var(--serif);color:var(--mute)}
+/* cta */
+.cta{margin-top:150px;padding:56px;border-radius:28px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;gap:40px}
+.cta img{border-radius:22px;flex:none}
+.cta h2{margin:0}
+.cta .lead{margin-top:10px}
+.cta .col{display:flex;flex-direction:column;gap:10px;flex:none}
+footer{margin-top:80px;border-top:1px solid var(--line);padding:30px 0 44px;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+footer .sp{flex:1}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+/* responsive */
+@media (max-width:1100px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .video,.markup{grid-template-columns:1fr;gap:40px}
+ .phone{right:-10px;width:190px}
+ .sources .wrap{grid-template-columns:1fr;gap:28px}
+}
+@media (max-width:760px){
+ .links,.nav .btn.sec{display:none}
+ .hero{padding-top:36px}
+ .shotwrap{margin-top:40px}
+ .shot,.glow{display:none}
+ .phone{position:relative;right:auto;bottom:auto;margin:0 auto;width:250px}
+ .how{margin-top:110px}
+ .steps,.trio{grid-template-columns:1fr;gap:28px}
+ .video,.features,.markup,.safe{margin-top:100px}
+ .cbody{grid-template-columns:1fr}.ctext{display:none}
+ .fhead{grid-template-columns:1fr;gap:12px}
+ .grid{grid-template-columns:1fr}
+ .slist{grid-template-columns:1fr}
+ .sources{margin-top:100px;padding:48px 0}
+ .maker{grid-template-columns:1fr;gap:18px;margin-top:100px}.mono{width:84px;height:84px;font-size:32px}
+ .cta{flex-direction:column;text-align:center;padding:36px 24px;margin-top:100px}
+ .cta .col{width:100%}
+ .follow b{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="nav">
+ <div class="wrap">
+  <a class="logo" href="./" aria-label="Fellowscript home"><img src="../icon.svg" alt="" width="36" height="36"><span class="wm">fellow<i>script</i></span></a>
+  <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#video">Video</a><a href="#features">Features</a><a href="#sources">Sources</a></nav>
+  <span class="sp"></span>
+  <a class="btn pri" href="../">Open the app</a>
+ </div>
+</header>
+
+<main>
+<section class="hero">
+ <div class="wrap">
+  <span class="badge"><i></i>Free · Open source · Nothing to install</span>
+  <h1>Study the Bible <i>together</i>, not just side by side.</h1>
+  <p class="lead">One shared place for your small group to read, mark up, discuss and teach Scripture, face to face on video, with trusted study notes and the original Greek and Hebrew one tap away.</p>
+  <div class="ctas">
+   <a class="btn pri" href="../">Open Fellowscript <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+   <a class="btn sec" href="#how">See how it works</a>
+  </div>
+  <p class="verse">“They devoted themselves to the apostles’ teaching and to the fellowship.” <span>Acts 2:42</span></p>
+  <div class="shotwrap">
+   <div class="glow" aria-hidden="true"></div>
+   <img class="shot" src="app-teaching.webp" width="1440" height="900" alt="Fellowscript on a computer: John 3 with live cursors, shared markup and Tyndale study notes, while a member follows the leader's layout and verse">
+   <div class="phone"><img src="phone-read.webp" width="390" height="844" alt="Fellowscript on a phone, reading John 3"></div>
+  </div>
+ </div>
+</section>
+
+<section class="how wrap" id="how">
+ <div class="eb">How a Bible study night works</div>
+ <h2 style="max-width:760px">From “open your Bibles” to everyone on the same verse in under a minute.</h2>
+ <div class="steps">
+  <div><div class="num">1</div><h3>The leader sets the passage</h3><p>Start a group, choose this week’s passage, and send the invite link. No accounts or passwords for anyone.</p></div>
+  <div><div class="num">2</div><h3>Everyone joins with a name</h3><p>Open the link, type a first name and last initial, like “Maria G.”, and you’re in, on a phone, tablet or computer.</p></div>
+  <div><div class="num">3</div><h3>Teach with your layout</h3><p>Turn on <b>Teach with my layout</b>. Your group sees your windows and follows your verse, with video built in. Anyone can tap <b>My view</b> to explore on their own.</p></div>
+ </div>
+</section>
+
+<section class="wrap video" id="video">
+ <div>
+  <div class="eb">Video, built in</div>
+  <h2>Face to face, and on the same page.</h2>
+  <p class="lead">Classes across town or across the world meet inside the Bible itself. No separate meeting link, and no “which verse are we on?”</p>
+  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></div><div><h3>One tap to join</h3><p>Tap <b>Join call</b> on this week’s passage. A leader sets the room up once with a free Daily account, and it’s there every week.</p></div></div>
+  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10.5 19z"/></svg></div><div><h3>Everyone follows the teacher</h3><p>When you join, you follow the leader’s verse automatically. As they move through the passage, your screen moves with them.</p></div></div>
+  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><div><h3>Video beside the text</h3><p>On a computer the call sits beside the Bible or floats over the page. On a phone it rests above the text.</p></div></div>
+  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div><div><h3>Made for distance learning</h3><p>Missionaries, seminary classes and members who can’t get out can study with the group, not just watch.</p></div></div>
+ </div>
+ <div class="callart" aria-hidden="true">
+  <div class="cframe">
+   <div class="cbar">John 3<span class="sp"></span><span class="live"><i></i>Live · 4</span></div>
+   <div class="follow"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg>Following Jesse M.’s layout and verse<span class="sp"></span><b>My view</b></div>
+   <div class="cbody">
+    <div class="ctext"><small>BEREAN STANDARD BIBLE</small><strong>John 3</strong><sup>15</sup>that everyone who believes in Him may have eternal life. <span class="hl"><sup>16</sup>For God so <span class="cur"><span>Jesse M.</span></span>loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.</span> <sup>17</sup>For God did not send His Son into the world to condemn the world, but to save the world through Him.</div>
+    <div class="call">
+     <div class="chead"><i></i>Wednesday Bible Study<span class="sp"></span><b>Leave</b></div>
+     <div class="tiles">
+      <div class="tile big" style="background:linear-gradient(155deg,#2e6b5e40,#2e6b5e80)"><span class="av" style="background:#2e6b5e">JM</span><em>Jesse M. · teaching</em></div>
+      <div class="tile" style="background:linear-gradient(155deg,#c4553a40,#c4553a80)"><span class="av" style="background:#c4553a">MG</span><em>Maria G.</em></div>
+      <div class="tile" style="background:linear-gradient(155deg,#3b6fd840,#3b6fd880)"><span class="av" style="background:#3b6fd8">TR</span><em>Tom R.</em></div>
+      <div class="tile wide" style="background:linear-gradient(155deg,#8a4fbf40,#8a4fbf80)"><span class="av" style="background:#8a4fbf">AB</span><em>Ann B.</em></div>
+     </div>
+     <div class="cctl"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="wrap features" id="features">
+ <div class="fhead">
+  <div><div class="eb">What’s inside</div><h2>Scholarship underneath. Fellowship on top.</h2></div>
+  <p class="lead" style="margin:0 0 6px">Fellowscript doesn’t write commentary for you. It gathers trusted, freely licensed scholarship and helps your group study it together.</p>
+ </div>
+ <div class="grid">
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></div><h3>Video calls inside the Bible</h3><p>Meet face to face without leaving the passage. Members follow the leader’s verse as they teach.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></div><h3>Two translations, side by side</h3><p>The Berean Standard Bible and the King James Version, plus Tyndale’s study notes, articles and cross-references.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M8.5 4v2c0 4-2 7-5 8.5M6 10c1.2 2 3.2 3.6 5.5 4.5"/><path d="M13 20l3.5-9 3.5 9M14.2 17h4.6"/></svg></div><h3>Greek &amp; Hebrew, one tap away</h3><p>Tap any word for the original, its meaning, grammar and lexicon entry, and every place it’s used.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></div><h3>Shared notes that start conversations</h3><p>Private or shared notes on any verse, with replies and reactions that keep the discussion going between meetings.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10.5 19z"/></svg></div><h3>See where everyone is reading</h3><p>Live cursors show each person’s place. Tap <b>Follow</b> to move with the leader, verse by verse.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg></div><h3>Mark up the text</h3><p>Highlight in five colors. Underline, circle or box a word. Star a key truth, flag a question, add tags and link verses.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><h3>Your windows, your way</h3><p>Choose which windows sit beside the Bible, in what order, and save layouts for different classes.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/></svg></div><h3>This week’s passage</h3><p>Leaders set the passage for the week. It opens for everyone, ready for the next meeting.</p></div>
+ </div>
+</section>
+
+<section class="wrap markup">
+ <div>
+  <div class="eb">Mark it like your paper Bible</div>
+  <h2>Circle it. Underline it. Ask about it.</h2>
+  <p class="lead">The marks you’d make in the margin, kept with the text and shared with your group if you choose. Tap a tag like <b style="color:var(--ink)">#love</b> to see every verse you’ve tagged.</p>
+  <div class="chips"><span>Underline</span><span>Wavy underline</span><span>Circle</span><span>Box</span><span>Key truth</span><span>Promise</span><span>Question</span><span>Gospel</span><span>Prayer</span><span>Tags</span><span>Linked verses</span></div>
+ </div>
+ <img src="app-markup.webp" width="1288" height="460" loading="lazy" alt="John 3 marked up in Fellowscript: a circled word, a wavy underline, a star, tags and a link to Romans 5:8, with the markup toolbar and the Greek word for “eternal”">
+</section>
+
+<section class="sources" id="sources">
+ <div class="wrap">
+  <div><div class="eb">Built on open scholarship</div><h2>Free to use, free to share, in your church and beyond.</h2></div>
+  <div class="slist">
+   <div><b>Berean Standard Bible</b><small>Public domain</small></div>
+   <div><b>King James Version</b><small>Public domain</small></div>
+   <div><b>Tyndale Open Study Notes</b><small>Tyndale House Publishers · CC BY-SA 4.0</small></div>
+   <div><b>Greek &amp; Hebrew text and lexicons</b><small>STEPBible.org · CC BY 4.0</small></div>
+   <div><b>English–original word links</b><small>Clear Bible · CC BY 4.0</small></div>
+   <div><b>Fellowscript itself</b><small>Free and open source</small></div>
+  </div>
+ </div>
+</section>
+
+<section class="wrap safe">
+ <div class="eb">Your notes are safe</div>
+ <h2 style="max-width:760px">What your group writes stays with the people who wrote it.</h2>
+ <div class="trio">
+  <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg></div><div><h3>Every change is kept</h3><p>Edits keep their history, a leader can restore deleted notes, and the group can download a copy any time.</p></div></div>
+  <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></div><div><h3>Nobody loses their writing</h3><p>If a group ends, each person’s notes and replies come back to them as private notes.</p></div></div>
+  <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M12 9v11M3.5 13h17M12 9C10 5 6.5 5 7 7.5S12 9 12 9zM12 9c2-4 5.5-4 5-1.5S12 9 12 9z"/></svg></div><div><h3>Free, no ads, no tracking</h3><p>A first name and last initial is all anyone shares. No email, no password, nothing to buy.</p></div></div>
+ </div>
+</section>
+
+<section class="wrap maker" id="maker">
+ <div class="mono" aria-hidden="true">JM</div>
+ <div>
+  <div class="eb">Who made this</div>
+  <h2>Made by Jesse Mitchum, a pastor and former missionary to Thailand.</h2>
+  <p>After ten years of ministry in rural Thailand, I’ve seen how much believers grow when they open the Scriptures together, and how hard that can be when the best study tools are expensive, in one language, or out of reach.</p>
+  <p>Fellowscript is my attempt to help. It doesn’t write answers for you. It gathers trusted, freely licensed scholarship and puts it in the hands of small groups, wherever they meet, at no cost.</p>
+  <p class="sig">“As iron sharpens iron, so one man sharpens another.” <span style="font:13px var(--ui);font-style:normal">Proverbs 27:17</span></p>
+ </div>
+</section>
+
+<section class="wrap">
+ <div class="cta">
+  <img src="../icon.svg" alt="" width="96" height="96">
+  <div style="flex:1"><h2>Bring it to your Bible study this week.</h2><p class="lead">Open the app, start a group, and send the link. That’s the whole setup.</p></div>
+  <div class="col"><a class="btn pri" href="../">Open Fellowscript <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn sec" href="#how">How it works</a></div>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <img src="../icon.svg" alt="" width="26" height="26" style="border-radius:7px">
+  <span><b style="color:var(--ink);font-weight:600">Fellowscript</b> · Scripture, studied together · Made by Jesse Mitchum for the local church</span>
+  <span class="sp"></span>
+  <a href="../">Open the app</a>
+  <a href="#maker">About the maker</a>
+  <a href="#sources">Sources &amp; licenses</a>
+ </div>
+</footer>
+</body>
+</html>
