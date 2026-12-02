@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>mimétés</title>
+<title>Fellowscript</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="mimétés">
+<meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151517" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,6 +32,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .app{display:flex;flex-direction:column;height:100%}
 /* top bar */
 .top{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 16px;padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);background:var(--bg)}
+.brand i{font-style:italic;color:var(--acc)}
 .brand{font:500 17px var(--serif);letter-spacing:.01em;margin-right:8px;white-space:nowrap}
 .brand{display:flex;align-items:center;gap:9px}.brand img{display:block;border-radius:7px}
 .ib{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;color:var(--ink2)}
@@ -264,7 +265,7 @@ body.noside .side{display:none}
 }
 @media (max-width:360px){.seg button{padding:0 7px;font-size:12px}}
 
-/* ===== mimétés brand layer: teal · cream · gold, book serif, soft cards ===== */
+/* ===== Fellowscript brand layer: teal · cream · gold, book serif, soft cards ===== */
 :root{--bg:#faf8f3;--card:#ffffff;--line:#ebe6da;--hover:#f2eee4;--sel:#f6efd9;--gold:#e2b23c;--goldsoft:rgba(226,178,60,.22);--acc:#2e6b5e;--accink:#f6f1e4;--accbg:#e7f0ec;--ink:#1f2421;--ink2:#3b423e;--mute:#6f746f}
 :root[data-theme=dark]{--bg:#121513;--card:#1a1e1c;--line:#2a302d;--hover:#222825;--sel:#2b2a1f;--gold:#e2b23c;--goldsoft:rgba(226,178,60,.18);--acc:#7cc4b2;--accink:#0f1a17;--accbg:#1e2d29;--ink:#ecebe5;--ink2:#cfcdc4;--mute:#9b9d97}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121513;--card:#1a1e1c;--line:#2a302d;--hover:#222825;--sel:#2b2a1f;--gold:#e2b23c;--goldsoft:rgba(226,178,60,.18);--acc:#7cc4b2;--accink:#0f1a17;--accbg:#1e2d29;--ink:#ecebe5;--ink2:#cfcdc4;--mute:#9b9d97}}
@@ -351,8 +352,8 @@ details.art summary span{font-weight:600}
 @media (max-width:600px){.brandm{display:grid;place-items:center;width:34px;height:34px;flex:none;margin-right:2px}.brandm img{border-radius:8px}.top .ib[data-a=prev],.top .ib[data-a=next]{display:none}.chh h1{font-size:32px}}
 
 /* ===== v1.5 workspace: rail, cards, windows, markup ===== */
-button{white-space:nowrap}
-.hit,.hrow button.t,.ic,.note button,.mn button.t,.empty button,.tip button{white-space:normal}
+.seg button,.segs button,.tabs button,.tabbar button,.lbtn,.arr,.rpl,.pfol,.go,.more,.back,.ib,.rb2,.mkt,.tg,.dot,.wkb,.wkc,.btn,.chip,.cleave,.dh button,.wh button,.phr button{white-space:nowrap}
+.hit,.hrow button.t{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .dlg,.db,.pan,.pb,.wb{overflow-x:hidden}
 .hit{overflow-wrap:anywhere}
 .appc{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
@@ -494,7 +495,7 @@ body.nohere .here{display:none}
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg" alt="mimétés" width="38" height="38" title="mimétés — imitators (1 Corinthians 11:1)">
+  <img class="rlogo" src="icon.svg" alt="Fellowscript" width="38" height="38" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="pick" aria-label="Choose a passage" title="Read"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></button>
   <button class="rb2" data-a="search" aria-label="Search" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></button>
   <button class="rb2" data-a="rnotes" aria-label="Group notes" title="Notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></button>
@@ -505,7 +506,7 @@ body.nohere .here{display:none}
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="mimétés — imitators (1 Corinthians 11:1)"><img src="icon.svg" alt="" width="26" height="26">mimétés</div>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg" alt="" width="26" height="26">fellow<i>script</i></div>
   <span class="brandm" aria-hidden="true"><img src="icon.svg" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -536,9 +537,9 @@ body.nohere .here{display:none}
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612012156"></script>
-<script src="config.js?v=202612012156"></script>
-<script src="cloud.js?v=202612012156"></script>
+<script src="supabase.js?v=202612021036"></script>
+<script src="config.js?v=202612021036"></script>
+<script src="cloud.js?v=202612021036"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
@@ -634,9 +635,9 @@ async function render(opts={}){
   $("#refb").firstChild.nodeValue=window.innerWidth<420&&bn(b).length>9?`${ab(b)} ${c} `:`${chapterTitle()} `;
   $$(".seg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.t===S.tr));
   $("[data-a=prev]").disabled=b===0&&c===1;$("[data-a=next]").disabled=b===65&&c===B[65][5];
-  document.title=`${chapterTitle()} · mimétés`;
+  document.title=`${chapterTitle()} · Fellowscript`;
   if(!cur||cur.b!==b)readEl.innerHTML=`<div class="col"><div class="load">Loading ${esc(bn(b))}…</div></div>`;
-  let K;try{K=await book(b)}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload <b>all</b> the files from the mimétés folder to your GitHub repository (select them all at once), wait a minute, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
+  let K;try{K=await book(b)}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload <b>all</b> the files from the Fellowscript folder to your GitHub repository (select them all at once), wait a minute, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
   if(tok!==renderTok)return;
   cur={b,c,K};
   const bs=K.BSB[c-1]||[],kj=K.KJV[c-1]||[],n=Math.max(bs.length,kj.length);
@@ -787,7 +788,7 @@ function layoutOv(){
 
 /* ---------- markup ---------- */
 const MKS={u:["Underline",SVG('<path d="M7 4v7a5 5 0 0010 0V4"/><path d="M5 20h14"/>')],w:["Wavy underline",SVG('<path d="M7 4v6a5 5 0 0010 0V4"/><path d="M4 19.5c1.3-1.4 2.7-1.4 4 0s2.7 1.4 4 0 2.7-1.4 4 0 2.7 1.4 4 0"/>')],c:["Circle",SVG('<ellipse cx="12" cy="12" rx="9" ry="6.5"/>')],b:["Box",SVG('<rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/>')],s:["Strike through",SVG('<path d="M5 12h14"/><path d="M16 7.5C15 5.8 13.6 5 12 5c-2.5 0-4 1.3-4 3 0 3 8 2.5 8 6.5 0 1.7-1.6 3.5-4 3.5-1.9 0-3.4-.9-4.3-2.5"/>')]};
-const SYMS={star:["Key truth",SVG('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>')],heart:["Promise",SVG('<path d="M12 20s-7.5-4.3-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.7-7.5 10-7.5 10z"/>')],q:["Question",SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/>')],cross:["Gospel",SVG('<path d="M12 3v18M6.5 8.5h11"/>')],pray:["Prayer",SVG('<path d="M12 4v16M8 9c-2 2-3 4.5-2.5 8L12 20M16 9c2 2 3 4.5 2.5 8L12 20"/>')]};
+const SYMS={star:["Key truth",SVG('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>')],heart:["Promise",SVG('<path d="M12 20s-7.5-4.3-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.7-7.5 10-7.5 10z"/>')],q:["Question",SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/>')],cross:["Gospel",SVG('<path d="M12 3v18M6.5 8.5h11"/>')],pray:["Prayer",SVG('<g transform="translate(-1.2 0)"><path d="M13.6 2.6c-1.6 1.6-2.9 4.3-3.5 6.9l-1.6 2a1.4 1.4 0 00.2 2l1.3 1L9.8 17"/><path d="M13.6 2.6c2 .4 3.4 2.2 3.6 4.6l.1 5L16.4 17"/><path d="M13.6 2.6c.8 2.3.6 5.2-.6 8"/><path d="M8.8 17h8.6M9.3 17l-.5 4.2h9.8l-1-4.2"/></g>')]};
 const MKI={tag:SVG('<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/>'),link:SVG('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>')};
 const wkey=()=>W?`${W.tr}|${S.b}.${S.c}.${W.v}.${W.i}`:"";
 const vref=()=>`${S.b}.${S.c}.${S.v||1}`;
@@ -983,11 +984,11 @@ function menuOv(){
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="fs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="fs" data-d="1" aria-label="Larger text">A+</button></div></div>
    <div class="set"><span>Verses</span><div class="segs" style="margin:0"><button data-a="lines" data-l="0" aria-pressed="${!S.lines}">Paragraph</button><button data-a="lines" data-l="1" aria-pressed="${S.lines}">One per line</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
-   ${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve mimétés</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
+   ${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>mimétés</b> · version 1.5 (Dec 1) — “imitators.” “Be imitators of me, as I am of Christ” (1 Corinthians 11:1). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 1.6 (Dec 2) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
@@ -1102,7 +1103,7 @@ const AUTH_IN_URL=/access_token=|error_description=|[?&]code=/.test(location.has
 startCloud().then(()=>{if(AUTH_IN_URL){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);S.tab="mine";save();panel();if(narrow())openSheet()}});
 try{let ok=false;if(AUTH_IN_URL)throw 0;try{ok=fromHash()}catch(e){}
   if(!ok){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);render()}
-}catch(e){if(e===0)render();else readEl.innerHTML=`<div class="col"><p class="load">mimétés couldn't start: ${esc(e.message)}</p></div>`}
+}catch(e){if(e===0)render();else readEl.innerHTML=`<div class="col"><p class="load">Fellowscript couldn't start: ${esc(e.message)}</p></div>`}
 </script>
 </body>
 </html>

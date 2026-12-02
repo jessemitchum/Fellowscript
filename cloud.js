@@ -1,4 +1,4 @@
-/* mimétés · shared notes, replies, reactions, highlights and live cursors (Supabase).
+/* Fellowscript · shared notes, replies, reactions, highlights and live cursors (Supabase).
    Loaded before the main script; it only defines functions, which the main script calls. */
 "use strict";
 const CFG = window.MIMETES_CONFIG || {};
@@ -395,7 +395,7 @@ function maybeOpenPassage() {
 /* ---------- feedback ---------- */
 function feedbackOv() {
   openOv(`<div class="dh"><h3>Send feedback</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   <p class="tip" style="margin-top:0">What's working, what's confusing, what you wish it did? It goes straight to the person who runs mimétés.</p>
+   <p class="tip" style="margin-top:0">What's working, what's confusing, what you wish it did? It goes straight to the person who runs Fellowscript.</p>
    <div class="comp"><textarea id="fbtext" maxlength="4000" placeholder="Type your feedback…" aria-label="Your feedback"></textarea><div class="cb"><span style="flex:1"></span><button class="btn" data-a="fbsend">Send</button></div></div>
    <p class="tip">We'll include the passage you're on and your type of device, so problems are easier to fix.</p></div>`);
 }
@@ -408,7 +408,7 @@ async function sendFeedback(t) {
     if (!error) { closeOv(); toast("Thank you — feedback sent"); return; }
     t.disabled = false; t.textContent = "Send";
   }
-  if (CFG.feedbackEmail) { location.href = `mailto:${encodeURIComponent(CFG.feedbackEmail)}?subject=${encodeURIComponent("mimétés feedback")}&body=${encodeURIComponent(msg + "\n\n—\n" + page + "\n" + device)}`; closeOv(); return; }
+  if (CFG.feedbackEmail) { location.href = `mailto:${encodeURIComponent(CFG.feedbackEmail)}?subject=${encodeURIComponent("Fellowscript feedback")}&body=${encodeURIComponent(msg + "\n\n—\n" + page + "\n" + device)}`; closeOv(); return; }
   toast("Couldn't send feedback just now — please try again later");
 }
 
@@ -554,11 +554,11 @@ function exportNotes(fmt) {
   const reps = id => Object.values(REPLIES).filter(r => r.note_id === id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const stamp = new Date().toISOString().slice(0, 10), gname = groupName() || "My notes";
   if (fmt === "json") {
-    download(`mimetes-${stamp}.json`, JSON.stringify({ exported: new Date().toISOString(), group: gname, members: MEMBERS, notes: list.map(n => ({ ...n, passage: refLabelOf(n.ref), author_name: PNAMES[n.author] || "", replies: reps(n.id).map(r => ({ ...r, author_name: PNAMES[r.author] || "" })), reactions: REACTS[n.id] || [] })) }, null, 2), "application/json");
+    download(`fellowscript-${stamp}.json`, JSON.stringify({ exported: new Date().toISOString(), group: gname, members: MEMBERS, notes: list.map(n => ({ ...n, passage: refLabelOf(n.ref), author_name: PNAMES[n.author] || "", replies: reps(n.id).map(r => ({ ...r, author_name: PNAMES[r.author] || "" })), reactions: REACTS[n.id] || [] })) }, null, 2), "application/json");
   } else {
     let t = `${gname} — notes exported ${stamp}\n\n`;
     for (const n of list) { t += `${refLabelOf(n.ref)} · ${n.author === ME.id ? fullName(PROF) : PNAMES[n.author] || "Someone"}${n.group_id ? "" : " (private)"}\n${n.body}\n`; for (const r of reps(n.id)) t += `   ↳ ${PNAMES[r.author] || "Someone"}: ${r.body}\n`; t += "\n"; }
-    download(`mimetes-${stamp}.txt`, t, "text/plain");
+    download(`fellowscript-${stamp}.txt`, t, "text/plain");
   }
 }
 const inviteLink = code => location.origin + location.pathname + "?join=" + encodeURIComponent(code);
@@ -574,7 +574,7 @@ function groupOv() {
    ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
      <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
      <div class="lbl" style="margin-top:22px">This week's passage</div>
-     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload mimétés." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
+     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
        <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
        <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Update passage" : "Set passage"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>
        <p class="tip">Everyone in the group sees it at the top of the app, and their app opens to it the next time they visit.</p>`
@@ -626,7 +626,7 @@ async function cloudAction(a, d, t) {
       if (error) {
         const m = error.message || "";
         if (/rate|too many|security purposes/i.test(m)) toast("Too many tries — wait a minute and try again");
-        else if (/sending|smtp|email/i.test(m)) { cloudMsg = "The sign-in email couldn't be sent. Whoever set up mimétés: check Supabase → Authentication → Emails → SMTP Settings (README → Set up sign-in emails)."; toast("The sign-in email couldn't be sent"); panel(); }
+        else if (/sending|smtp|email/i.test(m)) { cloudMsg = "The sign-in email couldn't be sent. Whoever set up Fellowscript: check Supabase → Authentication → Emails → SMTP Settings (README → Set up sign-in emails)."; toast("The sign-in email couldn't be sent"); panel(); }
         else fail(error);
         return true; }
       OTP_EMAIL = em.trim(); panel(); return true;
@@ -649,7 +649,7 @@ async function cloudAction(a, d, t) {
       const { error } = await SB.auth.signInAnonymously();
       if (error) {
         PENDING_JOIN = null; t.disabled = false; t.textContent = "Join";
-        const msg = /disabled|not enabled|anonymous/i.test(error.message) ? "Joining isn't switched on yet. Whoever set up mimétés: in Supabase, turn on Authentication › Sign In / Providers › Allow anonymous sign-ins." : /rate|too many/i.test(error.message) ? "Too many people joined from this network in the last hour. Try again a little later." : error.message;
+        const msg = /disabled|not enabled|anonymous/i.test(error.message) ? "Joining isn't switched on yet. Whoever set up Fellowscript: in Supabase, turn on Authentication › Sign In / Providers › Allow anonymous sign-ins." : /rate|too many/i.test(error.message) ? "Too many people joined from this network in the last hour. Try again a little later." : error.message;
         const box = $("#jmsg", host); if (box) box.textContent = msg; else toast(msg); return true;
       }
       return true;
@@ -758,7 +758,7 @@ async function cloudAction(a, d, t) {
       await loadGroups(); await selectGroup((GROUPS[0] || {}).id); closeOv(); toast(`${g.name} was deleted. Everyone's notes were kept as private notes.`); return true;
     }
     case "grole": { const { error } = await SB.rpc("set_role", { g: GID, member: d.u, new_role: d.r }); if (error) { fail(error); return true; } await reloadMembers(); groupOv(); return true; }
-    case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" on mimétés: ${inviteLink(g.code)}\nOpen the link, type your first name and last initial, and tap Join. (Group code: ${g.code})`); return true; }
+    case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" on Fellowscript: ${inviteLink(g.code)}\nOpen the link, type your first name and last initial, and tap Join. (Group code: ${g.code})`); return true; }
     case "calljoin": joinCall(); return true;
     case "callshow": if (CALL) { CALLSIZE = "small"; callShell(); } return true;
     case "callhide": CALLSIZE = "min"; callShell(); return true;

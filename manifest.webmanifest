@@ -1,7 +1,7 @@
 {
- "name": "mimétés",
- "short_name": "mimétés",
- "description": "Read the Bible together: BSB and KJV, Tyndale study notes, Greek and Hebrew, and shared notes for your Bible study.",
+ "name": "Fellowscript",
+ "short_name": "Fellowscript",
+ "description": "Scripture, studied together: BSB and KJV, Tyndale study notes, Greek and Hebrew, shared notes and video for your Bible study.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

@@ -1,6 +1,6 @@
-# mimétés
+# Fellowscript
 
-*mimétés* (μιμηταί, "imitators"): "Be imitators of me, as I am of Christ" (1 Corinthians 11:1).
+*Fellowscript*: Scripture, studied together. "They devoted themselves to the apostles' teaching and to the fellowship" (Acts 2:42). (Formerly called mimétés.)
 
 A free, open-source Bible study app for churches and small groups:
 
@@ -73,7 +73,7 @@ People sign in with a link or 6-digit code sent to their email, so there are no 
 3. Then raise **Authentication → Rate Limits → emails per hour** to something like 60.
 4. Under **Authentication → Emails → Templates → Magic Link**, add the code to the email so people can type it if the link opens in a different browser. Use this body:
    ```html
-   <h2>Sign in to mimétés</h2>
+   <h2>Sign in to Fellowscript</h2>
    <p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p>
    <p>Or type this code in the app: <b>{{ .Token }}</b></p>
    ```
