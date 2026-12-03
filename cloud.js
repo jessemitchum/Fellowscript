@@ -267,6 +267,7 @@ function cloudMoved(force) {
   moveT = setTimeout(() => { try { PRES.track(pos); } catch (e) {} }, 250);
 }
 function renderPeers() {
+  if (typeof homeRefresh === "function") homeRefresh();
   if (typeof readEl === "undefined") return;
   $$(".pc", readEl).forEach(x => x.remove());
   const list = Object.entries(PEERS);
@@ -317,6 +318,47 @@ function renderWeek() {
   if (here && x.v) $$(".v", readEl).forEach(v => { const n = +v.dataset.v; if (n >= x.v && n <= (x.v2 || x.v)) v.classList.add("wkv"); });
 }
 
+
+/* ---------- home ---------- */
+const HIC = { book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg>', chev: '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>', lesson: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>', users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>' };
+const initials = n => String(n || "?").replace(/\./g, "").split(/\s+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase();
+const hName = uid => ME && uid === ME.id && PROF ? fullName(PROF) : nameOf(uid);
+const hAv = (uid, s = 30) => `<span class="hav" style="background:${pcolor(uid)};width:${s}px;height:${s}px;font-size:${Math.round(s * .36)}px" title="${esc(hName(uid))}">${esc(initials(hName(uid)))}</span>`;
+function homeView() {
+  const hr = new Date().getHours(), part = hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening";
+  const day = new Date().toLocaleDateString(undefined, { weekday: "long" });
+  const first = PROF && PROF.first_name ? PROF.first_name : "";
+  const g = GID ? GROUPS.find(x => x.id === GID) : null;
+  let h = `<div class="hwrap"><div class="hhead"><div style="flex:1"><small>${esc(day)} ${part}</small><h1>${first ? `Hi, ${esc(first)}` : "Welcome"}</h1></div>${ME && PROF ? hAv(ME.id, 42) : ""}</div>`;
+  if (!g) {
+    h += `<div class="hnow"><div class="hlbl">${CLOUD_ON ? "Study together" : "Welcome"}</div><h2>${CLOUD_ON ? "Join your Bible study" : "Read, study and take notes"}</h2><p>${CLOUD_ON ? "Type your name and your group's code, or start a new group and invite others." : "Tap Read to open the Bible."}</p><div class="hrow">${CLOUD_ON ? `<button class="hbtn wt" data-a="tbgroup">Join or start a group</button>` : ""}<button class="hbtn g" data-a="readv">Read the Bible</button></div></div>`;
+  } else {
+    const live = typeof lessonLive === "function" ? lessonLive() : null, peers = Object.keys(PEERS || {});
+    const avs = peers.slice(0, 6).map(u => hAv(u, 30)).join("");
+    const inCall = Object.values(PEERS).filter(p => p.call).length + (CALL ? 1 : 0);
+    const callBtn = g.call_url ? (CALL ? `<button class="hbtn g" data-a="callshow">In call</button>` : `<button class="hbtn g" data-a="calljoin">${inCall ? `Join call · ${inCall}` : "Video call"}</button>`) : "";
+    if (live) {
+      const st = live.steps[live.at] || {};
+      h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), nameOf(live.author) + (live.author === (ME && ME.id) ? " (you)" : "") + " is teaching", `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
+        <div class="hrow">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
+      if (st.kind === "q") { const ans = Object.values(LANS[lAnsKey(live.id, st.id)] || {}); const mine = ME && ans.some(a => a.author === ME.id);
+        h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
+    } else if (g.passage && B[(parsePassage(g.passage) || {}).b]) {
+      h += `<div class="hnow"><div class="hlbl">This week · ${esc(g.name)}</div><h2>${esc(passageLabel(g.passage))}</h2>${g.passage_note ? `<p>${esc(g.passage_note)}</p>` : ""}<div class="hrow">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="wkgo">Open the passage</button>${callBtn}</div></div>`;
+    } else {
+      h += `<div class="hnow"><div class="hlbl">Your group</div><h2>${esc(g.name)}</h2><p>${MEMBERS.length} member${MEMBERS.length === 1 ? "" : "s"}${peers.length ? ` · ${peers.length} here now` : ""}</p><div class="hrow">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="groupov">Open group</button>${callBtn}</div></div>`;
+    }
+  }
+  h += `<div class="hgrid"><div class="hcard"><button class="hlink" data-a="readv"><span class="hico">${HIC.book}</span><span><b>Keep reading</b><small>${esc(refLabel(S.b, S.c, S.v || 1))} · ${esc(S.tr === "X" || S.tr === "BX" ? (S.xt ? xShort(S.xt) : "BSB") : S.tr === "BOTH" ? "BSB + KJV" : S.tr)}</small></span>${HIC.chev}</button></div>`;
+  if (g) h += `<div class="hcard"><button class="hlink" data-a="lessons"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>${isLeader() ? "Prepare a lesson" : "Lessons"}</b><small>${(() => { const n = Object.values(LESSONS).filter(l => l.status === "done").length; return n ? `${n} past lesson${n === 1 ? "" : "s"} with answers` : isLeader() ? "Build one step by step" : "Recaps of past lessons"; })()}</small></span>${HIC.chev}</button></div>`;
+  h += `</div>`;
+  if (g) {
+    const notes = Object.values(NOTES).filter(n => n.group_id === GID && !n.deleted_at && !n.hidden_at && n.body).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, 3);
+    h += `<div class="hcard"><h3>From your group</h3>${notes.length ? notes.map(n => { const p = String(n.ref).split(".").map(Number); return `<button class="hnote" data-a="goref" data-b="${p[0]}" data-c="${p[1]}" data-v="${p[2] || 0}">${hAv(n.author, 28)}<span style="min-width:0"><b>${esc(nameOf(n.author))}</b><em>on ${esc(B[p[0]] ? refLabel(p[0], p[1], p[2] || 1) : "")}</em><p>${esc(n.body)}</p></span></button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
+  }
+  return h + `</div>`;
+}
+
 /* ---------- video call (Daily) ---------- */
 const IC_CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"></rect><path d="M16 10.5l5-3v9l-5-3z"></path></svg>';
 let CALL = null, CALLSIZE = "small", dailyP = null;
@@ -325,22 +367,75 @@ function loadDaily() {
   if (!dailyP) dailyP = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://unpkg.com/@daily-co/daily-js"; s.crossOrigin = "anonymous"; s.onload = () => (window.Daily || window.DailyIframe) ? ok(window.Daily || window.DailyIframe) : no(new Error("no Daily")); s.onerror = () => { dailyP = null; no(new Error("load")); }; document.head.append(s); });
   return dailyP;
 }
+const PHONE_CALL = ["bubble", "strip", "full", "min"];
+let CALLPOS = null, SPEAKER = "";
 function callShell() {
-  let w = $("#callw");
+  let w = $("#callw"); const nw = narrow();
+  if (nw && !PHONE_CALL.includes(CALLSIZE)) CALLSIZE = CALLSIZE === "big" ? "full" : "bubble";
+  if (!nw && PHONE_CALL.includes(CALLSIZE)) CALLSIZE = CALLSIZE === "min" ? "min" : CALLSIZE === "full" ? "big" : "small";
   if (!w) {
     w = document.createElement("section"); w.id = "callw"; w.className = "callw"; w.setAttribute("aria-label", "Video call");
-    w.innerHTML = `<div class="callh"><span class="cdot"></span><b id="callt"></b><span class="sp"></span><button class="ib" data-a="callsize" aria-label="Bigger or smaller"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button><button class="ib" data-a="callhide" aria-label="Hide video (stay in call)"><svg viewBox="0 0 24 24"><path d="M6 12h12"></path></svg></button><button class="cleave" data-a="callleave">Leave</button></div><div class="callf" id="callf"></div>`;
-    if (narrow()) { const h = $("#here"); (h || $("#wk")).after(w); } else ($("#callslot") || document.body).append(w);
+    w.innerHTML = `<div class="callh"><span class="cdot"></span><b id="callt"></b><span class="sp"></span>
+      <span class="cmodes" role="group" aria-label="Video layout"><button class="ib" data-a="callmode" data-m="bubble" aria-label="Floating bubble"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12.5" y="11.5" width="6" height="5" rx="1.2"/></svg></button><button class="ib" data-a="callmode" data-m="strip" aria-label="Strip on top"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/></svg></button><button class="ib" data-a="callmode" data-m="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="ib" data-a="callmode" data-m="min" aria-label="Audio only"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg></button></span>
+      <button class="ib cdesk" data-a="callsize" aria-label="Bigger or smaller"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button><button class="ib cdesk" data-a="callhide" aria-label="Hide video (stay in call)"><svg viewBox="0 0 24 24"><path d="M6 12h12"></path></svg></button><button class="cleave" data-a="callleave">Leave</button></div>
+      <div class="callf" id="callf"></div>
+      <div class="cbub"><span class="cbn" id="cbn"></span><button class="cbx" data-a="callmode" data-m="full" aria-label="Make the video bigger"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+      <div class="cgrip" aria-hidden="true"><i></i></div>
+      <div class="cbar"><span class="cav" id="cav"></span><div class="cbt"><b id="cspk">In the call</b><small>Audio only · camera off</small></div><button class="cb" data-a="callmic" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button class="cb" data-a="callmode" data-m="bubble" aria-label="Show video"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button><button class="cb red" data-a="callleave" aria-label="Leave the call"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="ccard" id="ccard"></div>
+      <div class="cctl"><button class="cb" data-a="callmic" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button class="cb" data-a="callcam" aria-label="Camera"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button><button class="cb" data-a="callgrid" aria-label="Speaker or grid view"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button><button class="cb" data-a="callmode" data-m="min" aria-label="Audio only"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg></button><button class="cleave big" data-a="callleave">Leave</button></div>`;
+    if (nw) document.body.append(w); else ($("#callslot") || document.body).append(w);
+    callDrag(w);
   }
   $("#callt", w).textContent = groupName() || "Video call";
-  w.className = "callw " + CALLSIZE + (!narrow() && typeof winOn === "function" && winOn("call") ? " dock" : ""); document.body.classList.add("incall"); document.body.classList.toggle("incall-min", CALLSIZE === "min");
+  w.className = "callw " + CALLSIZE + (!nw && typeof winOn === "function" && winOn("call") ? " dock" : "") + (nw ? " ph" : "");
+  $$("[data-a=callmode]", w).forEach(b => b.setAttribute("aria-pressed", b.dataset.m === CALLSIZE));
+  const bc = document.body.classList; bc.add("incall"); bc.toggle("incall-min", CALLSIZE === "min"); bc.toggle("incall-full", nw && CALLSIZE === "full"); bc.toggle("callstrip", nw && CALLSIZE === "strip");
+  if (nw && CALLSIZE === "bubble") { const p = CALLPOS || { r: 1, y: Math.max(120, innerHeight - 420) }; w.style.top = Math.min(Math.max(70, p.y), innerHeight - 280) + "px"; w.style.left = p.r ? "auto" : "12px"; w.style.right = p.r ? "12px" : "auto"; }
+  else { w.style.top = w.style.left = w.style.right = ""; }
+  if (!nw && typeof addGrips === "function") setTimeout(addGrips, 0);
+  callApplyMode(); updCallBar(); renderCallCard();
   return w;
+}
+let LASTMODE = "";
+function callApplyMode() {
+  const f = CALL && CALL.frame; if (!f || LASTMODE === CALLSIZE) return;
+  const was = LASTMODE; LASTMODE = CALLSIZE;
+  try { if (narrow() && f.setActiveSpeakerMode) f.setActiveSpeakerMode(CALLSIZE !== "full" || !CALL.grid); } catch (e) {}
+  try { if (CALLSIZE === "min") { f.setLocalVideo(false); f.updateReceiveSettings({ "*": { video: { layer: 0 } } }); } else if (was === "min") f.updateReceiveSettings({ "*": "inherit" }); } catch (e) {}
+}
+function updCallBar() {
+  const w = $("#callw"); if (!w) return; const f = CALL && CALL.frame;
+  let mic = true, cam = true; try { if (f && f.localAudio) mic = f.localAudio(); if (f && f.localVideo) cam = f.localVideo(); } catch (e) {}
+  $$("[data-a=callmic]", w).forEach(b => { b.setAttribute("aria-pressed", !mic); b.classList.toggle("off", !mic); });
+  $$("[data-a=callcam]", w).forEach(b => { b.setAttribute("aria-pressed", !cam); b.classList.toggle("off", !cam); });
+  const who = SPEAKER || ""; const cs = $("#cspk", w); if (cs) cs.textContent = who ? `${who} is speaking` : `In the call · ${groupName() || "your group"}`;
+  const cn = $("#cbn", w); if (cn) cn.textContent = who;
+  const ca = $("#cav", w); if (ca) { const ini = (who || groupName() || "?").split(/\s+/).map(x => x[0] || "").join("").slice(0, 2).toUpperCase(); ca.textContent = ini; }
+}
+function renderCallCard() {
+  const el = $("#ccard"); if (!el || CALLSIZE !== "full") return;
+  const v = typeof lessonView === "function" && lessonView();
+  if (v && v.l.steps[v.i]) { const st = v.l.steps[v.i]; el.innerHTML = `<div class="ccl">${esc(st.ref ? lRefLabel(st.ref) : v.l.title)} · step ${v.i + 1} of ${v.l.steps.length}<button data-a="callmode" data-m="bubble">Open</button></div><p>${esc(st.title || LKINDS[st.kind][0])}</p>`; return; }
+  const vv = typeof readEl !== "undefined" && $(`.v[data-v="${S.v || 1}"]`, readEl);
+  const txt = vv ? vv.textContent.replace(/^\s*\d+\s*/, "").trim() : "";
+  el.innerHTML = `<div class="ccl">${esc(refLabel(S.b, S.c, S.v || 1))}<button data-a="callmode" data-m="bubble">Open</button></div><p class="cv">${esc(txt.slice(0, 240))}</p>`;
+}
+function callDrag(w) {
+  let st = null;
+  w.addEventListener("pointerdown", e => { if (!w.classList.contains("bubble") || e.target.closest("button")) return; const r = w.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false }; w.setPointerCapture(e.pointerId); });
+  w.addEventListener("pointermove", e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 6) st.moved = true; if (!st.moved) return; w.style.right = "auto"; w.style.left = (st.l + dx) + "px"; w.style.top = (st.t + dy) + "px"; });
+  const up = e => { if (!st) return; const s0 = st; st = null; if (!s0.moved) { CALLSIZE = "full"; callShell(); return; } const r = w.getBoundingClientRect(); CALLPOS = { r: r.left + r.width / 2 > innerWidth / 2 ? 1 : 0, y: r.top }; callShell(); };
+  w.addEventListener("pointerup", up); w.addEventListener("pointercancel", () => { st = null; });
+  // strip height
+  const g = $(".cgrip", w);
+  g.addEventListener("pointerdown", e => { e.preventDefault(); g.setPointerCapture(e.pointerId); const mv = ev => { const h = Math.max(150, Math.min(innerHeight * 0.7, ev.clientY)); document.body.style.setProperty("--striph", h + "px"); }; const upg = () => { g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", upg); }; g.addEventListener("pointermove", mv); g.addEventListener("pointerup", upg); });
 }
 async function joinCall() {
   const g = weekGroup(); if (!g || !g.call_url) return;
   if (CALL) { CALLSIZE = CALLSIZE === "min" ? "small" : CALLSIZE; callShell(); return; }
   if (!/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/.test(g.call_url)) { toast("This group's call link isn't a Daily room link"); return; }
-  CALLSIZE = narrow() ? "small" : "small";
+  CALLSIZE = narrow() ? "bubble" : "small"; LASTMODE = ""; SPEAKER = "";
   const w = callShell(), box = $("#callf", w); box.innerHTML = `<div class="cload">Connecting…</div>`;
   const name = fullName(PROF) || "Guest";
   try {
@@ -352,7 +447,11 @@ async function joinCall() {
     }
     if (!frame) throw new Error("frame");
     box.querySelector(".cload")?.remove();
-    CALL = { frame, kind: "daily", err: null };
+    CALL = { frame, kind: "daily", err: null, grid: false };
+    try { frame.on("active-speaker-change", e => { try { const id = e && e.activeSpeaker && e.activeSpeaker.peerId; const p = Object.values(frame.participants() || {}).find(x => x.session_id === id); SPEAKER = p && !p.local ? (p.user_name || "") : (p && p.local ? "You" : ""); updCallBar(); } catch (_) {} }); } catch (e) {}
+    try { frame.on("participant-updated", e => { if (e && e.participant && e.participant.local) updCallBar(); }); } catch (e) {}
+    try { frame.on("joined-meeting", () => { LASTMODE = ""; callApplyMode(); updCallBar(); }); } catch (e) {}
+    LASTMODE = ""; callApplyMode();
     const onErr = e => { const m = (e && (e.errorMsg || (e.error && (e.error.msg || e.error.type)) || e.message)) || "unknown error"; if (CALL) CALL.err = m; callError(m); };
     frame.on("error", onErr);
     try { frame.on("load-attempt-failed", onErr); } catch (e) {}
@@ -381,12 +480,13 @@ function callError(msg, soft) {
   const w = callShell(), box = $("#callf", w);
   box.innerHTML = `<div class="cerr"><b>Couldn't join the call</b><p></p><p class="cdet"></p><div class="frow"><button class="btn" data-a="callretry">Try again</button>${g && g.call_url ? `<a class="btn ghost" href="${esc(g.call_url)}" target="_blank" rel="noopener">Open in browser</a>` : ""}<button class="btn ghost" data-a="callleave">Close</button></div></div>`;
   $("p", box).textContent = why; $(".cdet", box).textContent = "Daily said: " + m;
-  if (CALLSIZE === "min") { CALLSIZE = "small"; callShell(); }
+  if (narrow() && CALLSIZE !== "full") { CALLSIZE = "strip"; callShell(); } else if (CALLSIZE === "min") { CALLSIZE = "small"; callShell(); }
 }
 function endCall(fromDaily) {
   const c = CALL; CALL = null;
   if (c && c.frame) { try { if (!fromDaily) c.frame.leave(); } catch (e) {} try { c.frame.destroy(); } catch (e) {} }
-  $("#callw")?.remove(); document.body.classList.remove("incall", "incall-min");
+  $("#callw")?.remove(); document.body.classList.remove("incall", "incall-min", "incall-full", "callstrip"); LASTMODE = ""; SPEAKER = "";
+  if (typeof addGrips === "function") setTimeout(addGrips, 0);
   cloudMoved(true); renderWeek();
 }
 
@@ -441,7 +541,7 @@ function markNotes() {
   renderWeek();
 }
 const mineShown = () => S.tab === "mine" || (typeof PTAB !== "undefined" && PTAB === "mine") || (typeof winOn === "function" && !narrow() && winOn("group"));
-function renderAll() { renderWeek(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); if (typeof applyMarks === "function") applyMarks(); if (typeof applyLessonPins === "function") applyLessonPins(); if (typeof renderLessonBar === "function") renderLessonBar(); renderPeers(); if (mineShown() || (typeof lessonActive === "function" && lessonActive())) panel(); }
+function renderAll() { renderWeek(); if (typeof homeRefresh === "function") homeRefresh(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); if (typeof applyMarks === "function") applyMarks(); if (typeof applyLessonPins === "function") applyLessonPins(); if (typeof renderLessonBar === "function") renderLessonBar(); renderPeers(); if (mineShown() || (typeof lessonActive === "function" && lessonActive())) panel(); }
 function refreshMine() {
   markNotes();
   if (!mineShown()) return;
@@ -821,8 +921,13 @@ async function cloudAction(a, d, t) {
     case "grole": { const { error } = await SB.rpc("set_role", { g: GID, member: d.u, new_role: d.r }); if (error) { fail(error); return true; } await reloadMembers(); groupOv(); return true; }
     case "gcopy": { const g = GROUPS.find(x => x.id === GID); copy(`Join our Bible study "${g.name}" on Fellowscript: ${inviteLink(g.code)}\nOpen the link, type your first name and last initial, and tap Join. (Group code: ${g.code})`); return true; }
     case "calljoin": joinCall(); return true;
-    case "callshow": if (CALL) { CALLSIZE = "small"; callShell(); } return true;
+    case "callshow": if (CALL) { CALLSIZE = narrow() ? (CALLSIZE === "min" ? "bubble" : CALLSIZE) : "small"; callShell(); } return true;
     case "callhide": CALLSIZE = "min"; callShell(); return true;
+    case "callmode": CALLSIZE = d.m; callShell(); return true;
+    case "homefollow": { if (typeof showHome === "function") showHome(false); const l = lessonLive(); if (l) { OWNVIEW = false; lessonFollow(l, false); if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } else panel(); } return true; }
+    case "callmic": try { const f = CALL && CALL.frame; if (f) f.setLocalAudio(!f.localAudio()); } catch (e) {} setTimeout(updCallBar, 150); return true;
+    case "callcam": try { const f = CALL && CALL.frame; if (f) f.setLocalVideo(!f.localVideo()); } catch (e) {} setTimeout(updCallBar, 150); return true;
+    case "callgrid": if (CALL) { CALL.grid = !CALL.grid; try { CALL.frame && CALL.frame.setActiveSpeakerMode(!CALL.grid); } catch (e) {} t.setAttribute("aria-pressed", CALL.grid); } return true;
     case "callsize": CALLSIZE = CALLSIZE === "big" ? "small" : "big"; callShell(); return true;
     case "callleave": endCall(false); return true;
     case "callretry": endCall(false); setTimeout(joinCall, 300); return true;
@@ -926,6 +1031,7 @@ function lessonFollow(l, started) {
   if (p && (p[0] !== S.b || p[1] !== S.c || p[2] !== S.v)) { FOLLOW_NAV = true; try { go(p[0], p[1], p[2], { replace: true }); } finally { FOLLOW_NAV = false; } }
 }
 function lessonRefresh(answersOnly) {
+  if (typeof homeRefresh === "function") homeRefresh(); if (typeof renderCallCard === "function") renderCallCard();
   if (typeof applyLessonPins === "function") applyLessonPins();
   renderLessonBar();
   if (LPRES) renderPresenter();
@@ -1044,7 +1150,8 @@ function renderLessonBar() {
   if (!v || v.mode !== "live" || !narrow()) { if (bar) bar.hidden = true; return; }
   if (!bar) { bar = document.createElement("button"); bar.id = "lbar"; bar.className = "lbar"; bar.dataset.a = "lopen"; document.body.append(bar); }
   const s = v.l.steps[v.i]; bar.hidden = false;
-  bar.innerHTML = `<span class="lbi">${lIcon(s ? s.kind : "point")}</span><span class="lbt"><small>Lesson · ${v.i + 1} of ${v.l.steps.length}</small>${esc(s ? (s.title || LKINDS[s.kind][0]) : v.l.title)}</span>${IC.up}`;
+  const nA = s && s.kind === "q" ? Object.keys(LANS[lAnsKey(v.l.id, s.id)] || {}).length : -1;
+  bar.innerHTML = `<span class="lbchip">${lIcon(s ? s.kind : "point")}Step ${v.i + 1} of ${v.l.steps.length}</span><span class="lbn">${nA >= 0 ? `${nA} answer${nA === 1 ? "" : "s"}` : esc(nameOf(v.l.author))}${IC.up}</span><span class="lbt">${esc(s ? (s.title || LKINDS[s.kind][0]) : v.l.title)}</span>`;
 }
 /* ---------- presenter ---------- */
 function renderPresenter() {

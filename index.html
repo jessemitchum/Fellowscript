@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#151517" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Noto+Serif:wght@400&family=Noto+Serif+Hebrew:wght@400&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Noto+Serif:wght@400&family=Noto+Serif+Hebrew:wght@400&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#fbfbfa;--card:#fff;--ink:#1d1d1f;--ink2:#3a3a3d;--mute:#76767c;--faint:#b4b4b9;--line:#ececea;--hover:#f3f3f1;--acc:#2e6b5e;--accbg:#eaf3f0;--sel:#f4f1e8;--trace:#2e6b5e;
 --h1:#fde58a;--h2:#b9ecc8;--h3:#bfd8fc;--h4:#f8c4de;--h5:#fdd3a8;
@@ -591,21 +591,132 @@ body.nohere .here{display:none}
  .mkb{margin-top:8px}
  .ov.drawer{padding:0}.ov.drawer .dlg{max-width:none;border-radius:0}
 }
+
+/* ===== v2.0: friendly + minimal ===== */
+:root{--bg:#f7f8fb;--card:#fff;--line:#eceef3;--hover:#f1f3f7;--ink:#1d2433;--ink2:#3a4252;--mute:#6b7486;--faint:#a3abba;--accbg:#e8f4f0;--ui:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (min-width:900px){
+ .rail{width:84px;gap:2px;padding:16px 0 12px}
+ .rlogo{border-radius:11px;margin-bottom:16px}
+ .rb2{width:70px;height:auto;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:13px}
+ .rb2 span{font:700 10.5px var(--ui);letter-spacing:.01em}
+ .rb2.sm{padding:6px 0 5px}.rb2.sm span{font-weight:600;font-size:10px}
+ .rb2.on{background:var(--accbg);color:var(--acc)}
+ .seg{background:var(--hover)}
+ .main{gap:0}
+ .sidecol{width:var(--sidew,420px)}
+ .vgrip{flex:none;width:18px;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline:0}
+ .vgrip i{width:4px;height:44px;border-radius:2px;background:var(--line);transition:background .15s,height .15s}
+ .vgrip:hover i,.vgrip:focus-visible i,.vgrip.drag i{background:var(--acc);height:64px}
+ body.noside .vgrip{display:none}
+ .hgrip{flex:none;height:14px;margin:-7px 0;position:relative;z-index:3;display:flex;align-items:center;justify-content:center;cursor:row-resize;touch-action:none;outline:0}
+ .hgrip i{width:44px;height:4px;border-radius:2px;background:transparent;transition:background .15s}
+ .sidecol:hover .hgrip i{background:var(--line)}.hgrip:hover i,.hgrip.drag i,.hgrip:focus-visible i{background:var(--acc)!important}
+ .win.sized{display:flex;flex-direction:column;overflow:hidden}
+ .win.sized>.wb{flex:1;min-height:0;overflow:auto}
+ .win.study.sized .pan{height:100%;display:flex;flex-direction:column;min-height:0}.win.study.sized .pb{flex:1;min-height:0;overflow:auto!important}
+ .win.sized.lwin>.wb{overflow:auto}
+ .rtip{position:fixed;z-index:90;background:var(--ink);color:var(--bg);font:700 12px var(--ui);padding:6px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}body.resizing.rows,body.resizing.rows *{cursor:row-resize!important}
+ body.resizing iframe{pointer-events:none}
+ .wmenu{position:fixed;z-index:85;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(16,24,40,.16);padding:6px}
+ .wmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:9px;font:500 14px var(--ui);color:var(--ink);text-align:left}.wmenu button:hover{background:var(--hover)}.wmenu button[disabled]{opacity:.4}
+ .wmenu svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}
+ .wmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+}
+/* home */
+.homev{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 24px 140px}
+body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:none!important}
+.hwrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.hhead{display:flex;align-items:center;gap:12px;margin-bottom:4px}.hhead h1{margin:0;font:800 28px/1.15 var(--ui);letter-spacing:-.02em;color:var(--ink)}.hhead small{display:block;font:600 13.5px var(--ui);color:var(--mute);margin-bottom:2px}
+.hcard{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.05)}
+.hcard h3{margin:0;font:700 16px var(--ui);color:var(--ink)}
+.hlbl{font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.hnow{background:linear-gradient(120deg,#1f6e5c,#2f8f77);color:#fff;border-radius:22px;padding:20px}
+.hnow .hlbl{color:rgba(255,255,255,.85)}.hnow h2{margin:4px 0 2px;font:500 26px/1.2 var(--serif)}.hnow p{margin:0;font-size:14px;opacity:.92}
+.hnow .hrow{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.hbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:21px;font:700 14.5px var(--ui);white-space:nowrap}
+.hbtn.wt{background:#fff;color:#1f6e5c}.hbtn.g{background:rgba(255,255,255,.16);color:#fff}.hbtn.p{background:var(--acc);color:#fff}.hbtn svg{width:17px;height:17px}
+.havs{display:flex;min-width:0}.havs span{margin-right:-8px;box-shadow:0 0 0 2px #2a8670}.hsp{flex:1}
+.hav{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 11px var(--ui);flex:none}
+.hq{font:500 20px/1.3 var(--serif);color:var(--ink);margin:2px 0 0}
+.hmeta{display:flex;align-items:center;gap:8px;margin-top:12px;font:600 13px var(--ui);color:var(--mute)}.hmeta .sp{flex:1}.hmeta a,.hmeta button{color:var(--acc);font-weight:700}
+.hlink{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+.hico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;background:#f6efd9;color:#a77a0c}.hico svg{width:22px;height:22px}
+.hlink b{display:block;font:700 15.5px var(--ui);color:var(--ink)}.hlink small{font:500 13.5px var(--ui);color:var(--mute)}.hlink .chev{margin-left:auto;color:var(--faint)}
+.hnote{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);text-align:left;width:100%}.hnote:first-of-type{border-top:0}
+.hnote b{font:700 13px var(--ui);color:var(--ink)}.hnote em{font:500 12px var(--ui);color:var(--faint);font-style:normal;margin-left:4px}.hnote p{margin:2px 0 0;font:14px/1.45 var(--ui);color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:899px){
+ .homev{padding:calc(18px + env(safe-area-inset-top)) 16px 120px}
+ body.homeon .top{display:none}
+ .hhead h1{font-size:25px}.hgrid{grid-template-columns:1fr}
+}
+
+/* call: shared bits */
+.callw .cbub,.callw .cbar,.callw .ccard,.callw .cctl,.callw .cgrip,.callw .cmodes{display:none}
+.callw .cb{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.13);color:#fff;flex:none}
+.callw .cb svg,.cmodes svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.callw .cb.off{background:#fff;color:#14201c}.callw .cb.red{background:#e5484d}
+@media (max-width:899px){
+ html .callw.ph{position:fixed;z-index:42;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+ .callw.ph .cmodes{display:flex;gap:2px;margin-right:4px}.callw.ph .cmodes .ib{width:32px;height:32px;border-radius:9px}.callw.ph .cmodes .ib[aria-pressed=true]{background:rgba(255,255,255,.22)}
+ .callw.ph .cdesk{display:none}
+ .callw.bubble{width:128px;height:172px;border-radius:22px;bottom:auto;left:auto;right:12px;touch-action:none}
+ .callw.bubble .callh{display:none}
+ .callw.bubble .callf{pointer-events:none}
+ .callw.bubble .cbub{display:block;position:absolute;inset:0;z-index:2;cursor:grab}
+ .cbn{position:absolute;left:8px;bottom:8px;right:40px;font:700 11px var(--ui);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .cbx{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:15px;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center}.cbx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+ .callw.strip{left:0;right:0;top:0;height:var(--striph,36vh);border-radius:0;padding-top:env(safe-area-inset-top);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+ .callw.strip .callh{height:40px}.callw.strip .cgrip{display:flex;justify-content:center;align-items:center;height:16px;flex:none;background:#14201c;cursor:row-resize;touch-action:none}.callw.strip .cgrip i{width:40px;height:4px;border-radius:2px;background:#4f6b63}
+ body.callstrip .appc{padding-top:var(--striph,36vh)}
+ .callw.full{inset:0;width:auto;height:auto;border-radius:0;background:#0f1a17;padding:env(safe-area-inset-top) 0 calc(16px + env(safe-area-inset-bottom))}
+ .callw.full .callh{background:transparent}
+ .callw.full .callf{flex:1;margin:0 10px;border-radius:16px;overflow:hidden}
+ .callw.full .ccard{display:block;margin:10px 10px 0;background:#fff;color:var(--ink);border-radius:18px;padding:12px 16px}
+ .ccl{display:flex;align-items:center;gap:8px;font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}.ccl button{margin-left:auto;font:700 12.5px var(--ui);letter-spacing:0;text-transform:none;color:var(--acc)}
+ .ccard p{margin:4px 0 0;font:500 17px/1.4 var(--serif)}.ccard p.cv{font-weight:400;font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .callw.full .cctl{display:flex;justify-content:center;align-items:center;gap:10px;padding-top:12px}
+ .cleave.big{height:44px;padding:0 20px;border-radius:22px;font-size:14px;background:#e5484d;color:#fff;font-weight:700}
+ .callw.full .callh .cleave{display:none}
+ body.incall-full .tabbar,body.incall-full .lbar{display:none!important}
+ .callw.min{left:12px;right:12px;width:auto;top:auto;bottom:calc(84px + env(safe-area-inset-bottom));height:60px;border-radius:22px;background:#14201c;overflow:hidden}
+ .callw.min .callh{display:none}
+ html .callw.min .callf{display:block;position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
+ .callw.min .cbar{display:flex;align-items:center;gap:8px;height:100%;padding:0 8px 0 10px;color:#fff}
+ .callw.min .cb{width:40px;height:40px;border-radius:20px}
+ .cav{width:38px;height:38px;border-radius:50%;background:#2e6b5e;display:grid;place-items:center;font:700 13px var(--ui);box-shadow:0 0 0 2px #14201c,0 0 0 4px var(--gold);flex:none}
+ .cbt{flex:1;min-width:0}.cbt b{display:block;font:700 13.5px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbt small{display:block;font:500 11.5px var(--ui);color:#8fb3a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.incall-min .lbar{bottom:calc(152px + env(safe-area-inset-bottom))}
+ body.incall-min .col{padding-bottom:240px}
+}
+/* phone: floating lesson card */
+@media (max-width:899px){
+ .lbar{left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 10px 36px rgba(16,24,40,.18);flex-wrap:wrap;gap:6px 8px}
+ .lbar .lbchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--accbg);color:var(--acc);font:700 11.5px var(--ui)}.lbar .lbchip svg{width:13px;height:13px}
+ .lbar .lbn{margin-left:auto;font:700 12px var(--ui);color:var(--faint);display:flex;align-items:center;gap:2px}.lbar .lbn svg{width:15px;height:15px;transform:rotate(90deg);stroke:currentColor}
+ .lbar .lbt{flex-basis:100%;font:500 17.5px/1.3 var(--serif);color:var(--ink);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ body.homeon .lbar{display:none}
+ .tabbar{left:0;right:0;bottom:0;border-radius:0;height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:color-mix(in srgb,var(--card) 96%,transparent);border-top:1px solid var(--line);box-shadow:none}
+ .tabbar button{width:76px;font-weight:700;font-size:11px}
+ .col{padding-bottom:180px}
+}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg" alt="Fellowscript" width="38" height="38" title="Fellowscript — Scripture, studied together">
-  <button class="rb2" data-a="pick" aria-label="Choose a passage" title="Read"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></button>
-  <button class="rb2" data-a="search" aria-label="Search" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></button>
-  <button class="rb2" data-a="rnotes" aria-label="Group notes" title="Notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></button>
-  <button class="rb2" data-a="lessons" aria-label="Lessons" title="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
-  <button class="rb2" data-a="groupov" aria-label="Bible study group" title="Group"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></button>
+  <img class="rlogo" src="icon.svg" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
+  <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
+  <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
+  <button class="rb2" data-a="groupov" aria-label="Bible study group"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg><span>Group</span></button>
+  <button class="rb2" data-a="rnotes" aria-label="Group notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg><span>Notes</span></button>
+  <button class="rb2" data-a="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><span>Search</span></button>
   <span class="sp"></span>
-  <button class="rb2" data-a="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/></svg></button>
-  <button class="rb2" data-a="layout" aria-label="Customize layout" title="Layout"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></button>
-  <button class="rb2" data-a="menu" aria-label="Settings and highlights" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
+  <button class="rb2 sm" data-a="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/></svg><span>Help</span></button>
+  <button class="rb2 sm" data-a="layout" aria-label="Customize layout" title="Layout"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg><span>Layout</span></button>
+  <button class="rb2 sm" data-a="menu" aria-label="Settings and highlights" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Settings</span></button>
  </nav>
  <div class="appc">
  <header class="top">
@@ -627,25 +738,28 @@ body.nohere .here{display:none}
  <div class="wk" id="wk" hidden aria-label="This week's passage"></div>
  <div class="here" id="here" hidden aria-label="Who is here now"></div>
  <div class="tband" id="tband" hidden></div>
+ <section class="homev" id="homev" hidden aria-label="Home"></section>
  <div class="main">
   <main class="read" id="read" aria-live="polite"></main>
+  <div class="vgrip dsk" id="vgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the side panel" tabindex="0"><i></i></div>
   <div class="sidecol"><div id="callslot"></div><aside class="side" id="side" aria-label="Study panel"></aside></div>
  </div>
  </div>
 </div>
 <nav class="tabbar mbl" aria-label="Sections">
+ <button data-a="tbhome"><i><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></i>Home</button>
  <button data-a="tbread" aria-current="page"><i><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></i>Read</button>
- <button data-a="tbstudy"><i><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></i>Study</button>
+ <button data-a="tblessons"><i><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></i>Lessons</button>
  <button data-a="tbgroup"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></i>Group</button>
- <button data-a="tbcall"><i><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></i>Call</button>
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612022314"></script>
-<script src="config.js?v=202612022314"></script>
-<script src="cloud.js?v=202612022314"></script>
+<script src="supabase.js?v=202612030108"></script>
+<script src="config.js?v=202612030108"></script>
+<script src="cloud.js?v=202612030108"></script>
 <script>
 "use strict";
+const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
 const CODES="GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -775,13 +889,13 @@ async function render(opts={}){
   readEl.classList.toggle("par",S.tr==="BOTH"||S.tr==="BX");
   if(opts.scroll==="keep")showVerse();
   else if(opts.scroll!==false){if(S.v>1){const el=$(`.v[data-v="${S.v}"]`,readEl);if(el)el.scrollIntoView({block:"center"})}else readEl.scrollTop=0}
-  markSel();markNotes();applyGHL();applyMarks();if(typeof applyLessonPins==="function")applyLessonPins();renderPeers();applyTrace();panel();
+  markSel();markNotes();applyGHL();applyMarks();if(typeof applyLessonPins==="function")applyLessonPins();renderPeers();if(typeof renderCallCard==="function")renderCallCard();applyTrace();panel();
   orig(b).catch(()=>{});study(b).catch(()=>{});
 }
 function step(d){let{b,c}=S;c+=d;if(c<1){if(b===0)return;b--;c=B[b][5]}else if(c>B[b][5]){if(b===65)return;b++;c=1}return{b,c}}
 const prevLabel=()=>{const r=step(-1);return r?`${r.b===S.b?"":ab(r.b)+" "}${r.c}`.trim():""};
 const nextLabel=()=>{const r=step(1);return r?`${r.b===S.b?"":ab(r.b)+" "}${r.c}`.trim():""};
-function go(b,c,v=0,opts={}){
+function go(b,c,v=0,opts={}){if(typeof HOME!=="undefined"&&HOME&&!opts.keepHome)showHome(false);
   if(!FOLLOW_NAV&&FOLLOW){FOLLOW=null;renderPeers()}
   const same=b===S.b&&c===S.c;S.b=b;S.c=c;S.v=v||1;W=null;SRC=null;if(!same)TRACE=null;save();
   const h=`#${CODES[b].toLowerCase()}.${c}${v?"."+v:""}`;setHash(h,!opts.replace);
@@ -807,7 +921,7 @@ async function panel(){
   const pin=nw?{}:{notes:winOn("tyndale"),original:winOn("orig"),mine:winOn("group")};
   const LACT=typeof lessonActive==="function"&&lessonActive();const tabs=[...(nw&&LACT?["lesson"]:[]),...(W||SRC?["word"]:[]),"notes","original","mine"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs.filter(x=>x!=="lesson")[0]||tabs[0]||"");PTAB=tab;
   const dots=(act,cur)=>[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="${act}" data-c="${n}" aria-label="Color ${n}" aria-pressed="${cur==n}"></button>`).join("")+(cur?`<button class="dot x" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"");
-  const colB=id=>nw?"":`<button class="ib" data-a="wcol" data-w="${id}" aria-label="${S.wcol[id]?"Expand":"Collapse"}" title="${S.wcol[id]?"Expand":"Collapse"}">${S.wcol[id]?IC.plus:IC.minus}</button>`;
+  const colB=id=>nw?"":`<button class="ib" data-a="wcol" data-w="${id}" aria-label="${S.wcol[id]?"Expand":"Collapse"}" title="${S.wcol[id]?"Expand":"Collapse"}">${S.wcol[id]?IC.plus:IC.minus}</button><button class="ib" data-a="wmenu" data-w="${id}" aria-label="Window options" aria-haspopup="menu" title="Window options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>`;
   const tabLbl=t=>t==="lesson"?"Lesson":t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(notesAt(b,c,v).length?` · ${notesAt(b,c,v).length}`:"");
   const LM=nw&&tab==="lesson";
   const study=`<div class="pan${LM?" lmode":""}"><div class="ph"><div class="phr"><h2>${LM?(LEDIT?"Lesson prep":"Lesson"):esc(refLabel(b,c,v))}</h2>${nw?`<button class="ib" data-a="bigsheet" aria-label="Expand">${IC.expand}</button><button class="ib" data-a="closesheet" aria-label="Close">${IC.x}</button>`:colB("study")}</div>
@@ -826,6 +940,7 @@ async function panel(){
     host.innerHTML=h||`<section class="win"><div class="whint">Every window is turned off. <button class="chip" data-a="layout">Choose windows</button></div></section>`;
     const fill=async(id,fn)=>{const el=$("#wb-"+id,host);if(!el||S.wcol[id])return;try{const x=await fn();if(tok===panelTok&&el.isConnected)el.innerHTML=x}catch(e){if(tok===panelTok)el.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}};
     if(LACT)lessonAfterRender(host);
+    addGrips();
     fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v));fill("kjv",()=>kjvView(b,c,v));
   }
   const pb=$("#pb",host);if(!pb||(!nw&&S.wcol.study))return;
@@ -854,7 +969,7 @@ const WIC={book:SVG('<path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-
 IC.plus=SVG('<path d="M12 5v14M5 12h14"/>');IC.minus=SVG('<path d="M6 12h12"/>');IC.up=SVG('<path d="M6 15l6-6 6 6"/>');IC.down=SVG('<path d="M6 9l6 6 6-6"/>');
 const WINS={study:["Verse study",WIC.note],group:["Group notes",WIC.users],tyndale:["Tyndale notes",WIC.book],orig:["Greek & Hebrew",WIC.lang],kjv:["Second translation",WIC.book]};
 const DEFLAY={arr:"study",side:true,order:["study","group","tyndale","orig","kjv"],on:{study:1},call:1,here:1,text:{cur:1,ghl:1,nm:1,gmk:1}};
-const ARRS={focus:["Focus",[1]],study:["Study",[3,2]],classroom:["Classroom",[2,2]],parallel:["Parallel",[2,2,1.4]]};
+const ARRS={focus:["Focus",[1]],study:["Study",[3,2]],classroom:["Classroom",[2,2]],video:["Video first",[2,3]],parallel:["Parallel",[2,2,1.4]]};
 const cloneLay=l=>JSON.parse(JSON.stringify(l));
 function fixLay(l){l=Object.assign(cloneLay(DEFLAY),l||{});l.text=Object.assign({},DEFLAY.text,l.text||{});l.on=Object.assign({},l.on||{});const o=(l.order||[]).filter(x=>WINS[x]);for(const k of DEFLAY.order)if(!o.includes(k))o.push(k);l.order=o;return l}
 S.lay=fixLay(S.lay||{side:S.side!==false});
@@ -879,7 +994,9 @@ function setPreset(k){const l=S.lay;l.arr=k;
   if(k==="focus"){l.side=false}
   else if(k==="study"){l.side=true;l.on={study:1};l.call=1}
   else if(k==="classroom"){l.side=true;l.on={study:1,group:1,tyndale:1};l.call=1;l.here=1;l.order=["group","study","tyndale","orig","kjv"]}
-  else if(k==="parallel"){l.side=true;l.on={study:1};S.tr="BOTH"}}
+  else if(k==="video"){l.side=true;l.on={study:1,group:1};l.call=1;l.sideW=600;l.wh=Object.assign({},l.wh,{call:420})}
+  else if(k==="parallel"){l.side=true;l.on={study:1};S.tr="BOTH"}
+  if(k!=="video"&&l.sideW===600){delete l.sideW;if(l.wh)delete l.wh.call}}
 function layChanged(rerender){S.side=S.lay.side;save();applyLook();if(rerender)render({scroll:"keep"});else{panel();applyMarks();if(typeof applyGHL==="function")applyGHL()}if(typeof cloudMoved==="function")cloudMoved(true);if($("#callw")&&typeof callShell==="function")callShell();layoutOv()}
 function layoutOv(){
   const l=S.lay,isL=typeof isLeader==="function"&&isLeader()&&typeof GID!=="undefined"&&GID,inG=typeof GID!=="undefined"&&GID;
@@ -985,7 +1102,8 @@ const HELP=[
 <li>Tap a name to jump to where they are. Tap <b>Follow</b> to move with them as they read; tap again to stop.</li>
 <li><b>This week</b> at the top shows the passage your leader chose. Tap it to go there.</li></ul>
 <p class="tip"><b>Stay on the same phone or computer.</b> Your sign-in is kept in this browser. If you clear your browser's data or switch devices, you'll join as a new person and your earlier notes won't be linked to you.</p>`],
-["layout","Your layout",`<p>Tap <b>Layout</b> to choose what you see.</p>
+["home","Home",`<p><b>Home</b> (the first tab on a phone, or the top of the left bar on a computer) shows what's happening in your group: a lesson that's live right now (tap <b>Follow along</b>), this week's passage, tonight's question, where you left off reading, and the latest notes from your group.</p>`],
+["layout","Your layout",`<p><b>Resize anything.</b> Drag the handle between the Bible and the windows beside it to make either side wider; a label shows the sizes. Drag the line between two windows to make one taller. Double-click a handle to reset it. Each window's <b>⋯</b> menu can move it up or down, collapse it to a bar, reset its size or close it. Your sizes are saved with your layout. The <b>Video first</b> layout gives the call more room.</p><p>Tap <b>Layout</b> to choose what you see.</p>
 <ul><li><b>Arrangement</b>: <b>Focus</b> (just the Bible), <b>Study</b>, <b>Classroom</b> (group notes and Tyndale beside the text) or <b>Parallel</b> (two translations).</li>
 <li><b>Windows</b> (on a computer): turn on Verse study, Group notes, Tyndale notes, Greek &amp; Hebrew, or a Second translation, and move them up or down. Use <b>−</b> on any window to collapse it.</li>
 <li><b>On the text</b>: show or hide live cursors, group highlights, group markup and note markers.</li>
@@ -1008,7 +1126,7 @@ const HELP=[
 <li><b>Afterwards.</b> Tap <b>End lesson</b>. The lesson goes under <b>Past lessons</b> with everyone's answers. Anyone can open the <b>Recap</b>, go through it again, or <b>Save as PDF</b> to print a handout.</li></ol>`],
 ["account","Saving your account",`<p>When you join a group you're signed in on that device only, with no email or password. If you lose your phone or clear your browser, you'd join again as a new person.</p>
 <p>If your group has it switched on, open <b>Group</b> and tap <b>Save my account with Google</b>. After that you can choose <b>Continue with Google</b> on any phone or computer to get your name, groups and notes back. Your group only ever sees your name, never your email.</p>`],
-["video","Video calls",`<p>Each group can have its own video call inside Fellowscript, using a free <b>Daily</b> account. A leader sets it up once.</p>
+["video","Video calls",`<p><b>On a phone</b> the call starts as a small floating bubble you can drag to either side. Tap it for <b>full screen</b>, with today's verse or lesson step underneath. The buttons at the top switch to a <b>strip</b> across the top (drag its handle to resize) or <b>audio only</b>, a slim bar that turns your camera off and saves data on a weak connection.</p><p>Each group can have its own video call inside Fellowscript, using a free <b>Daily</b> account. A leader sets it up once.</p>
 <ol><li>Go to <b>daily.co</b> and create a free account.</li>
 <li>In the Daily dashboard, open <b>Rooms</b> and create a room. Leave it <b>public</b> (the default). Fellowscript can't join rooms that need a meeting token or “knock to enter”.</li>
 <li>Copy the room's link. It looks like <i>https://yourchurch.daily.co/wednesday-study</i>.</li>
@@ -1185,7 +1303,7 @@ const sheet=$("#sheet");
 function openSheet(){if(!narrow())return;sheet.classList.add("open");setTimeout(tabState,0);document.body.classList.add("sheeton");readEl.style.paddingBottom=sheet.offsetHeight+"px";
   requestAnimationFrame(()=>{const t=W?$(`.v[data-v="${W.v}"][data-tr="${W.tr}"] .w[data-i="${W.i}"]`,readEl):$(`.v.on`,readEl);if(!t)return;const r=t.getBoundingClientRect(),lim=innerHeight-sheet.offsetHeight-20;if(r.bottom>lim||r.top<70)readEl.scrollBy({top:r.top-Math.max(80,lim/3),behavior:"smooth"})})}
 function closeSheet(){sheet.classList.remove("open","big");document.body.classList.remove("sheeton");readEl.style.paddingBottom="";W=null;SRC=null;markSel();tabState()}
-function tabState(){const m=sheet.classList.contains("open")?(S.tab==="mine"?"tbgroup":"tbstudy"):"tbread";$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.a===m));if($(".tabbar [aria-current]"))$(".tabbar [aria-current]").setAttribute("aria-current","page")}
+function tabState(){const m=typeof HOME!=="undefined"&&HOME?"tbhome":sheet.classList.contains("open")?(S.tab==="mine"?"tbgroup":S.tab==="lesson"?"tblessons":"tbread"):"tbread";$$(".tabbar button").forEach(b=>{if(b.dataset.a===m)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
 {let y0=null,dy=0;const g=$("#grab");
  g.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;sheet.style.transition="none";g.setPointerCapture(e.pointerId)});
  g.addEventListener("pointermove",e=>{if(y0==null)return;dy=e.clientY-y0;sheet.style.transform=`translateY(${Math.max(dy,sheet.classList.contains("big")?0:-120)}px)`});
@@ -1249,10 +1367,53 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 1.8.1 (Dec 2) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 2.0 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
-function applyLook(){const L=LAY(),bc=document.body.classList;bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
+function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
+
+
+/* ---------- v2.0: home, resizing, window menu ---------- */
+let HOME=false;
+function showHome(on){HOME=!!on;document.body.classList.toggle("homeon",HOME);const h=$("#homev");if(h){h.hidden=!HOME;if(HOME){h.innerHTML=HOMEHTML=typeof homeView==="function"?homeView():`<div class="hwrap"><div class="hcard"><h3>Welcome to Fellowscript</h3><p>Read, study and talk about the Bible with your group.</p><button class="hbtn p" data-a="readv">Start reading</button></div></div>`;h.scrollTop=0}}
+ $$(".rail [data-nav]").forEach(b=>b.classList.toggle("on",(b.dataset.nav==="home")===HOME));if(HOME&&narrow())closeSheet();tabState();if(typeof renderLessonBar==="function")renderLessonBar()}
+let HOMEHTML="";function homeRefresh(){if(!HOME||typeof homeView!=="function")return;const h=$("#homev"),x=homeView();if(x===HOMEHTML)return;if(h.contains(document.activeElement)&&document.activeElement.matches("input,textarea"))return;HOMEHTML=x;const y=h.scrollTop;h.innerHTML=x;h.scrollTop=y}
+function sideLimits(){const m=$(".main").getBoundingClientRect();return[300,Math.max(320,Math.min(760,m.width-440))]}
+function applySideW(){const L=LAY(),w=L.sideW;if(w&&!narrow()){const[a,b]=sideLimits();document.body.style.setProperty("--sidew",Math.max(a,Math.min(b,w))+"px")}else document.body.style.removeProperty("--sidew")}
+let RTIP=null;
+function rtip(x,y,t){if(!RTIP){RTIP=document.createElement("div");RTIP.className="rtip";document.body.append(RTIP)}RTIP.textContent=t;RTIP.style.left=x+"px";RTIP.style.top=y+"px";RTIP.hidden=false}
+function rtipOff(){if(RTIP)RTIP.hidden=true}
+function rsSave(){if(TEACH&&!OWNVIEW)return;save();if(typeof cloudMoved==="function")cloudMoved(true)}
+(function(){const g=$("#vgrip");if(!g)return;
+ const set=(w,show)=>{const[a,b]=sideLimits();w=Math.round(Math.max(a,Math.min(b,w)));document.body.style.setProperty("--sidew",w+"px");if(show){const r=g.getBoundingClientRect(),rd=readEl.getBoundingClientRect();rtip(r.left-12-150,r.top+r.height*.8,`Bible ${Math.round(rd.width)} px · Panel ${w} px`)}return w};
+ g.addEventListener("pointerdown",e=>{if(narrow())return;e.preventDefault();g.setPointerCapture(e.pointerId);g.classList.add("drag");document.body.classList.add("resizing");const m=$(".main").getBoundingClientRect();let w=0;
+  const mv=ev=>{w=set(m.right-ev.clientX-24,true);if(RTIP){RTIP.style.left=(ev.clientX-RTIP.offsetWidth-16)+"px";RTIP.style.top=(ev.clientY-14)+"px"}};
+  const up=()=>{g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);g.classList.remove("drag");document.body.classList.remove("resizing");rtipOff();if(w){S.lay.sideW=w;rsSave()}};
+  g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)});
+ g.addEventListener("dblclick",()=>{delete S.lay.sideW;applySideW();rsSave();toast("Panel width reset")});
+ g.addEventListener("keydown",e=>{if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();const cur=$(".sidecol").getBoundingClientRect().width;S.lay.sideW=set(cur+(e.key==="ArrowLeft"?24:-24));rsSave()});
+})();
+function addGrips(){if(narrow())return;const L=LAY(),wh=L.wh||{};
+ $$(".sidecol .hgrip").forEach(x=>x.remove());
+ const wins=[...$$("#callslot .callw.dock"),...$$("#side > .win[data-w]")];
+ for(const el of wins){const id=el.id==="callw"?"call":el.dataset.w;if(!id||el.classList.contains("wcl")||el.classList.contains("min"))continue;
+  if(wh[id]){el.style.height=wh[id]+"px";el.classList.add("sized")}else{el.style.height="";el.classList.remove("sized")}
+  const g=document.createElement("div");g.className="hgrip";g.setAttribute("role","separator");g.setAttribute("aria-orientation","horizontal");g.tabIndex=0;g.dataset.w=id;g.setAttribute("aria-label",`Drag to resize ${id==="call"?"the video call":(WINS[id]||["this window"])[0]}`);g.innerHTML="<i></i>";el.after(g)}}
+document.addEventListener("pointerdown",e=>{const g=e.target.closest&&e.target.closest(".hgrip");if(!g)return;e.preventDefault();const id=g.dataset.w,el=g.previousElementSibling;if(!el)return;
+ const y0=e.clientY,h0=el.getBoundingClientRect().height;let h=0;g.setPointerCapture(e.pointerId);g.classList.add("drag");document.body.classList.add("resizing","rows");
+ const mv=ev=>{h=Math.round(Math.max(id==="call"?160:120,Math.min(window.innerHeight-120,h0+ev.clientY-y0)));el.style.height=h+"px";el.classList.add("sized");rtip(ev.clientX+16,ev.clientY-14,`${id==="call"?"Video":(WINS[id]||["Window"])[0]} · ${h} px tall`)};
+ const up=()=>{g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);g.classList.remove("drag");document.body.classList.remove("resizing","rows");rtipOff();if(h){(S.lay.wh||(S.lay.wh={}))[id]=h;rsSave()}};
+ g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)});
+document.addEventListener("dblclick",e=>{const g=e.target.closest&&e.target.closest(".hgrip");if(!g)return;if(S.lay.wh)delete S.lay.wh[g.dataset.w];addGrips();rsSave()});
+document.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest(".hgrip");if(!g||(e.key!=="ArrowUp"&&e.key!=="ArrowDown"))return;e.preventDefault();const el=g.previousElementSibling,h=Math.max(120,Math.round(el.getBoundingClientRect().height+(e.key==="ArrowDown"?24:-24)));(S.lay.wh||(S.lay.wh={}))[g.dataset.w]=h;addGrips();rsSave();setTimeout(()=>$(`.hgrip[data-w="${g.dataset.w}"]`)?.focus(),0)});
+const WMI={up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',col:'<path d="M5 12h14"/>',exp:'<path d="M12 5v14M5 12h14"/>',reset:'<path d="M4 12a8 8 0 108-8H8M8 4L4 8l4 4"/>',off:'<path d="M6 6l12 12M18 6L6 18"/>'};
+function wmenu(t,id){$(".wmenu")?.remove();const L=S.lay,o=L.order.filter(x=>winOn(x)||x==="study"),i=o.indexOf(id),sized=!!(L.wh&&L.wh[id]);
+ const m=document.createElement("div");m.className="wmenu";m.setAttribute("role","menu");
+ const it=(a,ic,t2,dis)=>`<button role="menuitem" data-a="${a}" data-w="${id}"${dis?" disabled":""}><svg viewBox="0 0 24 24">${WMI[ic]}</svg>${t2}</button>`;
+ m.innerHTML=it("wmove-1","up","Move up",i<=0)+it("wmove1","down","Move down",i<0||i>=o.length-1)+it("wcol",S.wcol[id]?"exp":"col",S.wcol[id]?"Expand":"Collapse to a bar")+it("wreset","reset","Reset size",!sized)+"<hr>"+it("woff","off","Close this window");
+ document.body.append(m);const r=t.getBoundingClientRect();m.style.top=Math.min(r.bottom+6,innerHeight-m.offsetHeight-10)+"px";m.style.left=Math.max(10,r.right-m.offsetWidth)+"px";m.querySelector("button:not([disabled])")?.focus()}
+document.addEventListener("pointerdown",e=>{const m=$(".wmenu");if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest("[data-a=wmenu]")))m.remove()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$(".wmenu")?.remove()});
 
 /* ---------- utils ---------- */
 let toastT;function toast(m){clearTimeout(toastT);$(".toast")?.remove();const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);toastT=setTimeout(()=>t.remove(),2200)}
@@ -1307,11 +1468,18 @@ document.addEventListener("click",async e=>{
     case"layuse":{const l=S.lays[d.n];if(!l)break;S.lay=fixLay(cloneLay(l));layChanged();toast(`Using “${d.n}”`);break}
     case"laydel":delete S.lays[d.n];save();layoutOv();break;
     case"layreset":S.lay=fixLay({});layChanged();break;
-    case"wcol":S.wcol[d.w]=!S.wcol[d.w];save();panel();break;
+    case"wcol":$(".wmenu")?.remove();S.wcol[d.w]=!S.wcol[d.w];save();panel();break;
     case"rnotes":if(!S.lay.side){S.lay.side=true;S.side=true;save();applyLook()}if(winOn("group")){const el=$('.win[data-w="group"]');if(el){S.wcol.group=false;save();panel();setTimeout(()=>$('.win[data-w="group"]')?.scrollIntoView({behavior:"smooth",block:"nearest"}),60)}}else{S.tab="mine";S.wcol.study=false;save();panel()}break;
-    case"tbread":closeSheet();break;
+    case"tbread":showHome(false);closeSheet();break;
+    case"tbhome":case"home":showHome(true);break;
+    case"readv":if(HOME)showHome(false);else{const pk=$("[data-a=pick]");if(pk&&pk!==t)pk.click()}break;
+    case"tblessons":showHome(false);if(typeof lessonActive==="function"&&lessonActive()){S.tab="lesson";panel();openSheet()}else if(typeof lessonsOv==="function"&&typeof GID!=="undefined"&&GID)lessonsOv();else{S.tab="mine";save();panel();openSheet();toast("Join a group to use lessons")}break;
+    case"wmenu":wmenu(t,d.w);break;
+    case"wmove-1":case"wmove1":{$(".wmenu")?.remove();const o=S.lay.order,i=o.indexOf(d.w),dir=a==="wmove1"?1:-1;let j=i+dir;while(j>=0&&j<o.length&&!(winOn(o[j])||o[j]==="study"))j+=dir;if(i<0||j<0||j>=o.length)break;[o[i],o[j]]=[o[j],o[i]];save();panel();if(typeof cloudMoved==="function")cloudMoved(true);break}
+    case"wreset":$(".wmenu")?.remove();if(S.lay.wh)delete S.lay.wh[d.w];save();panel();break;
+    case"woff":$(".wmenu")?.remove();if(d.w==="study"){S.lay.on.study=0}else S.lay.on[d.w]=0;save();panel();if(typeof cloudMoved==="function")cloudMoved(true);toast("Window closed. Turn it back on under Layout.");break;
     case"tbstudy":if(S.tab==="mine")S.tab="notes";save();panel();openSheet();break;
-    case"tbgroup":S.tab="mine";save();panel();openSheet();break;
+    case"tbgroup":showHome(false);S.tab="mine";save();panel();openSheet();break;
     case"tbcall":{if(typeof CALL!=="undefined"&&CALL){if(typeof callShell==="function"){CALLSIZE="small";callShell()}}else if(typeof weekGroup==="function"&&weekGroup()&&weekGroup().call_url){if(typeof joinCall==="function")joinCall()}else toast(typeof GID!=="undefined"&&GID?"Your group has no video call yet. A leader can add one under Group.":"Join a group to use the video call");break}
     case"mkw":{if(!W)break;const k=wkey();setMark("style",k,S.mk[k]===d.m?"":d.m);panel();break}
     case"sym":{const k=vref();setMark("sym",k,S.sym[k]===d.s?"":d.s);panel();break}
@@ -1369,7 +1537,7 @@ addEventListener("error",e=>{if(e.message&&!/ResizeObserver|Script error/.test(e
 addEventListener("unhandledrejection",e=>{const m=e.reason?.message||"";if(m)toast("Something went wrong: "+m)});
 applyLook();
 const AUTH_IN_URL=/access_token=|error_description=|[?&]code=/.test(location.hash+location.search);
-startCloud().then(()=>{maybeTour();if(AUTH_IN_URL){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);S.tab="mine";save();panel();if(narrow())openSheet()}});
+startCloud().then(()=>{if(START_HOME&&narrow()&&typeof GID!=="undefined"&&GID)showHome(true);maybeTour();if(AUTH_IN_URL){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);S.tab="mine";save();panel();if(narrow())openSheet()}});
 try{let ok=false;if(AUTH_IN_URL)throw 0;try{ok=fromHash()}catch(e){}
   if(!ok){setHash(`#${CODES[S.b].toLowerCase()}.${S.c}${S.v>1?"."+S.v:""}`);render()}
 }catch(e){if(e===0)render();else readEl.innerHTML=`<div class="col"><p class="load">Fellowscript couldn't start: ${esc(e.message)}</p></div>`}

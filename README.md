@@ -20,6 +20,9 @@ A free, open-source Bible study app for churches and small groups:
   - live cursors that show where everyone is reading, and **Follow** to move with the leader
   - **Teach with my layout**: a leader's windows and verse show on everyone's screen, and anyone can switch back with **My view**
   - **Lessons**: leaders prepare a lesson as steps tied to verses (teaching points, questions, cross-references, pictures, prayer and application) with private notes only they see, then teach it step by step. Everyone's Bible moves with the lesson; questions can collect answers (with or without names); a dark **Presenter view** for a TV shows the verse, the step and the group code; afterwards there's a recap with everyone's answers and a printable handout
+  - **Home**: what's happening now, tonight's question, where you left off and your group's latest notes
+  - **Resizable windows** on a computer: drag to resize the side panel and each window, reorder or collapse them, and save sizes with your layout
+  - **Video on phones**: a floating bubble, full screen with today's verse, a strip on top, or audio only to save data
   - **Save my account with Google** (optional): guests can keep their name, groups and notes on any device
 
 Everyone shows up as their first name and last initial, like "Jesse M."
