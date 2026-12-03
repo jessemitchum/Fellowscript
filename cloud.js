@@ -354,7 +354,7 @@ function homeView() {
   h += `</div>`;
   if (g) {
     const notes = Object.values(NOTES).filter(n => n.group_id === GID && !n.deleted_at && !n.hidden_at && n.body).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, 3);
-    h += `<div class="hcard"><h3>From your group</h3>${notes.length ? notes.map(n => { const p = String(n.ref).split(".").map(Number); return `<button class="hnote" data-a="goref" data-b="${p[0]}" data-c="${p[1]}" data-v="${p[2] || 0}">${hAv(n.author, 28)}<span style="min-width:0"><b>${esc(nameOf(n.author))}</b><em>on ${esc(B[p[0]] ? refLabel(p[0], p[1], p[2] || 1) : "")}</em><p>${esc(n.body)}</p></span></button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
+    h += `<div class="hcard"><h3>From your group</h3>${notes.length ? notes.map(n => { const p = String(n.ref).split(".").map(Number); return `<button class="hnote" data-a="goref" data-b="${p[0]}" data-c="${p[1]}" data-v="${p[2] || 0}">${hAv(n.author, 28)}<span style="min-width:0"><b>${esc(nameOf(n.author))}</b><em>on ${esc(B[p[0]] ? (n.vend ? rangeLabel(p[0], p[1], p[2], n.vend) : refLabel(p[0], p[1], p[2] || 1)) : "")}</em><p>${esc(n.body)}</p></span></button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
   }
   return h + `</div>`;
 }
@@ -533,21 +533,23 @@ async function sendFeedback(t) {
 
 /* ---------- notes ---------- */
 function noteList() {
-  if (!CLOUD_ON || !ME || !PROF) return Object.entries(S.notes || {}).map(([id, n]) => ({ id, ref: n.r, body: n.t, author: "me", at: n.at, edited: !!n.ed, group: false, mine: true, local: true }));
+  if (!CLOUD_ON || !ME || !PROF) return Object.entries(S.notes || {}).map(([id, n]) => ({ id, ref: n.r, vend: n.e || null, body: n.t, author: "me", at: n.at, edited: !!n.ed, group: false, mine: true, local: true }));
   const out = [];
   for (const n of Object.values(NOTES)) {
     if (n.deleted_at) continue;
     if (n.group_id && n.group_id !== GID) continue;
     if (!n.group_id && n.author !== ME.id) continue;
-    out.push({ id: n.id, ref: n.ref, body: n.body, author: n.author, at: Date.parse(n.created_at), edited: n.updated_at && Date.parse(n.updated_at) - Date.parse(n.created_at) > 2000, group: !!n.group_id, mine: n.author === ME.id, pending: !!n._pending });
+    out.push({ id: n.id, ref: n.ref, vend: n.vend || null, body: n.body, author: n.author, at: Date.parse(n.created_at), edited: n.updated_at && Date.parse(n.updated_at) - Date.parse(n.created_at) > 2000, group: !!n.group_id, mine: n.author === ME.id, pending: !!n._pending });
   }
-  for (const o of S.outbox || []) if (o.kind === "note") out.push({ id: o.id, ref: o.ref, body: o.body, author: ME.id, at: o.at, group: !!o.group_id, mine: true, pending: true });
+  for (const o of S.outbox || []) if (o.kind === "note") out.push({ id: o.id, ref: o.ref, vend: o.vend || null, body: o.body, author: ME.id, at: o.at, group: !!o.group_id, mine: true, pending: true });
   return out;
 }
-const notesAt = (b, c, v) => noteList().filter(n => n.ref === `${b}.${c}.${v}`);
+const noteCovers = (n, b, c, v) => { const p = String(n.ref).split(".").map(Number); return p[0] === b && p[1] === c && (v == null || (v >= p[2] && v <= Math.max(p[2], n.vend || 0))); };
+const noteSpan = n => { const p = String(n.ref).split(".").map(Number); return n.vend && n.vend > p[2] ? `${p[2]}–${n.vend}` : `${p[2]}`; };
+const notesAt = (b, c, v) => noteList().filter(n => noteCovers(n, b, c, v));
 function markNotes() {
   if (!cur || typeof readEl === "undefined") return;
-  const set = new Set(noteList().map(n => n.ref));
+  const set = new Set(); for (const n of noteList()) { const p = String(n.ref).split(".").map(Number); if (p[0] === S.b && p[1] === S.c) for (let v = p[2]; v <= Math.max(p[2], n.vend || 0); v++) set.add(`${S.b}.${S.c}.${v}`); }
   $$(".v", readEl).forEach(el => { const vn = $(".vn", el); if (vn) vn.classList.toggle("hn", set.has(`${S.b}.${S.c}.${el.dataset.v}`)); });
   renderWeek();
 }
@@ -572,9 +574,9 @@ function mineView(b, c, v) {
   const g = GROUPS.find(x => x.id === GID), scope = S.mscope;
   let h = `<div class="gbar">${g ? `${GROUPS.length > 1 ? `<select id="gsel" aria-label="Group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<span>Sharing with <b>${esc(g.name)}</b></span>`}` : `<span>Your notes are private until you join a group.</span>`}<span class="sp"></span><button data-a="groupov">${g ? "Group" : "Start or join a group"}</button></div>`;
   if (JOINMSG && !g) h += `<p class="tip" style="color:var(--acc);margin:-6px 0 14px">${esc(JOINMSG)}</p>`;
-  if (scope === "verse") h += `<div class="comp"><textarea id="ntext" placeholder="Write a note on ${esc(refLabel(b, c, v))}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb"><select id="nvis" aria-label="Who can see this note"><option value="">Only me</option>${g ? `<option value="g" ${S.lastVis !== "me" ? "selected" : ""}>${esc(g.name)}</option>` : ""}</select><span style="flex:1"></span><button class="btn" data-a="nsave">Save</button></div></div>`;
+  if (scope === "verse") h += `<div class="comp">${nrangeBar(b, c, v)}<textarea id="ntext" placeholder="Write a note on ${esc(nrangeOn(b, c, v) ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v))}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb"><select id="nvis" aria-label="Who can see this note"><option value="">Only me</option>${g ? `<option value="g" ${S.lastVis !== "me" ? "selected" : ""}>${esc(g.name)}</option>` : ""}</select><span style="flex:1"></span><button class="btn" data-a="nsave">Save</button></div></div>`;
   h += `<div class="segs"><button data-a="mscope" data-s="verse" aria-pressed="${scope === "verse"}">This verse</button><button data-a="mscope" data-s="chapter" aria-pressed="${scope === "chapter"}">Whole chapter</button></div>`;
-  const list = noteList().filter(n => { const p = n.ref.split(".").map(Number); return p[0] === b && p[1] === c && (scope === "chapter" || p[2] === v); })
+  const list = noteList().filter(n => noteCovers(n, b, c, scope === "chapter" ? null : v))
     .sort((x, y) => (scope === "chapter" ? (+x.ref.split(".")[2] - +y.ref.split(".")[2]) : 0) || (x.at - y.at));
   if (!list.length) h += `<div class="empty" style="padding:8px 0">${scope === "verse" ? "No notes on this verse yet." : "No notes in this chapter yet."}</div>`;
   h += list.map(n => noteCard(n, scope === "chapter", c)).join("");
@@ -589,7 +591,7 @@ function noteCard(n, showRef, c) {
   let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? "" : `<span class="tag me">Only me</span>`}<span>${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
   if (n.mine && !n.pending) h += `<button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button>`;
   else if (!n.mine && isLeader()) h += `<button data-a="nhide" data-id="${esc(n.id)}">Hide</button>`;
-  h += `</div><div class="t">${showRef ? `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(n.ref.split(".")[2])}</a>` : ""}${esc(n.body)}</div>`;
+  h += `</div><div class="t">${showRef || n.vend ? `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(noteSpan(n))}</a>` : ""}${esc(n.body)}</div>`;
   if (n.group && !n.pending) {
     h += `<div class="rx">${EMOJI.map(e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; }).join("")}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
     if (reps.length || OPEN.has(n.id)) {
@@ -603,9 +605,9 @@ const OPEN = new Set();
 function localView(b, c, v) {
   const scope = S.mscope;
   let h = `<div class="gbar"><span>Notes are saved on this device. Sharing with a group needs the notes server — see the README.</span></div>`;
-  if (scope === "verse") h += `<div class="comp"><textarea id="ntext" placeholder="Write a note on ${esc(refLabel(b, c, v))}…" aria-label="Your note"></textarea><div class="cb"><span style="flex:1"></span><button class="btn" data-a="nsave">Save</button></div></div>`;
+  if (scope === "verse") h += `<div class="comp">${nrangeBar(b, c, v)}<textarea id="ntext" placeholder="Write a note on ${esc(nrangeOn(b, c, v) ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v))}…" aria-label="Your note"></textarea><div class="cb"><span style="flex:1"></span><button class="btn" data-a="nsave">Save</button></div></div>`;
   h += `<div class="segs"><button data-a="mscope" data-s="verse" aria-pressed="${scope === "verse"}">This verse</button><button data-a="mscope" data-s="chapter" aria-pressed="${scope === "chapter"}">Whole chapter</button></div>`;
-  const list = noteList().filter(n => { const p = n.ref.split(".").map(Number); return p[0] === b && p[1] === c && (scope === "chapter" || p[2] === v); }).sort((x, y) => x.at - y.at);
+  const list = noteList().filter(n => noteCovers(n, b, c, scope === "chapter" ? null : v)).sort((x, y) => x.at - y.at);
   if (!list.length) h += `<div class="empty" style="padding:8px 0">No notes yet.</div>`;
   h += list.map(n => `<div class="mn"><div class="who"><b>You</b><span>${esc(ago(n.at))}</span><span class="sp"></span><button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button></div><div class="t">${scope === "chapter" ? `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(n.ref.split(".")[2])}</a>` : ""}${esc(n.body)}</div></div>`).join("");
   return h;
@@ -689,7 +691,7 @@ async function flushOutbox() {
   const left = [];
   for (const o of S.outbox) {
     try {
-      if (o.kind === "note") { const { data, error } = await SB.from("notes").insert({ ref: o.ref, body: o.body, group_id: o.group_id }).select().single(); if (error) throw error; NOTES[data.id] = data; }
+      if (o.kind === "note") { const { data, error } = await SB.from("notes").insert(Object.assign({ ref: o.ref, body: o.body, group_id: o.group_id }, o.vend ? { vend: o.vend } : {})).select().single(); if (error) throw error; NOTES[data.id] = data; }
       else if (o.kind === "reply") { const { data, error } = await SB.from("replies").insert({ note_id: o.note_id, body: o.body }).select().single(); if (error) throw error; REPLIES[data.id] = data; }
     } catch (e) { if (netErr(e)) left.push(o); else cloudMsg = "One note couldn't be sent: " + (e.message || "unknown error"); }
   }
@@ -848,8 +850,13 @@ async function cloudAction(a, d, t) {
         const { data, error } = await SB.from("notes").update({ body }).eq("id", editId).select().single();
         if (error) { fail(error); return true; } NOTES[data.id] = data; toast("Note updated");
       } else {
-        const row = { ref: `${S.b}.${S.c}.${S.v || 1}`, body: body.slice(0, 4000), group_id: toGroup ? GID : null };
-        try { const { data, error } = await SB.from("notes").insert(row).select().single(); if (error) throw error; NOTES[data.id] = data; toast(toGroup ? "Shared with " + groupName() : "Note saved"); }
+        const rg = nrangeOn(S.b, S.c, S.v || 1) ? NRANGE : null;
+        const row = { ref: `${S.b}.${S.c}.${rg ? rg.v1 : S.v || 1}`, body: body.slice(0, 4000), group_id: toGroup ? GID : null };
+        if (rg && rg.v2 > rg.v1) row.vend = rg.v2;
+        try {
+          let { data, error } = await SB.from("notes").insert(row).select().single();
+          if (error && row.vend && /vend/i.test(error.message || "")) { const r2 = { ...row, body: `(${S.c}:${rg.v1}–${rg.v2}) ${row.body}`.slice(0, 4000) }; delete r2.vend; ({ data, error } = await SB.from("notes").insert(r2).select().single()); if (!error) toast("Saved. To link notes to several verses, run the latest schema.sql in Supabase."); }
+          if (error) throw error; NOTES[data.id] = data; NRANGE = null; toast(toGroup ? "Shared with " + groupName() : "Note saved"); }
         catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ kind: "note", id: "o" + Date.now(), ...row, at: Date.now() }); save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
       }
       markNotes(); panel(); return true;

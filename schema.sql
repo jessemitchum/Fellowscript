@@ -46,6 +46,11 @@ create table if not exists public.notes (
   deleted_at timestamptz,
   deleted_by uuid
 );
+-- v7: a note can cover a range of verses (ref = first verse, vend = last verse in the same chapter)
+alter table public.notes add column if not exists vend smallint;
+do $$ begin
+  alter table public.notes add constraint notes_vend_ok check (vend is null or vend between 1 and 200);
+exception when duplicate_object then null; end $$;
 create index if not exists notes_group_ref on public.notes (group_id, ref);
 create index if not exists notes_author on public.notes (author);
 
@@ -171,7 +176,7 @@ create or replace function public.notes_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   new.id := old.id; new.author := old.author; new.group_id := old.group_id;
-  new.ref := old.ref; new.created_at := old.created_at;
+  new.ref := old.ref; new.created_at := old.created_at; new.vend := old.vend;
   if auth.uid() is distinct from old.author then
     new.body := old.body;                 -- leaders may hide or restore, never rewrite
   end if;

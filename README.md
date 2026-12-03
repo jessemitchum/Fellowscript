@@ -9,6 +9,8 @@ A free, open-source Bible study app for churches and small groups:
 - **Greek and Hebrew**: tap any word to see the original word, its meaning, grammar and lexicon entry. You can also read the whole verse word by word, or trace a Greek or Hebrew word through the chapter.
 - **Other languages**: read any of 1,000+ openly available translations from the Free Use Bible API, alone or side by side with the BSB (Thai, Spanish, Polish, Japanese and more)
 - **Highlights** for verses and single words, in five colors
+- **Several verses at once**: select a range (press and hold on a phone, Shift-click on a computer) to highlight, note, comment, copy or share them together
+- **Share a verse** to Messages, email or social media, with a link straight to it
 - **Scripture fonts**: Friendly, Classic, Book, Traditional, or Easy to read (Atkinson Hyperlegible, made for low vision)
 - **Markup**: underline, wavy underline, circle, box or strike through a word; mark a verse as a key truth, promise, question, gospel or prayer; add #tags and links to other verses
 - **Your own layout**: choose which windows sit beside the Bible (verse study, group notes, Tyndale notes, Greek and Hebrew, a second translation), put them in any order, collapse them, and save layouts by name
@@ -100,7 +102,7 @@ Whoever starts a group is its **leader**. Leaders can:
 - turn on **Teach with my layout** (Layout button) so the group sees the same windows and verse
 - prepare and teach **lessons** (the Lessons button, or Group › Prepare or teach a lesson)
 
-**Updating from an earlier version?** Run the whole of `supabase/schema.sql` again in the SQL Editor (it's safe to re-run). That adds the tables for shared markup and lessons. Until you do, markup still works but stays on each person's device, and Lessons asks you to run the update.
+**Updating from an earlier version?** Run the whole of `supabase/schema.sql` again in the SQL Editor (it's safe to re-run). That adds the tables for shared markup and lessons, and lets a note cover several verses. Until you do, markup still works but stays on each person's device, and Lessons asks you to run the update.
 
 ### Optional: "Save my account with Google"
 People join with just a name, and stay signed in on that one device. Turning on Google lets them save their account and get back in on any phone or computer. A personal Gmail account is fine for setting this up. It takes about 15 minutes, on a computer.
