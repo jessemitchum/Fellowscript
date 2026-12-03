@@ -173,3 +173,23 @@ If your church comes to depend on it, Supabase Pro adds daily backups, kept for 
 - `supabase/schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
 
 Live cursors use a private Supabase Realtime channel per group (`group:<id>`). Its access rules are at the end of `schema.sql`.
+
+## Safety settings (recommended before sharing beyond your church)
+
+Run the latest `schema.sql` in Supabase first (SQL Editor › paste › Run). It adds: a limit on wrong invite codes (10 an hour), longer codes for new groups, **New invite code** and **Remove** for leaders, **Report** for members, and **Delete my account**.
+
+### Private video rooms (free)
+Daily's "knocking" needs an owner token, so instead each member gets a short-lived pass from a small Supabase function:
+1. Supabase › **Edge Functions** › **Deploy a new function** › **Via Editor**. Name it `daily-token`, paste `supabase/functions/daily-token/index.ts`, tap **Deploy**. Leave "Verify JWT" on.
+2. Daily › **Developers** › copy your **API key**. Supabase › **Edge Functions › Secrets** › add `DAILY_API_KEY` = that key. The key goes only here, never in `config.js`.
+3. Daily › your room › set **Privacy** to **Private**.
+4. In Fellowscript, Group › Video call should say **Private room: On**. Leaders who use their own Daily account can paste their own key there instead; nobody can read it back.
+
+### Stop bots from creating accounts (free, optional)
+1. Cloudflare › **Turnstile** › **Add widget**. Domain `fellowscript.org`, mode **Managed**. Copy the **Site key** and the **Secret key**.
+2. Add one line to your `config.js` (the site key is public): `turnstileSiteKey: "0x4AAAA...",`
+3. Supabase › **Authentication › Attack Protection** › turn on **CAPTCHA protection**, choose **Turnstile**, paste the **Secret key**.
+Do step 2 before step 3, or joining will fail until the site key is in `config.js`.
+
+### Privacy page
+`privacy.html` explains what's stored and how to delete it. It's linked from Settings, Group › Account and the About page.

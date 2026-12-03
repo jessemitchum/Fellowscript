@@ -21,7 +21,7 @@ create table if not exists public.profiles (
 create table if not exists public.groups (
   id          uuid primary key default gen_random_uuid(),
   name        text not null check (char_length(btrim(name)) between 1 and 60),
-  code        text not null unique check (code ~ '^[A-Z]{1,3}-[A-Z2-9]{4}$'),
+  code        text not null unique check (code ~ '^[A-Z]{1,3}-[A-Z2-9]{4,8}$'),
   created_by  uuid not null references public.profiles (id),
   created_at  timestamptz not null default now()
 );
@@ -139,7 +139,7 @@ begin
   if prefix = '' then prefix := 'GRP'; end if;
   loop
     c := prefix || '-';
-    for i in 1..4 loop
+    for i in 1..6 loop
       c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
     end loop;
     exit when not exists (select 1 from groups where code = c);
@@ -150,14 +150,27 @@ begin
 end $$;
 
 -- Join with a code like WED-7KQ2.
+create table if not exists public.join_attempts (
+  user_id uuid not null,
+  at      timestamptz not null default now()
+);
+create index if not exists join_attempts_user on public.join_attempts (user_id, at);
+alter table public.join_attempts enable row level security;   -- no policies: only the functions below use it
+
 create or replace function public.join_group(group_code text) returns public.groups
 language plpgsql security definer set search_path = public as $$
-declare g groups;
+declare g groups; misses int;
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
   if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Add your name first'; end if;
+  select count(*) into misses from join_attempts where user_id = auth.uid() and at > now() - interval '1 hour';
+  if misses >= 10 then raise exception 'Too many wrong codes. Please wait an hour, or ask your leader for a new invite link.'; end if;
   select * into g from groups where code = upper(btrim(group_code));
-  if not found then raise exception 'No group with that code'; end if;
+  if not found then
+    insert into join_attempts (user_id) values (auth.uid());
+    delete from join_attempts where at < now() - interval '1 day';
+    return null;                      -- the app says "No group with that code"
+  end if;
   insert into members (group_id, user_id) values (g.id, auth.uid()) on conflict do nothing;
   return g;
 end $$;
@@ -352,7 +365,8 @@ alter table public.groups add constraint groups_passage_ok check (
 create or replace function public.groups_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  new.id := old.id; new.code := old.code; new.created_by := old.created_by; new.created_at := old.created_at;
+  new.id := old.id; new.created_at := old.created_at;
+  if coalesce(current_setting('fs.trusted', true), '') <> '1' then new.code := old.code; new.created_by := old.created_by; end if;
   if new.passage is distinct from old.passage or new.passage_note is distinct from old.passage_note then
     new.passage_set_at := now();
   else
@@ -486,7 +500,8 @@ grant select, insert, update, delete on public.lessons to authenticated;
 
 create or replace function public.lessons_guard() returns trigger language plpgsql as $$
 begin
-  new.id := old.id; new.group_id := old.group_id; new.author := old.author; new.created_at := old.created_at;
+  new.id := old.id; new.group_id := old.group_id; new.created_at := old.created_at;
+  if coalesce(current_setting('fs.trusted', true), '') <> '1' then new.author := old.author; end if;
   new.updated_at := now();
   if new.status = 'live' and old.status <> 'live' then new.taught_at := now(); end if;
   return new;
@@ -556,3 +571,122 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- ===================== v8: safety =====================
+-- A leader can give the group a new invite code (the old link stops working).
+create or replace function public.new_code(g uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  grp groups; prefix text; alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; c text; i int;
+begin
+  select * into grp from groups where id = g;
+  if not found or not is_leader(g) then raise exception 'Only a leader can do that'; end if;
+  prefix := split_part(grp.code, '-', 1);
+  loop
+    c := prefix || '-';
+    for i in 1..6 loop c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1); end loop;
+    exit when not exists (select 1 from groups where code = c);
+  end loop;
+  perform set_config('fs.trusted', '1', true);
+  update groups set code = c where id = g;
+  perform set_config('fs.trusted', '', true);
+  return c;
+end $$;
+revoke all on function public.new_code(uuid) from public, anon;
+grant execute on function public.new_code(uuid) to authenticated;
+
+-- Reports: any member can flag a note, reply or answer; only the group's leaders can read them.
+create table if not exists public.reports (
+  id         uuid primary key default gen_random_uuid(),
+  group_id   uuid not null references public.groups (id) on delete cascade,
+  kind       text not null check (kind in ('note', 'reply', 'answer')),
+  target     text not null check (char_length(target) between 1 and 80),
+  reporter   uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  reason     text not null check (char_length(btrim(reason)) between 1 and 500),
+  created_at timestamptz not null default now(),
+  resolved   boolean not null default false,
+  unique (reporter, kind, target)
+);
+alter table public.reports enable row level security;
+grant select, insert, update, delete on public.reports to authenticated;
+drop policy if exists reports_add on public.reports;
+create policy reports_add on public.reports for insert to authenticated
+  with check (reporter = auth.uid() and is_member(group_id));
+drop policy if exists reports_read on public.reports;
+create policy reports_read on public.reports for select to authenticated using (is_leader(group_id));
+drop policy if exists reports_resolve on public.reports;
+create policy reports_resolve on public.reports for update to authenticated using (is_leader(group_id)) with check (is_leader(group_id));
+drop policy if exists reports_delete on public.reports;
+create policy reports_delete on public.reports for delete to authenticated using (is_leader(group_id));
+
+-- Private video rooms: a leader may store their own Daily API key for the group.
+-- Nobody can read it back from the app; only the daily-token Edge Function (service role) uses it.
+create table if not exists public.group_call_keys (
+  group_id uuid primary key references public.groups (id) on delete cascade,
+  api_key  text not null check (char_length(api_key) between 20 and 200),
+  set_by   uuid,
+  set_at   timestamptz not null default now()
+);
+alter table public.group_call_keys enable row level security;   -- no policies on purpose
+revoke all on public.group_call_keys from anon, authenticated;
+create or replace function public.set_call_key(g uuid, key text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_leader(g) then raise exception 'Only a leader can do that'; end if;
+  if key is null or btrim(key) = '' then delete from group_call_keys where group_id = g; return false; end if;
+  insert into group_call_keys (group_id, api_key, set_by) values (g, btrim(key), auth.uid())
+    on conflict (group_id) do update set api_key = excluded.api_key, set_by = excluded.set_by, set_at = now();
+  return true;
+end $$;
+create or replace function public.has_call_key(g uuid) returns boolean
+language sql security definer set search_path = public stable as $$
+  select is_member(g) and exists (select 1 from group_call_keys where group_id = g);
+$$;
+revoke all on function public.set_call_key(uuid, text) from public, anon;
+revoke all on function public.has_call_key(uuid) from public, anon;
+grant execute on function public.set_call_key(uuid, text), public.has_call_key(uuid) to authenticated;
+
+-- Delete my account: removes everything you wrote. Groups you lead go to another member;
+-- groups where you're the only member are deleted.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare me uuid := auth.uid(); r record; heir uuid;
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  perform set_config('fs.trusted', '1', true);
+  for r in select m.group_id from members m where m.user_id = me loop
+    if not exists (select 1 from members where group_id = r.group_id and user_id <> me) then
+      delete from groups where id = r.group_id;
+      continue;
+    end if;
+    select user_id into heir from members where group_id = r.group_id and user_id <> me
+      order by (role = 'leader') desc, joined_at asc limit 1;
+    if not exists (select 1 from members where group_id = r.group_id and user_id <> me and role = 'leader') then
+      update members set role = 'leader' where group_id = r.group_id and user_id = heir;
+    end if;
+    update groups set created_by = heir where id = r.group_id and created_by = me;
+    update lessons set author = heir where group_id = r.group_id and author = me;
+  end loop;
+  update groups set created_by = (select user_id from members where group_id = groups.id and user_id <> me limit 1)
+    where created_by = me;
+  delete from groups where created_by = me;
+  delete from reactions where user_id = me;
+  delete from replies where author = me;
+  delete from notes where author = me;
+  delete from lesson_answers where author = me;
+  delete from reports where reporter = me;
+  update note_history set changed_by = null where changed_by = me;
+  update reply_history set changed_by = null where changed_by = me;
+  update feedback set user_id = null where user_id = me;
+  delete from join_attempts where user_id = me;
+  delete from profiles where id = me;
+  delete from auth.users where id = me;
+  perform set_config('fs.trusted', '', true);
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+do $$ begin
+  alter publication supabase_realtime add table public.reports;
+exception when duplicate_object or undefined_object then null; end $$;

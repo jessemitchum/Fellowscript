@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Fellowscript</title>
+<meta name="description" content="What Fellowscript stores, who can see it, and how to delete it.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--teal:#2e6b5e;--bg:#f7f8fb;--card:#fff;--ink:#1d2433;--ink2:#3a4252;--mute:#6b7486;--line:#eceef3;--soft:#e8f4f0;--f:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 var(--f)}
+a{color:var(--teal)}
+header{position:sticky;top:0;z-index:5;background:rgba(247,248,251,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{max-width:820px;margin:0 auto;height:64px;display:flex;align-items:center;gap:12px;padding:0 20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:18px}.brand i{color:var(--teal);font-style:italic}
+.sp{flex:1}.open{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:14.5px}
+main{max-width:820px;margin:0 auto;padding:44px 20px 80px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.1;letter-spacing:-.03em;margin:0 0 8px;font-weight:800}
+.lead{font-size:18.5px;color:var(--ink2);margin:0 0 8px}.date{color:var(--mute);font-size:14px;margin:0 0 30px}
+.short{background:var(--soft);border-radius:20px;padding:20px 24px;margin:0 0 34px}.short h2{margin-top:0}
+.short ul{margin:0;padding-left:20px}.short li{margin:4px 0}
+h2{font-size:22px;letter-spacing:-.02em;margin:38px 0 10px;font-weight:800}
+h3{font-size:17px;margin:22px 0 4px;font-weight:700}
+p,li{color:var(--ink2)}ul{padding-left:22px}
+table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:15px;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:700;color:var(--ink);background:#fbfcfd}
+tr:last-child td{border-bottom:0}
+footer{border-top:1px solid var(--line);padding:26px 20px;text-align:center;color:var(--mute);font-size:14px}
+@media (max-width:600px){table,thead,tbody,tr,th,td{display:block}thead{display:none}td{border-bottom:0;padding:4px 14px}tr{border-bottom:1px solid var(--line);padding:8px 0}td:first-child{font-weight:700;color:var(--ink);padding-top:10px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="about.html"><img src="icon.svg" width="34" height="34" alt="">fellow<i>script</i></a><span class="sp"></span><a class="open" href="./">Open the app</a></div></header>
+<main>
+<h1>Privacy</h1>
+<p class="lead">Fellowscript is a free, open-source Bible study app made by Jesse Mitchum for churches. It has no ads, no tracking, and nothing for sale, including your information.</p>
+<p class="date">Last updated December 3, 2026</p>
+
+<div class="short"><h2>The short version</h2><ul>
+<li>You join with a first name and last initial. No email or password is needed.</li>
+<li>Your private notes are only for you. Shared notes, replies and answers are seen by your group.</li>
+<li>Fellowscript doesn't sell, rent or share your information for advertising, and doesn't use analytics or tracking cookies.</li>
+<li>You can download your notes, leave a group, or delete your account and everything you wrote, at any time.</li>
+</ul></div>
+
+<h2>What Fellowscript stores</h2>
+<table><thead><tr><th>What</th><th>Who can see it</th></tr></thead><tbody>
+<tr><td>Your first name and last initial</td><td>People in the groups you join</td></tr>
+<tr><td>Notes marked <b>Only me</b>, your highlights and markup (unless you share them)</td><td>Only you</td></tr>
+<tr><td>Shared notes, replies, reactions, lesson answers, shared highlights and markup</td><td>Your group. Leaders can hide shared notes and replies, and remove answers.</td></tr>
+<tr><td>Lessons, including a leader's private notes</td><td>Leaders. Members see a lesson only when it's taught, and never the private notes.</td></tr>
+<tr><td>Reports you send about a note, reply or answer</td><td>Your group's leaders only. The writer isn't told who reported it.</td></tr>
+<tr><td>Which groups you're in, and your role</td><td>People in that group</td></tr>
+<tr><td>Where you're reading right now</td><td>People in your group, while you're both online. It isn't saved.</td></tr>
+<tr><td>Feedback you send</td><td>The person who runs Fellowscript</td></tr>
+<tr><td>If you choose <b>Save my account with Google</b>: your Google email address</td><td>Only kept by the sign-in service so you can sign back in. It's never shown to your group.</td></tr>
+</tbody></table>
+<p>Your settings (text size, layout, Scripture font, and notes made without joining a group) are saved only on your own device.</p>
+
+<h2>Services Fellowscript uses</h2>
+<p>Fellowscript runs on a few outside services. Each one handles only what it needs to:</p>
+<ul>
+<li><b>Supabase</b> stores accounts, groups, notes and lessons, and handles sign-in.</li>
+<li><b>Cloudflare</b> delivers the website. If the group's setup uses <b>Cloudflare Turnstile</b>, it does a quick check that you're a person, not a bot, when you join.</li>
+<li><b>Daily</b> runs video calls when your group uses them. Calls are not recorded by Fellowscript.</li>
+<li><b>Google</b> handles sign-in only if you choose to save your account with Google. The app's fonts come from Google Fonts.</li>
+<li><b>Free Use Bible API</b> provides other translations when you choose one. It sees which chapter is requested, not who you are.</li>
+</ul>
+<p>Like any website, these services see your device's internet address when your device connects to them.</p>
+
+<h2>Your choices</h2>
+<h3>Keep a copy</h3><p>In <b>Group › Keep a copy</b>, download your notes as text, or everything as a data file.</p>
+<h3>Leave a group</h3><p>In <b>Group</b>, tap <b>Leave</b>. Leaders can also remove members and change the invite code.</p>
+<h3>Delete your account</h3><p>In <b>Group › Account</b>, tap <b>Delete my account</b>. This permanently deletes your name and everything you wrote: notes, replies, reactions, answers, highlights and markup. Groups you lead pass to another member; groups where you're the only member are deleted. Notes made on a device without joining a group stay on that device until you clear your browser's data.</p>
+
+<h2>Children</h2>
+<p>Fellowscript isn't made for children under 13 to use on their own. A child under 13 should only use it with a parent or guardian's permission, for example in a family or a youth group whose leaders follow their church's child-safety policy. If you believe a child under 13 joined without permission, a parent or leader can delete the account from the child's device (Group › Account › Delete my account), or send a request with <b>Send feedback</b> in the app's Settings.</p>
+
+<h2>Safety</h2>
+<p>Data travels over encrypted connections. Database rules make sure people only see their own private notes and the groups they belong to. Repeated wrong invite codes are paused, so nobody can guess their way into a group. Groups can make their video room private, so only members can join a call.</p>
+
+<h2>Changes and questions</h2>
+<p>If this page changes, the date at the top changes too. For questions or requests, use <b>Send feedback</b> in the app's Settings. Fellowscript's code is open source, so anyone can check how it works.</p>
+</main>
+<footer><a href="about.html">About Fellowscript</a> · <a href="./">Open the app</a></footer>
+</body>
+</html>

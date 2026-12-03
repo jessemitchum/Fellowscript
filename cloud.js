@@ -6,7 +6,7 @@ const CLOUD_ON = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase &&
 let INVITE = null;
 try {
   const q = new URLSearchParams(location.search), j = (q.get("join") || "").toUpperCase().replace(/\s+/g, "");
-  if (/^[A-Z]{1,3}-[A-Z0-9]{4}$/.test(j)) INVITE = j;
+  if (/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(j)) INVITE = j;
   if (q.has("join")) history.replaceState(null, "", location.pathname + location.hash);
 } catch (e) {}
 const EMOJI = ["🙏", "❤️", "💡", "👍", "❓"];
@@ -47,7 +47,7 @@ async function handleInvite() {
     const known = GROUPS.find(g => g.code === code);
     if (known) { if (known.id !== GID) await selectGroup(known.id); toast("You're in " + known.name); return; }
     const { data, error } = await SB.rpc("join_group", { group_code: code });
-    if (error) { toast(/No group/.test(error.message) ? `No group has the code ${code}` : error.message); return; }
+    if (error || !data) { toast(!error || /No group/.test(error.message) ? `No group has the code ${code}` : error.message); return; }
     await loadGroups(); await selectGroup(data.id); toast("Joined " + data.name); return;
   }
   S.tab = "mine"; save(); panel(); if (narrow()) openSheet();
@@ -65,7 +65,7 @@ async function afterAuth() {
       const { data: np, error: pe } = await SB.from("profiles").upsert({ id: ME.id, first_name: j.first, last_initial: j.last }).select().single();
       if (pe) throw pe;
       PROF = np;
-      if (j.code) { const { error: je } = await SB.rpc("join_group", { group_code: j.code }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
+      if (j.code) { const { data: jd, error: je0 } = await SB.rpc("join_group", { group_code: j.code }); const je = je0 || (jd ? null : { message: "No group" }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
       PENDING_JOIN = null;
     }
     if (PROF) { PNAMES[ME.id] = fullName(PROF); await afterProfile(tok); }
@@ -119,7 +119,7 @@ async function selectGroup(gid) {
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
     cloudMsg = "";
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
-  await loadLessons();
+  await loadLessons(); await loadReports();
   if (GID && !MK_OFF) { try { (await fetchAll(() => SB.from("marks").select("*").eq("group_id", GID).neq("user_id", ME.id))).forEach(m => { GMK[mkKey(m)] = m; }); } catch (e) { MK_OFF = true; } }
   startChannels();
   renderAll();
@@ -149,6 +149,7 @@ function startChannels() {
         if (p.eventType === "DELETE") { if (p.old) delete GMK[mkKey(p.old)]; }
         else if (p.new) { if (p.new.user_id === ME.id) return; if (p.new.group_id === GID) GMK[mkKey(p.new)] = p.new; else delete GMK[mkKey(p.new)]; }
         if (typeof applyMarks === "function") applyMarks(); })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "reports", filter: "group_id=eq." + GID }, p => { if (!isLeader() || !p.new) return; if (!REPORTS.some(r => r.id === p.new.id)) REPORTS.unshift(p.new); toast(`${nameOf(p.new.reporter)} reported something in ${groupName()}. See Group › Reports.`); })
       .on("postgres_changes", { event: "*", schema: "public", table: "lessons", filter: "group_id=eq." + GID }, p => { if (typeof onLessonEvent === "function") onLessonEvent(p); })
       .on("postgres_changes", { event: "*", schema: "public", table: "lesson_answers", filter: "group_id=eq." + GID }, p => { if (typeof onAnswerEvent === "function") onAnswerEvent(p); })
       .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: "group_id=eq." + GID }, () => reloadMembers())
@@ -319,6 +320,79 @@ function renderWeek() {
 }
 
 
+
+/* ---------- safety: leader badges, reports, private calls, account deletion ---------- */
+const lBadge = uid => (MEMBERS || []).some(m => m.id === uid && m.role === "leader") ? `<span class="lbadge" title="Group leader">Leader</span>` : "";
+let REPORTS = [], REPORTS_OFF = false;
+async function loadReports() {
+  REPORTS = []; if (!GID || !isLeader() || REPORTS_OFF) return;
+  try { const { data, error } = await SB.from("reports").select("*").eq("group_id", GID).eq("resolved", false).order("created_at", { ascending: false }).limit(50); if (error) throw error; REPORTS = data || []; }
+  catch (e) { if (/reports|relation|schema cache/i.test((e && e.message) || "")) REPORTS_OFF = true; }
+}
+function reportTarget(r) {
+  if (r.kind === "note") { const n = NOTES[r.target]; return n ? { who: n.author, body: n.body, gone: !!n.deleted_at } : null; }
+  if (r.kind === "reply") { const x = REPLIES[r.target]; return x ? { who: x.author, body: x.body, gone: !!x.deleted_at } : null; }
+  if (r.kind === "answer") { const [l, st, au] = r.target.split("|"); const a = ((LANS || {})[`${l}|${st}`] || {})[au]; return a ? { who: a.author, body: a.body } : { who: au, body: "", gone: true }; }
+  return null;
+}
+function reportsHTML() {
+  if (REPORTS_OFF) return "";
+  const list = REPORTS.filter(r => !r.resolved);
+  return `<div class="lbl" style="margin-top:22px">Reports${list.length ? ` · <span class="rcount">${list.length}</span>` : ""}</div>` + (list.length ? list.map(r => { const t = reportTarget(r) || { body: "", gone: true };
+    return `<div class="rpt"><div class="rpth"><b>${esc(nameOf(r.reporter))}</b> reported ${r.kind === "answer" ? "an answer" : "a " + r.kind}${t.who ? ` by <b>${esc(nameOf(t.who))}</b>` : ""} · ${esc(ago(Date.parse(r.created_at)))}</div><p class="rptr">“${esc(r.reason)}”</p>${t.body ? `<p class="rptb">${esc(t.body.slice(0, 240))}</p>` : `<p class="tip" style="margin:2px 0 6px">${t.gone ? "Already removed." : "Not loaded."}</p>`}
+     <div class="frow" style="margin:0">${!t.gone && t.body ? `<button class="btn bad" data-a="rpthide" data-id="${esc(r.id)}">Hide it</button>` : ""}<button class="btn ghost" data-a="rptok" data-id="${esc(r.id)}">Dismiss</button></div></div>`; }).join("") : `<p class="tip">No reports. Members can tap <b>Report</b> on a note, reply or answer, and only leaders see it here.</p>`);
+}
+function reportOv(kind, id) {
+  const reasons = ["Inappropriate or offensive", "Unkind to someone", "Spam or advertising", "Shares someone's private information", "Something else"];
+  openOv(`<div class="dh"><h3>Report this ${kind === "answer" ? "answer" : kind}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+    <p class="tip" style="margin-top:0">Only your group's leaders see reports. The person you report isn't told who reported it.</p>
+    <div class="rreasons" role="radiogroup" aria-label="Reason">${reasons.map((r, i) => `<label class="rreason"><input type="radio" name="rr" value="${esc(r)}"${i === 0 ? " checked" : ""}> ${esc(r)}</label>`).join("")}</div>
+    <textarea class="field" id="rrmore" rows="2" maxlength="400" placeholder="Anything the leader should know (optional)" style="margin-top:8px"></textarea>
+    <div class="frow"><button class="btn" data-a="reportsend" data-k="${esc(kind)}" data-id="${esc(id)}">Send report</button><button class="btn ghost" data-a="closeov">Cancel</button></div></div>`);
+}
+let CALLMODE = null;
+function callPrivHTML(g) {
+  if (!g || !g.call_url) return "";
+  return `<div class="cpriv" id="cpriv"><div class="cprivh"><b>Private room</b><span id="cprivs" class="tip" style="margin:0">Checking…</span></div>
+   <p class="tip" style="margin:4px 0 8px">With a private room, only people in this group can join the call, even if the room link gets shared. <button class="linkb" data-a="help" data-s="video">How to set it up</button></p>
+   <div class="frow" style="margin:0"><input class="field" id="callkey" type="password" autocomplete="off" placeholder="Your Daily API key (optional)" aria-label="Daily API key"><button class="btn ghost" data-a="callkeyset">Save key</button></div></div>`;
+}
+async function callPrivCheck(g) {
+  const el = () => $("#cprivs", dlg); if (!g || !g.call_url || !el()) return;
+  let mode = "none";
+  try { const { data, error } = await SB.functions.invoke("daily-token", { body: { group_id: g.id, check: true } }); if (error) throw error; mode = data && data.mode || "none"; }
+  catch (e) { mode = "nofunc"; }
+  CALLMODE = mode; const s = el(); if (!s) return;
+  s.innerHTML = mode === "group" ? `<span class="okc">On</span> · using this group's Daily key <button class="linkb" data-a="callkeydel">Remove key</button>` : mode === "shared" ? `<span class="okc">On</span> · using the shared Daily key` : mode === "nofunc" ? "Off · the daily-token function isn't set up yet" : "Off · add a Daily API key";
+}
+async function callToken(g) {
+  try {
+    const p = SB.functions.invoke("daily-token", { body: { group_id: g.id } });
+    const { data, error } = await Promise.race([p, new Promise(r => setTimeout(() => r({ error: { message: "timeout" } }), 8000))]);
+    if (error) { const st = error.context && error.context.status; if (st === 403) return { stop: "You're not in this group anymore." }; if (st === 502) { let m = ""; try { m = (await error.context.json()).error; } catch (_) {} return { stop: m || "The private room pass didn't work. Ask your leader to check the Daily key." }; } return {}; }
+    return data && data.token ? { token: data.token } : {};
+  } catch (e) { return {}; }
+}
+let TS_TOKEN = "", TS_READY = null, TS_ID = null;
+function tsNeeded() { return !!(CFG && CFG.turnstileSiteKey); }
+function tsLoad() {
+  if (!tsNeeded() || TS_READY) return TS_READY;
+  TS_READY = new Promise(res => { window.__fsTs = () => res(true); const sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__fsTs"; sc.async = true; sc.onerror = () => res(false); document.head.append(sc); });
+  return TS_READY;
+}
+async function tsMount() {
+  if (!tsNeeded()) return; const box = $("#tsbox", panelHost()); if (!box || box.dataset.on) return;
+  box.dataset.on = "1"; const ok = await tsLoad(); if (!ok || !window.turnstile) { box.textContent = "Couldn't load the safety check. Check your connection."; return; }
+  TS_TOKEN = ""; try { TS_ID = window.turnstile.render(box, { sitekey: CFG.turnstileSiteKey, appearance: "interaction-only", callback: t => { TS_TOKEN = t; }, "expired-callback": () => { TS_TOKEN = ""; }, "error-callback": () => { TS_TOKEN = ""; } }); } catch (e) {}
+}
+async function tsToken() {
+  if (!tsNeeded()) return null;
+  await tsMount();
+  for (let i = 0; i < 40 && !TS_TOKEN; i++) await new Promise(r => setTimeout(r, 250));
+  const t = TS_TOKEN; TS_TOKEN = ""; try { if (window.turnstile && TS_ID != null) window.turnstile.reset(TS_ID); } catch (e) {}
+  return t || "";
+}
+
 /* ---------- home ---------- */
 const HIC = { book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg>', chev: '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>', lesson: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>', users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>' };
 const initials = n => String(n || "?").replace(/\./g, "").split(/\s+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase();
@@ -469,8 +543,11 @@ async function joinCall() {
     try { frame.on("load-attempt-failed", onErr); } catch (e) {}
     try { frame.on("camera-error", e => { const m = (e && (e.errorMsg || (e.error && (e.error.msg || e.error.type)))) || "camera"; callError("camera: " + m, true); }); } catch (e) {}
     frame.on("left-meeting", () => { if (CALL && CALL.err) return; endCall(true); });
-    try { await frame.join({ url: g.call_url, userName: name }); }
-    catch (e) { try { await frame.join({ url: g.call_url }); } catch (e2) { onErr(e2); } }
+    const tk = await callToken(g);
+    if (tk.stop) { onErr({ errorMsg: tk.stop }); return; }
+    const jo = tk.token ? { token: tk.token } : {};
+    try { await frame.join(Object.assign({ url: g.call_url, userName: name }, jo)); }
+    catch (e) { try { await frame.join(Object.assign({ url: g.call_url }, jo)); } catch (e2) { onErr(e2); } }
   } catch (e) {
     box.innerHTML = "";
     const f = document.createElement("iframe"); f.src = g.call_url; f.allow = "camera; microphone; fullscreen; display-capture; autoplay; speaker-selection"; f.title = "Video call"; f.style.cssText = "width:100%;height:100%;border:0;display:block";
@@ -589,14 +666,15 @@ function mineView(b, c, v) {
 function noteCard(n, showRef, c) {
   const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const rx = REACTS[n.id] || [];
-  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? "" : `<span class="tag me">Only me</span>`}<span>${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
+  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? lBadge(n.author) : `<span class="tag me">Only me</span>`}<span>${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
   if (n.mine && !n.pending) h += `<button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button>`;
   else if (!n.mine && isLeader()) h += `<button data-a="nhide" data-id="${esc(n.id)}">Hide</button>`;
+  else if (!n.mine && n.group && !n.pending) h += `<button data-a="report" data-k="note" data-id="${esc(n.id)}">Report</button>`;
   h += `</div><div class="t">${showRef || n.vend ? `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(noteSpan(n))}</a>` : ""}${esc(n.body)}</div>`;
   if (n.group && !n.pending) {
     h += `<div class="rx">${EMOJI.map(e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; }).join("")}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
     if (reps.length || OPEN.has(n.id)) {
-      h += `<div class="thread">${reps.map(r => `<div class="rp"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b><span>${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${r.author === ME.id ? `<button data-a="rdel" data-id="${esc(r.id)}">Delete</button>` : isLeader() ? `<button data-a="rhide" data-id="${esc(r.id)}">Hide</button>` : ""}</div><div class="t">${esc(r.body)}</div></div>`).join("")}
+      h += `<div class="thread">${reps.map(r => `<div class="rp"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${lBadge(r.author)}<span>${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${r.author === ME.id ? `<button data-a="rdel" data-id="${esc(r.id)}">Delete</button>` : isLeader() ? `<button data-a="rhide" data-id="${esc(r.id)}">Hide</button>` : `<button data-a="report" data-k="reply" data-id="${esc(r.id)}">Report</button>`}</div><div class="t">${esc(r.body)}</div></div>`).join("")}
        ${OPEN.has(n.id) ? `<div class="rcomp"><textarea class="rtext" data-id="${esc(n.id)}" placeholder="Reply to ${esc(n.mine ? "your note" : nameOf(n.author))}…" maxlength="2000" rows="2" aria-label="Reply"></textarea><button class="btn" data-a="rsend" data-id="${esc(n.id)}">Send</button></div>` : ""}</div>`;
     }
   }
@@ -669,7 +747,8 @@ function joinView() {
   const local = Object.keys(S.notes || {}).length;
   return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4><p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
    <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial"></div>
-   <div class="frow"><input class="field" id="jcode" maxlength="10" value="${esc(INVITE || "")}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2" aria-label="Group code"></div>
+   ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
+   <div class="frow"><input class="field" id="jcode" maxlength="12" value="${esc(INVITE || "")}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2XM" aria-label="Group code"></div>
    <div class="frow"><button class="btn" data-a="anonjoin">Join</button></div>
    ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>`}
    <p class="tip">You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group.</p>
@@ -735,7 +814,7 @@ function groupOv() {
   const members = MEMBERS.slice().sort((a, b) => (a.role === "leader" ? 0 : 1) - (b.role === "leader" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""));
   openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
    ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
-     <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
+     <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${isLeader() ? `<button class="btn ghost" data-a="gnewcode">New invite code</button>` : ""}${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
      <div class="lbl" style="margin-top:22px">Lessons</div>
      <div class="frow"><button class="btn ghost" data-a="lessons">${isLeader() ? "Prepare or teach a lesson" : "Lessons"}</button>${typeof lessonLive === "function" && lessonLive() ? `<span class="tip" style="margin:0"><b>${esc(lessonLive().title)}</b> is live now</span>` : ""}</div>
      <div class="lbl" style="margin-top:22px">This week's passage</div>
@@ -748,8 +827,10 @@ function groupOv() {
      ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="https://yourchurch.daily.co/wednesday-study" value="${esc(g.call_url || "")}" aria-label="Daily room link" autocapitalize="off" spellcheck="false"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
        <p class="tip">Paste a Daily room link (README → Video calls). Everyone in the group gets a Video call button at the top, beside this week's passage. When you're in the call, members who join follow you through the passage.</p>`
      : `<p class="tip">${g.call_url ? "Tap <b>Video call</b> at the top of the app to join." : "Your leader hasn't set up a video call yet."}</p>`}
+     ${isLeader() ? callPrivHTML(g) : ""}
+     ${isLeader() ? reportsHTML() : ""}
      <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
-     ${members.map(m => `<div class="hnr"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>` : ""}</div>`).join("")}
+     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button><button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
      <div class="lbl" style="margin-top:22px">Highlights</div>
      <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
      <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
@@ -758,14 +839,16 @@ function groupOv() {
      <div class="frow"><button class="chip" data-a="trash">Recently deleted</button></div>
      <div id="trash"></div>` : `<p class="tip" style="margin-top:0">Share notes, replies and highlights with your Bible study, and see where everyone is reading.</p>`}
    <div class="lbl" style="margin-top:22px">Start a group</div><div class="frow"><input class="field" id="gname" placeholder="Group name, e.g. Wednesday Bible Study" maxlength="60"><button class="btn${g ? " ghost" : ""}" data-a="gcreate">Start</button></div>
-   <div class="lbl">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2" autocapitalize="characters" maxlength="10"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>
+   <div class="lbl">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2XM" autocapitalize="characters" maxlength="12"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>
    <div class="lbl" style="margin-top:22px">Account</div><div class="set"><span>${esc(fullName(PROF))}${ME.email ? " · " + esc(ME.email) : ""}</span><span style="display:flex;gap:6px"><button class="chip" data-a="editname">Change name</button><button class="chip" data-a="signout">Sign out</button></span></div>${accountSaveHTML()}
    ${g ? `<div class="frow"><button class="chip" data-a="gleave">Leave ${esc(g.name)}</button></div>` : ""}
+   <div class="frow"><button class="chip" data-a="privacy">Privacy</button><button class="chip ledel" data-a="acctdel">Delete my account</button></div>
    ${g && isLeader() ? `<div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">Delete this group</div>
      <p class="tip" style="margin:0 0 10px">This removes ${esc(g.name)} for everyone: its members list, shared notes, replies and reactions. Nobody loses their writing. Each person's notes and replies are copied back to them as private notes, labeled “${esc(g.name)}”. Shared highlights and markup become private. This can't be undone.</p>
      <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div>` : ""}
    </div>`);
   const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", e => { closeOv(); selectGroup(e.target.value); });
+  if (isLeader()) callPrivCheck(g);
 }
 async function showTrash() {
   const box = $("#trash", dlg); if (!box) return;
@@ -774,7 +857,7 @@ async function showTrash() {
     const q = SB.from("notes").select("*").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(100);
     const { data, error } = isLeader() ? await q.or(`group_id.eq.${GID},and(group_id.is.null,author.eq.${ME.id})`) : await q.eq("author", ME.id);
     if (error) throw error;
-    box.innerHTML = data.length ? data.map(n => `<div class="hnr"><span style="flex:1"><small>${esc(refLabelOf(n.ref))} · ${esc(n.author === ME.id ? "You" : nameOf(n.author))} · deleted ${esc(ago(Date.parse(n.deleted_at)))}</small>${esc(n.body.length > 120 ? n.body.slice(0, 120) + "…" : n.body)}</span><button class="chip" data-a="nrestore" data-id="${esc(n.id)}">Restore</button></div>`).join("") : `<p class="tip">Nothing deleted.</p>`;
+    box.innerHTML = data.length ? data.map(n => `<div class="hrow"><span style="flex:1"><small>${esc(refLabelOf(n.ref))} · ${esc(n.author === ME.id ? "You" : nameOf(n.author))} · deleted ${esc(ago(Date.parse(n.deleted_at)))}</small>${esc(n.body.length > 120 ? n.body.slice(0, 120) + "…" : n.body)}</span><button class="chip" data-a="nrestore" data-id="${esc(n.id)}">Restore</button></div>`).join("") : `<p class="tip">Nothing deleted.</p>`;
   } catch (e) { box.innerHTML = `<p class="tip">Couldn't load deleted notes.</p>`; }
 }
 
@@ -787,7 +870,8 @@ async function cloudAction(a, d, t) {
     case "signin": {
       const em = ($("#email", host) || {}).value || ""; if (!/^\S+@\S+\.\S+$/.test(em.trim())) { toast("Enter your email address"); return true; }
       t.disabled = true;
-      const { error } = await SB.auth.signInWithOtp({ email: em.trim(), options: { emailRedirectTo: location.href.split("#")[0] } });
+      const ck = tsNeeded() ? await tsToken() : null; if (tsNeeded() && !ck) { t.disabled = false; toast("Please finish the quick safety check first"); return true; }
+      const { error } = await SB.auth.signInWithOtp({ email: em.trim(), options: Object.assign({ emailRedirectTo: location.href.split("#")[0] }, ck ? { captchaToken: ck } : {}) });
       t.disabled = false;
       if (error) {
         const m = error.message || "";
@@ -809,10 +893,12 @@ async function cloudAction(a, d, t) {
       const code = (($("#jcode", host) || {}).value || "").toUpperCase().replace(/\s+/g, "");
       if (!f) { toast("Enter your first name"); $("#jfirst", host).focus(); return true; }
       if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", host).focus(); return true; }
-      if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4}$/.test(code)) { toast("Codes look like WED-7KQ2"); $("#jcode", host).focus(); return true; }
+      if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(code)) { toast("Codes look like WED-7KQ2XM"); $("#jcode", host).focus(); return true; }
       t.disabled = true; t.textContent = "Joining…"; cloudMsg = "";
       PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code }; INVITE = null;
-      const { error } = await SB.auth.signInAnonymously();
+      let opts;
+      if (tsNeeded()) { const tk = await tsToken(); if (!tk) { PENDING_JOIN = null; t.disabled = false; t.textContent = "Join"; toast("Please finish the quick safety check, then tap Join"); return true; } opts = { options: { captchaToken: tk } }; }
+      const { error } = await SB.auth.signInAnonymously(opts);
       if (error) {
         PENDING_JOIN = null; t.disabled = false; t.textContent = "Join";
         const msg = /disabled|not enabled|anonymous/i.test(error.message) ? "Joining isn't switched on yet. Whoever set up Fellowscript: in Supabase, turn on Authentication › Sign In / Providers › Allow anonymous sign-ins." : /rate|too many/i.test(error.message) ? "Too many people joined from this network in the last hour. Try again a little later." : error.message;
@@ -916,9 +1002,9 @@ async function cloudAction(a, d, t) {
     }
     case "gjoin": {
       const code = (($("#gcode", dlg) || {}).value || "").toUpperCase().replace(/\s+/g, "");
-      if (!/^[A-Z]{1,3}-[A-Z0-9]{4}$/.test(code)) { toast("Codes look like WED-7KQ2"); return true; }
+      if (!/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(code)) { toast("Codes look like WED-7KQ2XM"); return true; }
       const { data, error } = await SB.rpc("join_group", { group_code: code });
-      if (error) { fail(error, /No group/.test(error.message) ? "No group with that code" : null); return true; }
+      if (error || !data) { fail(error, !error || /No group/.test(error.message) ? "No group with that code" : null); return true; }
       JOINMSG = ""; await loadGroups(); await selectGroup(data.id); closeOv(); toast("Joined " + data.name); return true;
     }
     case "gleave": {
@@ -942,6 +1028,52 @@ async function cloudAction(a, d, t) {
     case "calljoin": joinCall(); return true;
     case "callshow": if (CALL) { CALLSIZE = narrow() ? (CALLSIZE === "min" ? "bubble" : CALLSIZE) : "small"; callShell(); } return true;
     case "callhide": CALLSIZE = "min"; callShell(); return true;
+    case "mremove": {
+      if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Tap again to remove"; setTimeout(() => { if (t.isConnected) { delete t.dataset.arm; t.textContent = "Remove"; } }, 4000); return true; }
+      const who = nameOf(d.u); const { error } = await SB.from("members").delete().match({ group_id: GID, user_id: d.u });
+      if (error) { fail(error); return true; } MEMBERS = MEMBERS.filter(m => m.id !== d.u); groupOv(); toast(`${who} was removed. To keep them from rejoining with the old link, tap New invite code.`); return true; }
+    case "gnewcode": {
+      if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Tap again: the old link will stop working"; setTimeout(() => { if (t.isConnected) { delete t.dataset.arm; t.textContent = "New invite code"; } }, 5000); return true; }
+      const { data, error } = await SB.rpc("new_code", { g: GID }); if (error) { fail(error, /function|schema cache/i.test(error.message) ? "This needs the latest schema.sql. Run it in Supabase, then try again." : null); return true; }
+      const g = GROUPS.find(x => x.id === GID); if (g) g.code = data; groupOv(); toast(`New code ${data}. The old link no longer works.`); return true; }
+    case "report": reportOv(d.k, d.id); return true;
+    case "reportsend": {
+      const r = ($("input[name=rr]:checked", dlg) || {}).value || "Something else", more = (($("#rrmore", dlg) || {}).value || "").trim();
+      const { error } = await SB.from("reports").insert({ group_id: GID, kind: d.k, target: d.id, reason: (more ? `${r}: ${more}` : r).slice(0, 500) });
+      if (error && !/duplicate|unique/i.test(error.message)) { fail(error, /reports|relation|schema cache/i.test(error.message) ? "Reporting needs an update from your leader." : null); return true; }
+      closeOv(); toast("Thanks. Your leaders will take a look."); return true; }
+    case "rptok": case "rpthide": {
+      const r = REPORTS.find(x => x.id === d.id); if (!r) return true;
+      if (a === "rpthide") {
+        let res;
+        if (r.kind === "note") res = await SB.from("notes").update({ deleted_at: new Date().toISOString() }).eq("id", r.target).select().single();
+        else if (r.kind === "reply") res = await SB.from("replies").update({ deleted_at: new Date().toISOString() }).eq("id", r.target).select().single();
+        else { const [l, st, au] = r.target.split("|"); res = await SB.from("lesson_answers").delete().match({ lesson_id: l, step_id: st, author: au }); if (!res.error && LANS[`${l}|${st}`]) delete LANS[`${l}|${st}`][au]; }
+        if (res && res.error) { fail(res.error); return true; }
+        if (res && res.data && r.kind === "note") NOTES[res.data.id] = res.data; if (res && res.data && r.kind === "reply") REPLIES[res.data.id] = res.data;
+      }
+      await SB.from("reports").update({ resolved: true }).eq("id", r.id); r.resolved = true; REPORTS = REPORTS.filter(x => !x.resolved);
+      groupOv(); refreshMine(); toast(a === "rpthide" ? "Hidden. The writer can still see it was removed." : "Dismissed"); return true; }
+    case "ansdel": {
+      if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Tap again"; return true; }
+      const [l, st, au] = d.id.split("|"); const { error } = await SB.from("lesson_answers").delete().match({ lesson_id: l, step_id: st, author: au });
+      if (error) { fail(error); return true; } if (LANS[`${l}|${st}`]) delete LANS[`${l}|${st}`][au]; lessonRefresh(true); toast("Answer removed"); return true; }
+    case "callkeyset": {
+      const k = (($("#callkey", dlg) || {}).value || "").trim(); if (k.length < 20) { toast("Paste the API key from your Daily dashboard (Developers)"); return true; }
+      const { error } = await SB.rpc("set_call_key", { g: GID, key: k }); if (error) { fail(error, /function|schema cache/i.test(error.message) ? "This needs the latest schema.sql. Run it in Supabase, then try again." : null); return true; }
+      $("#callkey", dlg).value = ""; toast("Saved. Now set the room to Private in Daily."); callPrivCheck(GROUPS.find(x => x.id === GID)); return true; }
+    case "callkeydel": { const { error } = await SB.rpc("set_call_key", { g: GID, key: "" }); if (error) { fail(error); return true; } toast("Key removed"); callPrivCheck(GROUPS.find(x => x.id === GID)); return true; }
+    case "acctdel": {
+      openOv(`<div class="dh"><h3>Delete my account</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+        <p style="margin-top:0">This permanently deletes your name, your notes and replies (private and shared), your answers, highlights and markup.</p>
+        <ul class="tip" style="margin:0 0 12px;padding-left:18px"><li>Groups you lead pass to another member. Groups where you're the only member are deleted.</li><li>Download a copy first if you want one: <button class="linkb" data-a="exp" data-f="txt">notes (.txt)</button>.</li><li>This can't be undone.</li></ul>
+        <div class="frow"><input class="field" id="acctdelc" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" aria-label="Type DELETE to confirm"><button class="btn bad" data-a="acctdel2">Delete</button></div></div>`); return true; }
+    case "acctdel2": {
+      if ((($("#acctdelc", dlg) || {}).value || "").trim().toUpperCase() !== "DELETE") { toast("Type DELETE to confirm"); return true; }
+      t.disabled = true; const { error } = await SB.rpc("delete_my_account"); t.disabled = false;
+      if (error) { fail(error, /function|schema cache/i.test(error.message) ? "Account deletion needs the latest schema.sql in Supabase." : null); return true; }
+      closeOv(); try { await SB.auth.signOut(); } catch (e) {} S.outbox = []; save(); toast("Your account and everything you wrote were deleted."); return true; }
+    case "privacy": closeOv(); window.open("privacy.html", "_blank", "noopener"); return true;
     case "callmode": $(".cmenu")?.remove(); CALLSIZE = d.m; callShell(); return true;
     case "calllay": callLayMenu(t); return true;
     case "homefollow": { if (typeof showHome === "function") showHome(false); const l = lessonLive(); if (l) { OWNVIEW = false; lessonFollow(l, false); if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } else panel(); } return true; }
@@ -1105,7 +1237,7 @@ function lAnswersHTML(l, s, mode) {
   const showNames = !s.anon || isLeader();
   const can = l.status !== "draft" && mode !== "preview";
   return `<div class="lans"><div class="lbl">Answers · ${all.length}${s.anon ? " · names hidden" : ""}</div>
-   ${all.map(a => `<div class="lan">${showNames ? `<b>${esc(nameOf(a.author))}</b> ` : ""}${esc(a.body)}</div>`).join("") || `<p class="tip" style="margin:4px 0 0">No answers yet.</p>`}
+   ${all.map(a => `<div class="lan">${showNames ? `<b>${esc(nameOf(a.author))}</b>${lBadge(a.author)} ` : ""}${esc(a.body)}${ME && a.author !== ME.id && !isLeader() ? `<button class="lrep" data-a="report" data-k="answer" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Report this answer">Report</button>` : ""}${isLeader() && ME && a.author !== ME.id ? `<button class="lrep" data-a="ansdel" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Remove this answer">Remove</button>` : ""}</div>`).join("") || `<p class="tip" style="margin:4px 0 0">No answers yet.</p>`}
    ${can ? `<div class="frow lansf"><textarea class="field lansin" rows="2" maxlength="1000" placeholder="${mine ? "Change your answer…" : "Your answer…"}" aria-label="Your answer">${mine ? esc(mine.body) : ""}</textarea><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${mine ? "Update" : "Send"}</button></div>` : ""}</div>`;
 }
 async function lessonAfterRender(host) {

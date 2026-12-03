@@ -648,6 +648,17 @@ body.nohere .here{display:none}
 .mshint{margin:8px 4px 0;font:500 11.5px var(--ui);color:var(--faint)}
 .nrange{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:12px;background:var(--accbg);color:var(--acc);font:500 13px var(--ui)}.nrange span{flex:1}.nrange button{font-weight:700;text-decoration:underline;color:var(--acc)}
 @media (max-width:899px){.mselbar{bottom:calc(84px + env(safe-area-inset-bottom));border-radius:18px}.msb{margin-left:0;width:100%}.msb button{flex:1;justify-content:center}body.mselon .lbar{display:none}}
+
+/* safety */
+textarea.field,input.field{font-family:var(--ui)}
+.lbadge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--accbg);color:var(--acc);font:700 10.5px var(--ui);vertical-align:1px;letter-spacing:.02em}
+.lrep{margin-left:8px;font:600 11.5px var(--ui);color:var(--faint);text-decoration:underline}
+.rpt{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--card)}.rpth{font-size:13px;color:var(--mute)}.rpth b{color:var(--ink)}
+.rptr{margin:6px 0 4px;font:600 14px var(--ui);color:var(--ink)}.rptb{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--hover);font-size:14px;color:var(--ink2);white-space:pre-wrap}
+.rcount{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e5484d;color:#fff;font-size:11px;letter-spacing:0}
+.rreasons{display:flex;flex-direction:column;gap:2px}.rreason{display:flex;align-items:center;gap:10px;padding:9px 4px;font:500 14.5px var(--ui);color:var(--ink);border-bottom:1px solid var(--line)}.rreason input{width:18px;height:18px;accent-color:var(--acc)}
+.cpriv{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--hover)}.cprivh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cprivh b{font:700 14px var(--ui)}.okc{color:var(--acc);font-weight:700}
+.tsbox{margin:4px 0}.tsbox:empty{display:none}
 /* home */
 .homev{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 24px 140px}
 body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:none!important}
@@ -819,9 +830,9 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612030749"></script>
-<script src="config.js?v=202612030749"></script>
-<script src="cloud.js?v=202612030749"></script>
+<script src="supabase.js?v=202612030849"></script>
+<script src="config.js?v=202612030849"></script>
+<script src="cloud.js?v=202612030849"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -1005,7 +1016,7 @@ async function panel(){
     host.innerHTML=h||`<section class="win"><div class="whint">Every window is turned off. <button class="chip" data-a="layout">Choose windows</button></div></section>`;
     const fill=async(id,fn)=>{const el=$("#wb-"+id,host);if(!el||S.wcol[id])return;try{const x=await fn();if(tok===panelTok&&el.isConnected)el.innerHTML=x}catch(e){if(tok===panelTok)el.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}};
     if(LACT)lessonAfterRender(host);
-    addGrips();
+    addGrips();if(typeof tsMount==="function")tsMount();
     fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v));fill("kjv",()=>kjvView(b,c,v));
   }
   const pb=$("#pb",host);if(!pb||(!nw&&S.wcol.study))return;
@@ -1016,7 +1027,7 @@ async function panel(){
     else if(tab==="notes")h=await notesView(b,c,v);
     else if(tab==="mine")h=mineView(b,c,v);
     else h=await origView(b,c,v);
-    if(tok===panelTok){pb.innerHTML=h;if(tab==="lesson")lessonAfterRender(pb)}
+    if(tok===panelTok){pb.innerHTML=h;if(tab==="lesson")lessonAfterRender(pb);if(typeof tsMount==="function")tsMount()}
   }catch(e){if(tok===panelTok)pb.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}
 }
 async function kjvView(b,c,v){
@@ -1167,6 +1178,10 @@ const HELP=[
 <li>Tap a name to jump to where they are. Tap <b>Follow</b> to move with them as they read; tap again to stop.</li>
 <li><b>This week</b> at the top shows the passage your leader chose. Tap it to go there.</li></ul>
 <p class="tip"><b>Stay on the same phone or computer.</b> Your sign-in is kept in this browser. If you clear your browser's data or switch devices, you'll join as a new person and your earlier notes won't be linked to you.</p>`],
+["safety","Safety and privacy",`<p><b>Leaders</b> can, in <b>Group</b>: remove a member, make a <b>New invite code</b> (the old link stops working), and see <b>Reports</b>. A <b>Leader</b> badge appears next to leaders' names, so nobody can pretend to be one.</p>
+<p><b>Anyone</b> can tap <b>Report</b> on someone's note, reply or answer. Only the group's leaders see reports, and the writer isn't told who reported them.</p>
+<p><b>Your account:</b> Group › Account has <b>Delete my account</b>, which removes everything you wrote, and a link to the <b>Privacy</b> page. Codes that are typed wrong too many times are paused for an hour, so nobody can guess their way into a group.</p>
+<p><b>Youth groups:</b> children under 13 should only use Fellowscript with a parent's permission. Follow your church's child-safety policy for video calls (for example, two adults present, no one-on-one calls).</p>`],
 ["several","Several verses at once",`<p>To highlight, note, comment on, copy or share more than one verse:</p><ul><li><b>Phone:</b> press and hold a verse number, then tap other verse numbers to add or remove them.</li><li><b>Computer:</b> click a verse number, then <b>Shift-click</b> another to select everything between, or <b>Ctrl-click</b> (⌘ on a Mac) to pick separate verses.</li><li>Or tap <b>Select verses</b> under the verse.</li></ul><p>A bar appears with highlight colors, <b>Note</b>, <b>Share</b> and <b>Copy</b>. A note can be just for you or shared with your group as a comment, and it shows on every verse it covers. <b>Share</b> opens your phone's share menu (Messages, email and more) with the verses and a link straight to them.</p>`],
 ["home","Home",`<p><b>Home</b> (the first tab on a phone, or the top of the left bar on a computer) shows what's happening in your group: a lesson that's live right now (tap <b>Follow along</b>), this week's passage, tonight's question, where you left off reading, and the latest notes from your group.</p>`],
 ["layout","Your layout",`<p><b>Resize anything.</b> Drag the handle between the Bible and the windows beside it to make either side wider; a label shows the sizes. Drag the line between two windows to make one taller. Double-click a handle to reset it. Each window's <b>⋯</b> menu can move it up or down, collapse it to a bar, reset its size or close it. Your sizes are saved with your layout. The <b>Video first</b> layout gives the call more room.</p><p>Tap <b>Layout</b> to choose what you see.</p>
@@ -1201,7 +1216,11 @@ const HELP=[
 <ul><li>When a leader is in the call, members follow the leader's verse automatically.</li>
 <li>Use the call window's buttons to make it bigger or smaller, hide it (you stay in the call), or leave.</li>
 <li>On a computer, the call can sit in the side column or float over the page. Change this in <b>Layout</b>.</li></ul>
-<p class="tip">Each leader's Daily account has its own free allowance, so separate groups don't share limits.</p>`],
+<p class="tip">Each leader's Daily account has its own free allowance, so separate groups don't share limits.</p><p><b>Make the room private</b> (recommended once your invite link travels beyond your church). A private room only lets in people from your group, even if the room link is shared:</p>
+<ol><li>In Supabase, open <b>Edge Functions</b> › <b>Deploy a new function</b> › <b>Via Editor</b>. Name it <code>daily-token</code>, paste the code from <i>supabase/functions/daily-token/index.ts</i> in the Fellowscript files, and tap <b>Deploy</b>.</li>
+<li>In Daily, open <b>Developers</b> and copy your <b>API key</b>. In Supabase, open <b>Edge Functions › Secrets</b> and add <code>DAILY_API_KEY</code> with that key. (Leaders who use their own Daily account can paste their key in <b>Group › Video call</b> instead.)</li>
+<li>In Daily, open your room's settings and set <b>Privacy</b> to <b>Private</b>.</li></ol>
+<p>Group › Video call shows <b>Private room: On</b> when it's working. Each member gets a pass that lasts four hours; leaders join as room owners.</p>`],
 ["trouble","If something isn't working",`<ul><li><b>It looks old after an update.</b> Close the tab or app completely and open it again. Settings shows the version at the bottom.</li>
 <li><b>The camera or microphone won't turn on.</b> Allow them for this site in your browser's settings (on iPhone: Settings › Safari › Camera and Microphone), then tap <b>Try again</b>.</li>
 <li><b>“Couldn't load this book”</b> means a data file is missing from the website. Tell whoever set up Fellowscript.</li>
@@ -1432,11 +1451,11 @@ function menuOv(){
    <p class="tip" style="margin:4px 0 14px">Changes only the Bible text. <b>Easy to read</b> uses Atkinson Hyperlegible, a font designed for people with low vision.</p>
    <div class="set"><span>Verses</span><div class="segs" style="margin:0"><button data-a="lines" data-l="0" aria-pressed="${!S.lines}">Paragraph</button><button data-a="lines" data-l="1" aria-pressed="${S.lines}">One per line</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
-   <div class="set"><span>How to use Fellowscript</span><button class="chip" data-a="help">Help &amp; tour</button></div>${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
+   <div class="set"><span>How to use Fellowscript</span><span style="display:flex;gap:6px"><button class="chip" data-a="help">Help &amp; tour</button><a class="chip" href="privacy.html" target="_blank" rel="noopener">Privacy</a></span></div>${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 2.2.1 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 2.3 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
