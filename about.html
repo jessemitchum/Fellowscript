@@ -17,9 +17,9 @@
 <meta property="og:image" content="https://fellowscript.org/about-lesson.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap">
 <style>
-:root{--teal:#2e6b5e;--teal2:#245a4f;--gold:#e2b23c;--bg:#faf8f3;--card:#fff;--ink:#1f2421;--ink2:#3b423e;--mute:#5f665f;--line:#e6e1d6;--soft:#e7f0ec;--cream:#f6f1e4;--serif:"Newsreader",Georgia,serif;--ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--teal:#2e6b5e;--teal2:#245a4f;--gold:#e2b23c;--bg:#f7f8fb;--card:#fff;--ink:#1d2433;--ink2:#3a4252;--mute:#6b7486;--line:#eceef3;--soft:#e7f0ec;--cream:#f6f1e4;--serif:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--ui:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ui);-webkit-font-smoothing:antialiased}
@@ -33,16 +33,16 @@ a{color:inherit}
 .btn svg{width:18px;height:18px}
 .eb{font:600 12px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
 h1,h2,h3{margin:0}
-h2{font:500 clamp(30px,4vw,44px)/1.12 var(--serif);letter-spacing:-.01em;margin-top:10px}
+h2{font:800 clamp(28px,3.8vw,42px)/1.12 var(--serif);letter-spacing:-.03em;letter-spacing:-.01em;margin-top:10px}
 .lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);margin:16px 0 0}
 section{scroll-margin-top:80px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
 /* nav */
-.nav{position:sticky;top:0;z-index:10;background:rgba(250,248,243,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent}
+.nav{position:sticky;top:0;z-index:10;background:rgba(247,248,251,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:72px}
 .logo{display:flex;align-items:center;gap:11px;text-decoration:none}
 .logo img{border-radius:9px}
-.wm{font:500 24px var(--serif);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}.wm i{color:var(--teal)}
+.wm{font:700 23px var(--serif);letter-spacing:-.02em;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}.wm i{color:var(--teal)}
 .links{display:flex;gap:24px;font-weight:500;font-size:15px;color:var(--mute)}
 .links a{text-decoration:none}.links a:hover{color:var(--ink)}
 .nav .sp{flex:1}
@@ -51,7 +51,7 @@ section{scroll-margin-top:80px}
 .hero{padding:56px 0 0;text-align:center}
 .badge{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:500;color:var(--mute)}
 .badge i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
-.hero h1{margin:24px auto 0;max-width:980px;font:500 clamp(42px,6.6vw,78px)/1.04 var(--serif);letter-spacing:-.02em}
+.hero h1{margin:24px auto 0;max-width:980px;font:800 clamp(40px,6.2vw,72px)/1.04 var(--serif);letter-spacing:-.035em;letter-spacing:-.02em}
 .hero h1 i{color:var(--teal)}
 .hero .lead{max-width:700px;margin:22px auto 0;font-size:clamp(17px,1.8vw,21px)}
 .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
@@ -65,7 +65,7 @@ section{scroll-margin-top:80px}
 .how{margin-top:160px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:44px}
 .num{width:44px;height:44px;border-radius:50%;background:var(--teal);color:var(--cream);display:grid;place-items:center;font-weight:600;font-size:17px}
-.steps h3{margin:18px 0 8px;font:500 26px var(--serif)}
+.steps h3{margin:18px 0 8px;font:700 25px var(--serif);letter-spacing:-.02em}
 .steps p{margin:0;color:var(--mute)}
 .steps b{color:var(--ink);font-weight:600}
 /* video */
@@ -85,7 +85,7 @@ section{scroll-margin-top:80px}
 .cbody{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;padding:12px 18px 18px}
 .ctext{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;font:16.5px/1.85 var(--serif)}
 .ctext small{display:block;font:600 10px var(--ui);letter-spacing:.16em;color:var(--teal)}
-.ctext strong{display:block;font:500 26px var(--serif);margin:2px 0 10px}
+.ctext strong{display:block;font:700 25px var(--serif);letter-spacing:-.02em;margin:2px 0 10px}
 sup{font:600 10.5px var(--ui);color:var(--teal);margin-right:3px}
 .hl{background:linear-gradient(to bottom,transparent 58%,rgba(226,178,60,.32) 58%,rgba(226,178,60,.32) 92%,transparent 92%)}
 .cur{position:relative;display:inline-block;width:0;height:1em}.cur::before{content:"";position:absolute;left:-1px;top:-1px;width:2px;height:1.25em;background:var(--teal)}.cur span{position:absolute;left:-1px;bottom:1.15em;font:600 10px/1.4 var(--ui);color:#fff;background:var(--teal);padding:1px 6px;border-radius:5px 5px 5px 0;white-space:nowrap}
@@ -127,7 +127,7 @@ sup{font:600 10.5px var(--ui);color:var(--teal);margin-right:3px}
 .trio p{margin:0;font-size:15px;color:var(--mute)}
 /* maker */
 .maker{margin-top:130px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:36px;align-items:start;max-width:900px}
-.mono{width:120px;height:120px;border-radius:50%;background:var(--soft);color:var(--teal);display:grid;place-items:center;font:500 44px var(--serif)}
+.mono{width:120px;height:120px;border-radius:50%;background:var(--soft);color:var(--teal);display:grid;place-items:center;font:800 42px var(--serif);letter-spacing:-.03em}
 .maker h2{font-size:clamp(28px,3.4vw,38px)}
 .maker p{margin:14px 0 0;font-size:17px;color:var(--ink2)}
 .maker .sig{margin-top:18px;font:italic 18px var(--serif);color:var(--mute)}
@@ -198,7 +198,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <div class="shotwrap">
    <div class="glow" aria-hidden="true"></div>
    <img class="shot" src="about-lesson.webp" width="1440" height="900" alt="Fellowscript on a computer: a member follows the leader's lesson on John 3, with the question “What does it mean to be born again?” and three answers from the group beside the text">
-   <div class="phone"><img src="about-phone.webp" width="390" height="844" alt="The same lesson on a phone: the question, the group's answers and a box to answer"></div>
+   <div class="phone"><img src="about-phone.webp" width="390" height="844" alt="Fellowscript Home on a phone: Hi, Maria. The lesson Born from above is happening now with a Follow along button, tonight's question with three answers, and Keep reading"></div>
   </div>
  </div>
 </section>
@@ -208,7 +208,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <h2 style="max-width:760px">From “open your Bibles” to everyone on the same verse in under a minute.</h2>
  <div class="steps">
   <div><div class="num">1</div><h3>The leader sets the passage</h3><p>Start a group, choose this week’s passage, and send the invite link. No accounts or passwords for anyone.</p></div>
-  <div><div class="num">2</div><h3>Everyone joins with a name</h3><p>Open the link, type a first name and last initial, like “Maria G.”, and you’re in, on a phone, tablet or computer.</p></div>
+  <div><div class="num">2</div><h3>Everyone joins with a name</h3><p>Open the link, type a first name and last initial, like “Maria G.”, and you’re in, on a phone, tablet or computer. Their Home screen shows tonight’s lesson and question.</p></div>
   <div><div class="num">3</div><h3>Teach the lesson</h3><p>Tap <b>Teach this lesson</b>. Everyone’s Bible moves with you, step by step, on their own phone or on the TV. Anyone can tap <b>My view</b> to explore on their own.</p></div>
  </div>
 </section>
@@ -231,7 +231,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <p class="lead">Classes across town or across the world meet inside the Bible itself. No separate meeting link, and no “which verse are we on?”</p>
   <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></div><div><h3>One tap to join</h3><p>Tap <b>Join call</b> on this week’s passage. A leader sets the room up once with a free Daily account, and it’s there every week.</p></div></div>
   <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10.5 19z"/></svg></div><div><h3>Everyone follows the teacher</h3><p>When you join, you follow the leader’s verse automatically. As they move through the passage, your screen moves with them.</p></div></div>
-  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><div><h3>Video beside the text</h3><p>On a computer the call sits beside the Bible or floats over the page. On a phone it rests above the text.</p></div></div>
+  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><div><h3>Video that fits your screen</h3><p>On a computer, dock the call beside the Bible and drag it as tall as you like. On a phone, pick a floating bubble, a strip on top, full screen with today’s verse, or audio only to save data.</p></div></div>
   <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div><div><h3>Made for distance learning</h3><p>Missionaries, seminary classes and members who can’t get out can study with the group, not just watch.</p></div></div>
  </div>
  <div class="callart" aria-hidden="true">
@@ -267,7 +267,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></div><h3>Shared notes that start conversations</h3><p>Private or shared notes on any verse, with replies and reactions that keep the discussion going between meetings.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10.5 19z"/></svg></div><h3>See where everyone is reading</h3><p>Live cursors show each person’s place. Tap <b>Follow</b> to move with the leader, verse by verse.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg></div><h3>Mark up the text</h3><p>Highlight in five colors. Underline, circle or box a word. Star a key truth, flag a question, add tags and link verses.</p></div>
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><h3>Your windows, your way</h3><p>Choose which windows sit beside the Bible, in what order, and save layouts for different classes.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><h3>Your windows, your way</h3><p>Drag to resize the Bible and every window beside it, choose a Scripture font (including one made for low vision), and save layouts for different classes.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/></svg></div><h3>This week’s passage</h3><p>Leaders set the passage for the week. It opens for everyone, with Tyndale’s study notes, articles and cross-references beside it.</p></div>
  </div>
 </section>
