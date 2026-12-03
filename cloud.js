@@ -331,7 +331,7 @@ function homeView() {
   const g = GID ? GROUPS.find(x => x.id === GID) : null;
   let h = `<div class="hwrap"><div class="hhead"><div style="flex:1"><small>${esc(day)} ${part}</small><h1>${first ? `Hi, ${esc(first)}` : "Welcome"}</h1></div>${ME && PROF ? hAv(ME.id, 42) : ""}</div>`;
   if (!g) {
-    h += `<div class="hnow"><div class="hlbl">${CLOUD_ON ? "Study together" : "Welcome"}</div><h2>${CLOUD_ON ? "Join your Bible study" : "Read, study and take notes"}</h2><p>${CLOUD_ON ? "Type your name and your group's code, or start a new group and invite others." : "Tap Read to open the Bible."}</p><div class="hrow">${CLOUD_ON ? `<button class="hbtn wt" data-a="tbgroup">Join or start a group</button>` : ""}<button class="hbtn g" data-a="readv">Read the Bible</button></div></div>`;
+    h += `<div class="hnow"><div class="hlbl">${CLOUD_ON ? "Study together" : "Welcome"}</div><h2>${CLOUD_ON ? "Join your Bible study" : "Read, study and take notes"}</h2><p>${CLOUD_ON ? "Type your name and your group's code, or start a new group and invite others." : "Tap Read to open the Bible."}</p><div class="hnr">${CLOUD_ON ? `<button class="hbtn wt" data-a="tbgroup">Join or start a group</button>` : ""}<button class="hbtn g" data-a="readv">Read the Bible</button></div></div>`;
   } else {
     const live = typeof lessonLive === "function" ? lessonLive() : null, peers = Object.keys(PEERS || {});
     const avs = peers.slice(0, 6).map(u => hAv(u, 30)).join("");
@@ -340,13 +340,13 @@ function homeView() {
     if (live) {
       const st = live.steps[live.at] || {};
       h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), nameOf(live.author) + (live.author === (ME && ME.id) ? " (you)" : "") + " is teaching", `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
-        <div class="hrow">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
+        <div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
       if (st.kind === "q") { const ans = Object.values(LANS[lAnsKey(live.id, st.id)] || {}); const mine = ME && ans.some(a => a.author === ME.id);
         h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
     } else if (g.passage && B[(parsePassage(g.passage) || {}).b]) {
-      h += `<div class="hnow"><div class="hlbl">This week · ${esc(g.name)}</div><h2>${esc(passageLabel(g.passage))}</h2>${g.passage_note ? `<p>${esc(g.passage_note)}</p>` : ""}<div class="hrow">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="wkgo">Open the passage</button>${callBtn}</div></div>`;
+      h += `<div class="hnow"><div class="hlbl">This week · ${esc(g.name)}</div><h2>${esc(passageLabel(g.passage))}</h2>${g.passage_note ? `<p>${esc(g.passage_note)}</p>` : ""}<div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="wkgo">Open the passage</button>${callBtn}</div></div>`;
     } else {
-      h += `<div class="hnow"><div class="hlbl">Your group</div><h2>${esc(g.name)}</h2><p>${MEMBERS.length} member${MEMBERS.length === 1 ? "" : "s"}${peers.length ? ` · ${peers.length} here now` : ""}</p><div class="hrow">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="groupov">Open group</button>${callBtn}</div></div>`;
+      h += `<div class="hnow"><div class="hlbl">Your group</div><h2>${esc(g.name)}</h2><p>${MEMBERS.length} member${MEMBERS.length === 1 ? "" : "s"}${peers.length ? ` · ${peers.length} here now` : ""}</p><div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="groupov">Open group</button>${callBtn}</div></div>`;
     }
   }
   h += `<div class="hgrid"><div class="hcard"><button class="hlink" data-a="readv"><span class="hico">${HIC.book}</span><span><b>Keep reading</b><small>${esc(refLabel(S.b, S.c, S.v || 1))} · ${esc(S.tr === "X" || S.tr === "BX" ? (S.xt ? xShort(S.xt) : "BSB") : S.tr === "BOTH" ? "BSB + KJV" : S.tr)}</small></span>${HIC.chev}</button></div>`;
@@ -377,13 +377,14 @@ function callShell() {
     w = document.createElement("section"); w.id = "callw"; w.className = "callw"; w.setAttribute("aria-label", "Video call");
     w.innerHTML = `<div class="callh"><span class="cdot"></span><b id="callt"></b><span class="sp"></span>
       <span class="cmodes" role="group" aria-label="Video layout"><button class="ib" data-a="callmode" data-m="bubble" aria-label="Floating bubble"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12.5" y="11.5" width="6" height="5" rx="1.2"/></svg></button><button class="ib" data-a="callmode" data-m="strip" aria-label="Strip on top"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/></svg></button><button class="ib" data-a="callmode" data-m="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="ib" data-a="callmode" data-m="min" aria-label="Audio only"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg></button></span>
+      <button class="clay" data-a="calllay" aria-haspopup="menu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12.5" y="11.5" width="6" height="5" rx="1.2"/></svg>Layout<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <button class="ib cdesk" data-a="callsize" aria-label="Bigger or smaller"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button><button class="ib cdesk" data-a="callhide" aria-label="Hide video (stay in call)"><svg viewBox="0 0 24 24"><path d="M6 12h12"></path></svg></button><button class="cleave" data-a="callleave">Leave</button></div>
       <div class="callf" id="callf"></div>
       <div class="cbub"><span class="cbn" id="cbn"></span><button class="cbx" data-a="callmode" data-m="full" aria-label="Make the video bigger"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
       <div class="cgrip" aria-hidden="true"><i></i></div>
-      <div class="cbar"><span class="cav" id="cav"></span><div class="cbt"><b id="cspk">In the call</b><small>Audio only · camera off</small></div><button class="cb" data-a="callmic" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button class="cb" data-a="callmode" data-m="bubble" aria-label="Show video"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button><button class="cb red" data-a="callleave" aria-label="Leave the call"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="cbar"><span class="cav" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg></span><div class="cbt"><b>Audio only</b><small id="cspk">In the call</small></div><button class="cb" data-a="callmic" aria-label="Mute or unmute"><svg class="on1" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg><svg class="on2" viewBox="0 0 24 24"><path d="M15 9.5V6a3 3 0 00-5.6-1.5M9 9v2a3 3 0 004.7 2.5M5.5 11a6.5 6.5 0 0010.6 5M18.5 11a6.4 6.4 0 01-.6 2.6M12 17.5V21M4 4l16 16"/></svg></button><button class="cvid" data-a="callmode" data-m="bubble">Video</button><button class="cb red" data-a="callleave" aria-label="Leave the call"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="ccard" id="ccard"></div>
-      <div class="cctl"><button class="cb" data-a="callmic" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button class="cb" data-a="callcam" aria-label="Camera"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button><button class="cb" data-a="callgrid" aria-label="Speaker or grid view"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button><button class="cb" data-a="callmode" data-m="min" aria-label="Audio only"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg></button><button class="cleave big" data-a="callleave">Leave</button></div>`;
+      <div class="cctl"><span class="cbl"><button class="cb" data-a="callmic" aria-label="Mute or unmute"><svg class="on1" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg><svg class="on2" viewBox="0 0 24 24"><path d="M15 9.5V6a3 3 0 00-5.6-1.5M9 9v2a3 3 0 004.7 2.5M5.5 11a6.5 6.5 0 0010.6 5M18.5 11a6.4 6.4 0 01-.6 2.6M12 17.5V21M4 4l16 16"/></svg></button>Mic</span><span class="cbl"><button class="cb" data-a="callcam" aria-label="Camera on or off"><svg class="on1" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg><svg class="on2" viewBox="0 0 24 24"><path d="M10 6.5h3a2.5 2.5 0 012.5 2.5v3M15.5 15v.5A2.5 2.5 0 0113 18H5.5A2.5 2.5 0 013 15.5V9a2.5 2.5 0 012-2.4M15.5 10.5l5-3v9l-3.2-1.9M3 3l18 18"/></svg></button>Camera</span><span class="cbl"><button class="cb" data-a="callgrid" aria-label="Speaker or grid view"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>Grid</span><span class="cbl"><button class="cb" data-a="callmode" data-m="min" aria-label="Audio only"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg></button>Audio</span><button class="cleave big" data-a="callleave">Leave</button></div>`;
     if (nw) document.body.append(w); else ($("#callslot") || document.body).append(w);
     callDrag(w);
   }
@@ -397,6 +398,16 @@ function callShell() {
   callApplyMode(); updCallBar(); renderCallCard();
   return w;
 }
+
+const CLAYS = [["bubble", "Floating bubble", "Small video over the text", '<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12.5" y="11.5" width="6" height="5" rx="1.2"/>'], ["strip", "Strip on top", "Video above, Bible below", '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/>'], ["full", "Full screen", "Big video with today's verse", '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'], ["min", "Audio only", "Camera off, saves data", '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/>']];
+function callLayMenu(t) {
+  if ($(".cmenu")) { $(".cmenu").remove(); return; }
+  const m = document.createElement("div"); m.className = "cmenu"; m.setAttribute("role", "menu");
+  m.innerHTML = CLAYS.map(([k, n, sub, ic]) => `<button role="menuitemradio" aria-checked="${CALLSIZE === k}" data-a="callmode" data-m="${k}"><svg viewBox="0 0 24 24">${ic}</svg><span>${n}<small>${sub}</small></span><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join("");
+  document.body.append(m); const r = t.getBoundingClientRect();
+  m.style.top = Math.min(r.bottom + 8, innerHeight - m.offsetHeight - 12) + "px"; m.style.left = Math.max(10, Math.min(r.left, innerWidth - m.offsetWidth - 10)) + "px";
+}
+document.addEventListener("pointerdown", e => { const m = $(".cmenu"); if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest("[data-a=calllay]"))) m.remove(); }, true);
 let LASTMODE = "";
 function callApplyMode() {
   const f = CALL && CALL.frame; if (!f || LASTMODE === CALLSIZE) return;
@@ -409,9 +420,9 @@ function updCallBar() {
   let mic = true, cam = true; try { if (f && f.localAudio) mic = f.localAudio(); if (f && f.localVideo) cam = f.localVideo(); } catch (e) {}
   $$("[data-a=callmic]", w).forEach(b => { b.setAttribute("aria-pressed", !mic); b.classList.toggle("off", !mic); });
   $$("[data-a=callcam]", w).forEach(b => { b.setAttribute("aria-pressed", !cam); b.classList.toggle("off", !cam); });
-  const who = SPEAKER || ""; const cs = $("#cspk", w); if (cs) cs.textContent = who ? `${who} is speaking` : `In the call · ${groupName() || "your group"}`;
+  const who = SPEAKER || ""; const cs = $("#cspk", w); if (cs) cs.textContent = who && who !== "You" ? `${who} is speaking` : `${groupName() || "Your group"} · camera off`;
   const cn = $("#cbn", w); if (cn) cn.textContent = who;
-  const ca = $("#cav", w); if (ca) { const ini = (who || groupName() || "?").split(/\s+/).map(x => x[0] || "").join("").slice(0, 2).toUpperCase(); ca.textContent = ini; }
+
 }
 function renderCallCard() {
   const el = $("#ccard"); if (!el || CALLSIZE !== "full") return;
@@ -735,7 +746,7 @@ function groupOv() {
        <p class="tip">Paste a Daily room link (README → Video calls). Everyone in the group gets a Video call button at the top, beside this week's passage. When you're in the call, members who join follow you through the passage.</p>`
      : `<p class="tip">${g.call_url ? "Tap <b>Video call</b> at the top of the app to join." : "Your leader hasn't set up a video call yet."}</p>`}
      <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
-     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>` : ""}</div>`).join("")}
+     ${members.map(m => `<div class="hnr"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>` : ""}</div>`).join("")}
      <div class="lbl" style="margin-top:22px">Highlights</div>
      <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
      <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
@@ -760,7 +771,7 @@ async function showTrash() {
     const q = SB.from("notes").select("*").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(100);
     const { data, error } = isLeader() ? await q.or(`group_id.eq.${GID},and(group_id.is.null,author.eq.${ME.id})`) : await q.eq("author", ME.id);
     if (error) throw error;
-    box.innerHTML = data.length ? data.map(n => `<div class="hrow"><span style="flex:1"><small>${esc(refLabelOf(n.ref))} · ${esc(n.author === ME.id ? "You" : nameOf(n.author))} · deleted ${esc(ago(Date.parse(n.deleted_at)))}</small>${esc(n.body.length > 120 ? n.body.slice(0, 120) + "…" : n.body)}</span><button class="chip" data-a="nrestore" data-id="${esc(n.id)}">Restore</button></div>`).join("") : `<p class="tip">Nothing deleted.</p>`;
+    box.innerHTML = data.length ? data.map(n => `<div class="hnr"><span style="flex:1"><small>${esc(refLabelOf(n.ref))} · ${esc(n.author === ME.id ? "You" : nameOf(n.author))} · deleted ${esc(ago(Date.parse(n.deleted_at)))}</small>${esc(n.body.length > 120 ? n.body.slice(0, 120) + "…" : n.body)}</span><button class="chip" data-a="nrestore" data-id="${esc(n.id)}">Restore</button></div>`).join("") : `<p class="tip">Nothing deleted.</p>`;
   } catch (e) { box.innerHTML = `<p class="tip">Couldn't load deleted notes.</p>`; }
 }
 
@@ -923,7 +934,8 @@ async function cloudAction(a, d, t) {
     case "calljoin": joinCall(); return true;
     case "callshow": if (CALL) { CALLSIZE = narrow() ? (CALLSIZE === "min" ? "bubble" : CALLSIZE) : "small"; callShell(); } return true;
     case "callhide": CALLSIZE = "min"; callShell(); return true;
-    case "callmode": CALLSIZE = d.m; callShell(); return true;
+    case "callmode": $(".cmenu")?.remove(); CALLSIZE = d.m; callShell(); return true;
+    case "calllay": callLayMenu(t); return true;
     case "homefollow": { if (typeof showHome === "function") showHome(false); const l = lessonLive(); if (l) { OWNVIEW = false; lessonFollow(l, false); if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } else panel(); } return true; }
     case "callmic": try { const f = CALL && CALL.frame; if (f) f.setLocalAudio(!f.localAudio()); } catch (e) {} setTimeout(updCallBar, 150); return true;
     case "callcam": try { const f = CALL && CALL.frame; if (f) f.setLocalVideo(!f.localVideo()); } catch (e) {} setTimeout(updCallBar, 150); return true;
