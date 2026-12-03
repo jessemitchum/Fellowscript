@@ -995,21 +995,22 @@ function lessonEditorHTML(l) {
     if (!open) return head + `</div>`;
     return head + `<div class="lsrb">
       <label class="lfl">Kind<select class="field" data-lf="kind" data-s="${esc(s.id)}">${Object.entries(LKINDS).map(([k, [n]]) => `<option value="${k}"${k === s.kind ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <div class="lfl">Verse <span class="lrefv">${esc(s.ref ? lRefLabel(s.ref) : "None")}</span> <button class="chip" data-a="lsetref" data-s="${esc(s.id)}">Use ${esc(refLabel(S.b, S.c, S.v || 1))}</button>${s.ref ? `<button class="chip" data-a="lclrref" data-s="${esc(s.id)}">No verse</button>` : ""}</div>
+      <div class="lfl">Verse <span class="lrefv">${esc(s.ref ? lRefLabel(s.ref) : "None")}</span><div class="lverse">${s.ref !== `${S.b}.${S.c}.${S.v || 1}` ? `<button class="chip" data-a="lsetref" data-s="${esc(s.id)}">Move to ${esc(refLabel(S.b, S.c, S.v || 1))}</button>` : ""}${s.ref ? `<button class="chip" data-a="lclrref" data-s="${esc(s.id)}">No verse</button>` : ""}</div></div>
       <label class="lfl">${s.kind === "q" ? "Question" : "Title"}<input class="field" data-lf="title" data-s="${esc(s.id)}" value="${esc(s.title || "")}" maxlength="140"></label>
       <label class="lfl">${s.kind === "q" ? "Note for the group (optional)" : "What you'll say"}<textarea class="field" rows="3" data-lf="body" data-s="${esc(s.id)}" maxlength="1500">${esc(s.body || "")}</textarea></label>
       ${s.kind === "ref" ? `<label class="lfl">Verse to show<input class="field" data-lf="target" data-s="${esc(s.id)}" value="${esc(s.target ? lRefLabel(s.target) : "")}" placeholder="Ezekiel 36:26"></label>` : ""}
       ${s.kind === "img" ? `<label class="lfl">Picture link (https://…)<input class="field" data-lf="img" data-s="${esc(s.id)}" value="${esc(s.img || "")}" placeholder="https://…/map.jpg" inputmode="url"></label>` : ""}
-      ${s.kind === "q" ? `<div class="lfl lchk"><button class="tg" data-a="ltog" data-k="collect" data-s="${esc(s.id)}" aria-pressed="${!!s.collect}" aria-label="Collect answers"></button>Collect answers <button class="tg" data-a="ltog" data-k="anon" data-s="${esc(s.id)}" aria-pressed="${!!s.anon}" aria-label="Hide names"></button>Hide names</div>` : ""}
+      ${s.kind === "q" ? `<div class="lchk"><div class="lrow2"><button class="tg" data-a="ltog" data-k="collect" data-s="${esc(s.id)}" aria-pressed="${!!s.collect}" aria-label="Collect answers"></button>Collect answers on phones</div><div class="lrow2"><button class="tg" data-a="ltog" data-k="anon" data-s="${esc(s.id)}" aria-pressed="${!!s.anon}" aria-label="Hide names"></button>Hide names on answers</div></div>` : ""}
       <label class="lfl">Private note, only for you<textarea class="field" rows="2" data-lf="priv" data-s="${esc(s.id)}" maxlength="1500" placeholder="Reminders, illustrations…">${esc(priv[s.id] || "")}</textarea></label>
       <div class="lsra"><button class="ib" data-a="lmove" data-s="${esc(s.id)}" data-d="-1" aria-label="Move up"${i ? "" : " disabled"}>${IC.up}</button><button class="ib" data-a="lmove" data-s="${esc(s.id)}" data-d="1" aria-label="Move down"${i < l.steps.length - 1 ? "" : " disabled"}>${IC.down}</button><span class="sp"></span><button class="chip" data-a="ldelstep" data-s="${esc(s.id)}">Remove step</button></div></div></div>`;
   }).join("");
-  return `<header class="wh"><span class="wi">${lIcon("point")}</span><h3>Lesson prep</h3><small>Only leaders see this until you teach it</small><span class="sp"></span><button class="ib" data-a="lclose" aria-label="Close the editor">${IC.x}</button></header>
+  return `<header class="wh ledith"><span class="wi">${lIcon("point")}</span><h3>Lesson prep</h3><small>Only leaders see this until you teach it</small><span class="sp"></span><button class="ib" data-a="lclose" aria-label="Close the editor">${IC.x}</button></header>
    <div class="wb ledit"><input class="field lt" data-lf="ltitle" value="${esc(l.title)}" maxlength="120" aria-label="Lesson title">
    <p class="tip" style="margin:6px 0 10px">${l.steps.length} step${l.steps.length === 1 ? "" : "s"} · saved automatically${l.status === "done" ? " · taught before" : ""}</p>
    ${rows || `<p class="whint" style="padding:6px 0">Tap a verse in the text, then add a step for it below.</p>`}
    <div class="ladd"><div class="lbl" style="margin:12px 0 6px">Add a step at ${esc(refLabel(S.b, S.c, S.v || 1))}</div><div class="xr">${Object.entries(LKINDS).map(([k, [n, d]]) => `<button class="chip" data-a="laddstep" data-k="${k}">${LSV(d)}${n}</button>`).join("")}</div></div>
-   <div class="lnav" style="margin-top:14px"><button class="chip" data-a="lpreview">Preview as member</button><button class="chip" data-a="lpres" data-l="${l.id}">Presenter view</button><span class="sp"></span><button class="btn" data-a="lstart" data-l="${l.id}"${l.steps.length ? "" : " disabled"}>Teach this lesson</button></div></div>`;
+   <div class="lnav" style="margin-top:14px"><button class="chip" data-a="lpreview">Preview as member</button><button class="chip" data-a="lpres" data-l="${l.id}">Presenter view</button><span class="sp"></span><button class="btn" data-a="lstart" data-l="${l.id}"${l.steps.length ? "" : " disabled"}>Teach this lesson</button></div>
+   <div class="lnav" style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><button class="chip ledel" data-a="ldel" data-l="${l.id}">Delete lesson</button><span class="sp"></span><button class="chip" data-a="lclose">Done</button></div></div>`;
 }
 function lessonSaveSoon(l) { clearTimeout(LSAVE_T); LSAVE_T = setTimeout(() => lessonSaveNow(l.id), 700); }
 async function lessonSaveNow(id) {
@@ -1039,6 +1040,7 @@ document.addEventListener("change", e => {
 function renderLessonBar() {
   let bar = $("#lbar");
   const v = !LEDIT && lessonView();
+  document.body.classList.toggle("lbaron", !!(v && v.mode === "live" && narrow()));
   if (!v || v.mode !== "live" || !narrow()) { if (bar) bar.hidden = true; return; }
   if (!bar) { bar = document.createElement("button"); bar.id = "lbar"; bar.className = "lbar"; bar.dataset.a = "lopen"; document.body.append(bar); }
   const s = v.l.steps[v.i]; bar.hidden = false;
@@ -1051,7 +1053,7 @@ function renderPresenter() {
   if (!el) { el = document.createElement("div"); el.id = "pres"; el.className = "pres"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Presenter view"); document.body.append(el); }
   const { l, i } = v, s = l.steps[i] || {}, p = lRef(s.ref), g = GROUPS.find(x => x.id === GID) || {}, ctl = isLeader();
   const n = Object.keys(PEERS || {}).length;
-  el.innerHTML = `<header><img src="icon.svg" alt="" width="36" height="36"><b>${esc(l.title)}</b><span class="pp">${esc(l.passage ? lPassageLabel(l.passage) : "")}</span><span class="sp"></span>${lDots(l.steps.length, i)}<span class="pc">${i + 1} of ${l.steps.length}</span><button class="ib" data-a="lpresx" aria-label="Close presenter view">${IC.x}</button></header>
+  el.innerHTML = `<header><img src="icon.svg" alt="" width="36" height="36"><b>${esc(l.title)}</b><span class="pp">${esc(l.passage ? lPassageLabel(l.passage) : "")}</span><span class="sp"></span>${lDots(l.steps.length, i)}<span class="pcnt">${i + 1} of ${l.steps.length}</span><button class="ib" data-a="lpresx" aria-label="Close presenter view">${IC.x}</button></header>
    <main><section class="pv">${p ? `<div class="pr">${esc(lRefLabel(s.ref).toUpperCase())}</div><p class="pt" data-pv="${esc(s.ref)}">…</p>` : `<div class="pr">${esc(l.title.toUpperCase())}</div>`}</section>
    <section class="ps"><span class="ltag">${lIcon(s.kind || "point")}${esc((LKINDS[s.kind] || LKINDS.point)[0])}</span><h2>${esc(s.title || "")}</h2>${s.body ? `<p>${esc(s.body).replace(/\n/g, "<br>")}</p>` : ""}${s.kind === "ref" && s.target ? `<h3>${esc(lRefLabel(s.target))}</h3><p class="pq" data-pv="${esc(s.target)}">…</p>` : ""}${s.kind === "img" && /^https:\/\//.test(s.img || "") ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ""}</section></main>
    <footer><span>Join on your phone:</span><b>${esc(location.host)}</b>${g.code ? `<span>·</span><span>code</span><b>${esc(g.code)}</b>` : ""}<span class="sp"></span><span>${n} here now</span>${ctl && v.mode === "live" ? `<button class="pbn" data-a="lstep" data-d="-1" aria-label="Previous step">${IC.up}</button><button class="pbn" data-a="lstep" data-d="1" aria-label="Next step">${IC.down}</button>` : ""}</footer>`;
@@ -1068,9 +1070,9 @@ function lessonsOv() {
   const item = (l, btns) => `<div class="lli"><div class="llt"><b>${esc(l.title)}</b><small>${esc([lPassageLabel(l.passage), `${l.steps.length} steps`, l.taught_at ? new Date(l.taught_at).toLocaleDateString() : ""].filter(Boolean).join(" · "))}</small></div><div class="llb">${btns}</div></div>`;
   openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
    ${isLeader() ? `<div class="frow" style="margin:0 0 14px"><button class="btn" data-a="lnew">New lesson on ${esc(chapterTitle())}</button></div>` : ""}
-   ${live.length ? `<div class="lbl">Live now</div>${live.map(l => item(l, `<button class="chip" data-a="ljoin" data-l="${l.id}">Open</button>`)).join("")}` : ""}
+   ${live.length ? `<div class="lbl">Live now</div>${live.map(l => item(l, `<button class="chip" data-a="ljoin" data-l="${l.id}">Open</button>${isLeader() ? `<button class="chip" data-a="lend">End</button>` : ""}`)).join("")}` : ""}
    ${isLeader() ? `<div class="lbl">Drafts</div>${drafts.map(l => item(l, `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button><button class="chip" data-a="ldel" data-l="${l.id}">Delete</button>`)).join("") || `<p class="tip">No drafts yet.</p>`}` : ""}
-   <div class="lbl">Past lessons</div>${done.map(l => item(l, `<button class="chip" data-a="lrecap" data-l="${l.id}">Recap</button>${isLeader() ? `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button>` : ""}`)).join("") || `<p class="tip">Lessons you've taught will be kept here, with everyone's answers.</p>`}
+   <div class="lbl">Past lessons</div>${done.map(l => item(l, `<button class="chip" data-a="lrecap" data-l="${l.id}">Recap</button>${isLeader() ? `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button><button class="chip ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : ""}`)).join("") || `<p class="tip">Lessons you've taught will be kept here, with everyone's answers.</p>`}
    ${!isLeader() ? `<p class="tip">Leaders prepare lessons. When one starts, you'll see it beside the Bible.</p>` : ""}</div>`);
 }
 function lessonRecapOv(id) {
@@ -1110,7 +1112,17 @@ async function lessonAction(a, d, t) {
     }
     case "ledit": { const l = LESSONS[d.l]; if (!l) return true; LEDIT = l.id; LSEL = null; LREV = null; closeOv(); const p = String(l.passage).split(".").map(Number); if (B[p[0]] && (p[0] !== S.b || p[1] !== S.c)) go(p[0], p[1] || 1); if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); applyLessonPins(); return true; }
     case "lclose": await lessonSaveNow(LEDIT); LEDIT = null; LSEL = null; if (narrow()) closeSheet(); panel(); applyLessonPins(); return true;
-    case "ldel": { const l = LESSONS[d.l]; if (!l || !confirmDel(t)) return true; const { error } = await SB.from("lessons").delete().eq("id", l.id); if (error) { toast(error.message); return true; } delete LESSONS[l.id]; if (LEDIT === l.id) LEDIT = null; lessonsOv(); return true; }
+    case "ldel": {
+      const l = LESSONS[d.l]; if (!l) return true;
+      if (l.status === "live") { toast("End the lesson before deleting it"); return true; }
+      const nAns = l.steps.reduce((k, s) => k + Object.keys(LANS[lAnsKey(l.id, s.id)] || {}).length, 0);
+      if (!confirmDel(t, nAns ? `Tap again: deletes ${nAns} answer${nAns === 1 ? "" : "s"} too` : "Tap again to delete")) return true;
+      clearTimeout(LSAVE_T);
+      const { error } = await SB.from("lessons").delete().eq("id", l.id); if (error) { toast(error.message); return true; }
+      delete LESSONS[l.id]; delete LPRIV[l.id]; for (const k of Object.keys(LANS)) if (k.startsWith(l.id + "|")) delete LANS[k];
+      if (LREV && LREV.id === l.id) LREV = null;
+      const wasEditing = LEDIT === l.id; if (wasEditing) { LEDIT = null; LSEL = null; if (narrow()) closeSheet(); panel(); applyLessonPins(); toast(`Deleted “${l.title}”`); } else lessonsOv();
+      return true; }
     case "lsel": LSEL = LSEL === d.s ? null : d.s; { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s), p = s && lRef(s.ref); if (LSEL && p) go(p[0], p[1], p[2]); else { panel(); applyLessonPins(); } } return true;
     case "laddstep": { const l = LESSONS[LEDIT]; if (!l) return true; if (l.steps.length >= 60) { toast("A lesson can have up to 60 steps"); return true; } const s = { id: lNewId(), kind: d.k, ref: `${S.b}.${S.c}.${S.v || 1}`, title: "", body: "" }; if (d.k === "q") s.collect = true;
       const after = l.steps.reduce((k, x, i) => { const p = lRef(x.ref); return p && (p[0] < S.b || (p[0] === S.b && (p[1] < S.c || (p[1] === S.c && p[2] <= (S.v || 1))))) ? i + 1 : k; }, 0);
@@ -1138,7 +1150,7 @@ async function lessonAction(a, d, t) {
       if (!S.teach) { S.teach = true; LTEACH_SET = true; save(); }
       const p = lRef(l.steps[0].ref); if (p) go(p[0], p[1], p[2]); cloudMoved(true); panel(); applyLessonPins(); renderLessonBar(); toast("Your group can now follow the lesson"); return true;
     }
-    case "lend": { const l = lessonLive(); if (!l) return true; const { error } = await SB.from("lessons").update({ status: "done" }).eq("id", l.id); if (error) { toast(error.message); return true; } l.status = "done"; if (LTEACH_SET) { S.teach = false; LTEACH_SET = false; save(); cloudMoved(true); } LPRES = false; renderPresenter(); panel(); applyLessonPins(); renderLessonBar(); toast("Lesson ended. The recap is under Lessons."); return true; }
+    case "lend": { const l = lessonLive(); if (!l) return true; const { error } = await SB.from("lessons").update({ status: "done" }).eq("id", l.id); if (error) { toast(error.message); return true; } l.status = "done"; if (LTEACH_SET) { S.teach = false; LTEACH_SET = false; save(); cloudMoved(true); } LPRES = false; renderPresenter(); panel(); applyLessonPins(); renderLessonBar(); toast("Lesson ended. The recap is under Lessons."); if (t.closest("#dlg")) lessonsOv(); return true; }
     case "ljoin": closeOv(); LREV = null; OWNVIEW = false; { const l = LESSONS[d.l]; if (l) lessonFollow(l, false); } if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); return true;
     case "lopen": S.tab = "lesson"; panel(); openSheet(); return true;
     case "lpres": LPRES = true; renderPresenter(); return true;
@@ -1155,4 +1167,4 @@ async function lessonAction(a, d, t) {
   }
   return false;
 }
-function confirmDel(t) { if (t.dataset.sure) return true; t.dataset.sure = "1"; t.textContent = "Tap again to delete"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = "Delete"; } }, 4000); return false; }
+function confirmDel(t, msg) { if (t.dataset.sure) return true; const was = t.textContent; t.dataset.sure = "1"; t.textContent = msg || "Tap again to delete"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = was; } }, 4000); return false; }
