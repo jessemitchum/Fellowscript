@@ -14,7 +14,7 @@
 <meta property="og:title" content="Fellowscript · Scripture, studied together">
 <meta property="og:description" content="A free place for your small group to read, mark up, discuss and teach the Bible together, face to face on video.">
 <meta property="og:url" content="https://fellowscript.org/about">
-<meta property="og:image" content="https://fellowscript.org/about-teaching.webp">
+<meta property="og:image" content="https://fellowscript.org/about-lesson.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
@@ -168,13 +168,17 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  .follow b{display:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.lessons{margin-top:150px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:64px;align-items:center}
+.lessons img{width:100%;height:auto;border-radius:18px;box-shadow:0 30px 70px rgba(20,30,25,.28)}
+@media (max-width:1100px){.lessons{grid-template-columns:1fr;gap:40px}}
+@media (max-width:760px){.lessons{margin-top:100px}}
 </style>
 </head>
 <body>
 <header class="nav">
  <div class="wrap">
   <a class="logo" href="about" aria-label="Fellowscript home"><img src="icon.svg" alt="" width="36" height="36"><span class="wm">fellow<i>script</i></span></a>
-  <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#video">Video</a><a href="#features">Features</a><a href="#sources">Sources</a></nav>
+  <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#lessons">Lessons</a><a href="#video">Video</a><a href="#features">Features</a><a href="#sources">Sources</a></nav>
   <span class="sp"></span>
   <a class="btn pri" href="./">Open the app</a>
  </div>
@@ -185,7 +189,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <div class="wrap">
   <span class="badge"><i></i>Free · Open source · Nothing to install</span>
   <h1>Study the Bible <i>together</i>, not just side by side.</h1>
-  <p class="lead">One shared place for your small group to read, mark up, discuss and teach Scripture, face to face on video, with trusted study notes and the original Greek and Hebrew one tap away.</p>
+  <p class="lead">One shared place for your small group to read, mark up, discuss and teach Scripture. Prepare a lesson, teach it step by step, and hear from everyone, in the room or on video, with trusted study notes and the original Greek and Hebrew one tap away.</p>
   <div class="ctas">
    <a class="btn pri" href="./">Open Fellowscript <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
    <a class="btn sec" href="#how">See how it works</a>
@@ -193,8 +197,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <p class="verse">“They devoted themselves to the apostles’ teaching and to the fellowship.” <span>Acts 2:42</span></p>
   <div class="shotwrap">
    <div class="glow" aria-hidden="true"></div>
-   <img class="shot" src="about-teaching.webp" width="1440" height="900" alt="Fellowscript on a computer: John 3 with live cursors, shared markup and Tyndale study notes, while a member follows the leader's layout and verse">
-   <div class="phone"><img src="about-phone.webp" width="390" height="844" alt="Fellowscript on a phone, reading John 3"></div>
+   <img class="shot" src="about-lesson.webp" width="1440" height="900" alt="Fellowscript on a computer: a member follows the leader's lesson on John 3, with the question “What does it mean to be born again?” and three answers from the group beside the text">
+   <div class="phone"><img src="about-phone.webp" width="390" height="844" alt="The same lesson on a phone: the question, the group's answers and a box to answer"></div>
   </div>
  </div>
 </section>
@@ -205,8 +209,19 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <div class="steps">
   <div><div class="num">1</div><h3>The leader sets the passage</h3><p>Start a group, choose this week’s passage, and send the invite link. No accounts or passwords for anyone.</p></div>
   <div><div class="num">2</div><h3>Everyone joins with a name</h3><p>Open the link, type a first name and last initial, like “Maria G.”, and you’re in, on a phone, tablet or computer.</p></div>
-  <div><div class="num">3</div><h3>Teach with your layout</h3><p>Turn on <b>Teach with my layout</b>. Your group sees your windows and follows your verse, with video built in. Anyone can tap <b>My view</b> to explore on their own.</p></div>
+  <div><div class="num">3</div><h3>Teach the lesson</h3><p>Tap <b>Teach this lesson</b>. Everyone’s Bible moves with you, step by step, on their own phone or on the TV. Anyone can tap <b>My view</b> to explore on their own.</p></div>
  </div>
+</section>
+
+
+<section class="wrap lessons" id="lessons">
+ <div>
+  <div class="eb">Lessons, step by step</div>
+  <h2>Prepare on Tuesday. Teach on Wednesday. Everyone follows along.</h2>
+  <p class="lead">Leaders build a lesson right on the text, then walk the group through it one step at a time. Members see each step when you reach it, and their Bibles move to the verse.</p>
+  <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div><div><h3>Prepare ahead</h3><p>Build a lesson as steps tied to verses: teaching points, questions, cross-references, pictures, and prayer and application. Add private notes only you can see.</p></div></div><div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v8a2.5 2.5 0 01-2.5 2.5H11l-4.5 3.5V17A2.5 2.5 0 014 14.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg></div><div><h3>Hear from everyone</h3><p>Ask a question and the quiet ones can answer from their phones. Show names, or hide them for honest answers.</p></div></div><div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><h3>Put it on the TV</h3><p>Presenter view shows the verse and the step in large type, with the group code so people can join. The arrow keys move the lesson.</p></div></div><div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5h-12.5z"/><path d="M15 3.5V7h3.5M9 12h6M9 15.5h6"/></svg></div><div><h3>Keep it afterwards</h3><p>Each lesson is saved with everyone’s answers. Go through it again later, or save it as a PDF handout.</p></div></div>
+ </div>
+ <img src="about-presenter.webp" width="1440" height="900" loading="lazy" alt="Presenter view on a TV: John 3:5 in large type beside the step “Water and the Spirit” with Ezekiel 36:26, and a footer with fellowscript.org and the group code">
 </section>
 
 <section class="wrap video" id="video">
@@ -246,14 +261,14 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <p class="lead" style="margin:0 0 6px">Fellowscript doesn’t write commentary for you. It gathers trusted, freely licensed scholarship and helps your group study it together.</p>
  </div>
  <div class="grid">
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></div><h3>Video calls inside the Bible</h3><p>Meet face to face without leaving the passage. Members follow the leader’s verse as they teach.</p></div>
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></div><h3>Two translations, side by side</h3><p>The Berean Standard Bible and the King James Version, plus Tyndale’s study notes, articles and cross-references.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></div><h3>Video calls inside the Bible</h3><p>Meet face to face without leaving the passage. Members follow the leader’s verse and lesson as they teach.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></div><h3>Your language, side by side</h3><p>The Berean Standard Bible and King James Version, plus 1,000+ openly licensed translations, from Thai to Spanish, read alone or beside the BSB.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M8.5 4v2c0 4-2 7-5 8.5M6 10c1.2 2 3.2 3.6 5.5 4.5"/><path d="M13 20l3.5-9 3.5 9M14.2 17h4.6"/></svg></div><h3>Greek &amp; Hebrew, one tap away</h3><p>Tap any word for the original, its meaning, grammar and lexicon entry, and every place it’s used.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></div><h3>Shared notes that start conversations</h3><p>Private or shared notes on any verse, with replies and reactions that keep the discussion going between meetings.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10.5 19z"/></svg></div><h3>See where everyone is reading</h3><p>Live cursors show each person’s place. Tap <b>Follow</b> to move with the leader, verse by verse.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg></div><h3>Mark up the text</h3><p>Highlight in five colors. Underline, circle or box a word. Star a key truth, flag a question, add tags and link verses.</p></div>
   <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/></svg></div><h3>Your windows, your way</h3><p>Choose which windows sit beside the Bible, in what order, and save layouts for different classes.</p></div>
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/></svg></div><h3>This week’s passage</h3><p>Leaders set the passage for the week. It opens for everyone, ready for the next meeting.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/></svg></div><h3>This week’s passage</h3><p>Leaders set the passage for the week. It opens for everyone, with Tyndale’s study notes, articles and cross-references beside it.</p></div>
  </div>
 </section>
 
@@ -273,6 +288,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <div class="slist">
    <div><b>Berean Standard Bible</b><small>Public domain</small></div>
    <div><b>King James Version</b><small>Public domain</small></div>
+   <div><b>1,000+ other translations</b><small>Free Use Bible API · each under its own open license</small></div>
    <div><b>Tyndale Open Study Notes</b><small>Tyndale House Publishers · CC BY-SA 4.0</small></div>
    <div><b>Greek &amp; Hebrew text and lexicons</b><small>STEPBible.org · CC BY 4.0</small></div>
    <div><b>English–original word links</b><small>Clear Bible · CC BY 4.0</small></div>
@@ -287,7 +303,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <div class="trio">
   <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg></div><div><h3>Every change is kept</h3><p>Edits keep their history, a leader can restore deleted notes, and the group can download a copy any time.</p></div></div>
   <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></div><div><h3>Nobody loses their writing</h3><p>If a group ends, each person’s notes and replies come back to them as private notes.</p></div></div>
-  <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M12 9v11M3.5 13h17M12 9C10 5 6.5 5 7 7.5S12 9 12 9zM12 9c2-4 5.5-4 5-1.5S12 9 12 9z"/></svg></div><div><h3>Free, no ads, no tracking</h3><p>A first name and last initial is all anyone shares. No email, no password, nothing to buy.</p></div></div>
+  <div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M12 9v11M3.5 13h17M12 9C10 5 6.5 5 7 7.5S12 9 12 9zM12 9c2-4 5.5-4 5-1.5S12 9 12 9z"/></svg></div><div><h3>Free, no ads, no tracking</h3><p>A first name and last initial is all anyone shares. No password, nothing to buy. Save your account with Google if you like; your group still sees only your name.</p></div></div>
  </div>
 </section>
 
@@ -305,7 +321,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <section class="wrap">
  <div class="cta">
   <img src="icon.svg" alt="" width="96" height="96">
-  <div style="flex:1"><h2>Bring it to your Bible study this week.</h2><p class="lead">Open the app, start a group, and send the link. That’s the whole setup.</p></div>
+  <div style="flex:1"><h2>Bring it to your Bible study this week.</h2><p class="lead">Open the app, start a group, and send the link. Then prepare your first lesson. That’s the whole setup.</p></div>
   <div class="col"><a class="btn pri" href="./">Open Fellowscript <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn sec" href="#how">How it works</a></div>
  </div>
 </section>
