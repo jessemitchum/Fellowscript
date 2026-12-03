@@ -625,6 +625,16 @@ body.nohere .here{display:none}
 }
 /* friendly font: reading tweaks */
 .v{letter-spacing:-.003em}.chh h1{font-weight:700;letter-spacing:-.025em}
+
+/* scripture fonts */
+.txt,.kv,.lquote,.pres .pt,.pres .pq,.ccard p.cv,.hit,.tv{font-family:var(--scr,var(--serif))!important}
+.xv{font-family:var(--scr,var(--serif)),"Noto Serif Thai","Noto Serif",serif!important}
+.txt{font-size:calc(var(--fs) * var(--scrk,1));line-height:var(--scrlh,1.75)}
+.fopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.fopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:left;white-space:normal!important}
+.fopt b{font:700 12.5px var(--ui);color:var(--mute)}.fopt span{font-size:17px;line-height:1.3;color:var(--ink)}
+.fopt[aria-pressed=true]{border-color:var(--acc);background:var(--accbg)}.fopt[aria-pressed=true] b{color:var(--acc)}
+@media (max-width:420px){.fopts{grid-template-columns:1fr}}
 /* home */
 .homev{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 24px 140px}
 body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:none!important}
@@ -795,9 +805,9 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612030143"></script>
-<script src="config.js?v=202612030143"></script>
-<script src="cloud.js?v=202612030143"></script>
+<script src="supabase.js?v=202612030157"></script>
+<script src="config.js?v=202612030157"></script>
+<script src="cloud.js?v=202612030157"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -809,7 +819,7 @@ const bn=b=>B[b][0],ab=b=>B[b][1].split("|")[0];
 const IC={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',trace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',expand:'<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'};
 
 /* ---------- state ---------- */
-const DEF={b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
+const DEF={rfont:"friendly",b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("mimetes1")||"{}"))}catch(e){S={...DEF}}
 const setHash=(h,push)=>{try{if(location.hash!==h)history[push?"pushState":"replaceState"](null,"",h)}catch(e){try{if(push)history.replaceState(null,"",h)}catch(_){}}};
 const save=()=>{try{localStorage.setItem("mimetes1",JSON.stringify(S))}catch(e){}};
@@ -1402,16 +1412,18 @@ function menuOv(){
   const hl=Object.entries(S.hl).map(([k,c])=>{const [b,ch,v]=k.split(".").map(Number);return{k,b,c:ch,v,col:c,type:"v"}}).concat(Object.entries(S.whl).map(([k,c])=>{const [tr,r]=k.split("|"),[b,ch,v,i]=r.split(".").map(Number);return{k,b,c:ch,v,i,tr,col:c,type:"w"}})).sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v);
   openOv(`<div class="dh"><h3>Settings</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="fs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="fs" data-d="1" aria-label="Larger text">A+</button></div></div>
+   <div class="lbl" style="margin-top:16px">Scripture font</div><div class="fopts" role="group" aria-label="Scripture font">${Object.entries(RFONTS).map(([k,f])=>{loadRFont(k);return`<button class="fopt" data-a="rfont" data-f="${k}" aria-pressed="${(S.rfont||"friendly")===k}"><b>${f[0]}</b><span style="font-family:${f[1].replace(/"/g,"&quot;")}">For God so loved the world</span></button>`}).join("")}</div>
+   <p class="tip" style="margin:4px 0 14px">Changes only the Bible text. <b>Easy to read</b> uses Atkinson Hyperlegible, a font designed for people with low vision.</p>
    <div class="set"><span>Verses</span><div class="segs" style="margin:0"><button data-a="lines" data-l="0" aria-pressed="${!S.lines}">Paragraph</button><button data-a="lines" data-l="1" aria-pressed="${S.lines}">One per line</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
    <div class="set"><span>How to use Fellowscript</span><button class="chip" data-a="help">Help &amp; tour</button></div>${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 2.0.1 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 2.1 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
-function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
+function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
 
 
 /* ---------- v2.0: home, resizing, window menu ---------- */
@@ -1455,6 +1467,17 @@ function wmenu(t,id){$(".wmenu")?.remove();const L=S.lay,o=L.order.filter(x=>win
  document.body.append(m);const r=t.getBoundingClientRect();m.style.top=Math.min(r.bottom+6,innerHeight-m.offsetHeight-10)+"px";m.style.left=Math.max(10,r.right-m.offsetWidth)+"px";m.querySelector("button:not([disabled])")?.focus()}
 document.addEventListener("pointerdown",e=>{const m=$(".wmenu");if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest("[data-a=wmenu]")))m.remove()},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$(".wmenu")?.remove()});
+
+
+/* ---------- Scripture fonts ---------- */
+const RFONTS={friendly:["Friendly","\"Plus Jakarta Sans\",Inter,system-ui,sans-serif","",1,1.75],
+ classic:["Classic","Newsreader,\"Iowan Old Style\",Georgia,serif","Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400",1.04,1.75],
+ book:["Book","Literata,Georgia,serif","Literata:ital,opsz,wght@0,7..72,400;1,7..72,400",0.98,1.8],
+ traditional:["Traditional","\"EB Garamond\",Garamond,Georgia,serif","EB+Garamond:ital,wght@0,400;1,400",1.1,1.7],
+ easy:["Easy to read","\"Atkinson Hyperlegible\",Verdana,sans-serif","Atkinson+Hyperlegible:ital,wght@0,400;1,400",1,1.85]};
+const RFLOADED={};
+function loadRFont(k){const f=RFONTS[k];if(!f||!f[2]||RFLOADED[k])return;RFLOADED[k]=1;const l=document.createElement("link");l.rel="stylesheet";l.href=`https://fonts.googleapis.com/css2?family=${f[2]}&display=swap`;document.head.append(l)}
+function applyRFont(){const k=RFONTS[S.rfont]?S.rfont:"friendly",f=RFONTS[k],r=document.documentElement.style;loadRFont(k);r.setProperty("--scr",f[1]);r.setProperty("--scrk",f[3]);r.setProperty("--scrlh",f[4]);document.documentElement.dataset.rfont=k}
 
 /* ---------- utils ---------- */
 let toastT;function toast(m){clearTimeout(toastT);$(".toast")?.remove();const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);toastT=setTimeout(()=>t.remove(),2200)}
@@ -1549,6 +1572,7 @@ document.addEventListener("click",async e=>{
     case"ssc":sq.sc=d.s;runSearch();break;
     case"smore":sq.lim+=300;runSearch();break;
     case"fs":S.fs=Math.min(30,Math.max(15,S.fs+ +d.d));save();applyLook();menuOv();break;
+    case"rfont":if(RFONTS[d.f]){S.rfont=d.f;save();applyLook();$$(".fopt").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===d.f))}break;
     case"lines":S.lines=d.l==="1";save();render({scroll:false});menuOv();break;
     case"theme":S.theme=d.t;save();applyLook();menuOv();break;
     case"rmhl":{if(d.type==="v")delete S.hl[d.k];else delete S.whl[d.k];save();render({scroll:false});menuOv();break}

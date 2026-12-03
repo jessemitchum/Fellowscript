@@ -9,6 +9,7 @@ A free, open-source Bible study app for churches and small groups:
 - **Greek and Hebrew**: tap any word to see the original word, its meaning, grammar and lexicon entry. You can also read the whole verse word by word, or trace a Greek or Hebrew word through the chapter.
 - **Other languages**: read any of 1,000+ openly available translations from the Free Use Bible API, alone or side by side with the BSB (Thai, Spanish, Polish, Japanese and more)
 - **Highlights** for verses and single words, in five colors
+- **Scripture fonts**: Friendly, Classic, Book, Traditional, or Easy to read (Atkinson Hyperlegible, made for low vision)
 - **Markup**: underline, wavy underline, circle, box or strike through a word; mark a verse as a key truth, promise, question, gospel or prayer; add #tags and links to other verses
 - **Your own layout**: choose which windows sit beside the Bible (verse study, group notes, Tyndale notes, Greek and Hebrew, a second translation), put them in any order, collapse them, and save layouts by name
 - **Search** by words, phrases, Strong's numbers or a typed passage

@@ -1021,7 +1021,9 @@ function onLessonEvent(p) {
     if (!isLeader() && n.status === "draft") delete LESSONS[n.id];
     else {
       const old = LESSONS[n.id];
+      const echo = LEDIT === n.id && old && old.status === n.status;
       if (LEDIT === n.id && old) { n.title = old.title; n.steps = old.steps; }   // keep my unsaved edits
+      if (echo) { LESSONS[n.id] = n; if (typeof applyLessonPins === "function") applyLessonPins(); return; }   // my own save coming back: nothing to redraw
       LESSONS[n.id] = n;
       if (n.status === "live" && (!old || old.status !== "live" || old.at !== n.at)) lessonFollow(n, !old || old.status !== "live");
       if (old && old.status === "live" && n.status === "done") { toast(`“${n.title}” has ended. The recap is under Lessons.`); if (LTEACH_SET && isLeader()) { S.teach = false; LTEACH_SET = false; save(); } }
