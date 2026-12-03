@@ -1354,7 +1354,12 @@ async function lessonPrint(id) {
     h += `<section><h2>${i + 1}. ${esc(s.title || LKINDS[s.kind][0])}</h2>${s.ref ? `<p class="pv"><b>${esc(lRefLabel(s.ref))}</b> ${esc(await verse(s.ref))}</p>` : ""}${s.body ? `<p>${esc(s.body)}</p>` : ""}${s.kind === "ref" && s.target ? `<p class="pv"><b>${esc(lRefLabel(s.target))}</b> ${esc(await verse(s.target))}</p>` : ""}${s.kind === "q" ? (ans.length ? `<ul>${ans.map(a => `<li>${s.anon ? "" : esc(nameOf(a.author)) + ": "}${esc(a.body)}</li>`).join("")}</ul>` : `<div class="lines"></div>`) : ""}</section>`;
   }
   el.innerHTML = h + `<p class="pm">Scripture quotations are from the Berean Standard Bible (public domain). Made with Fellowscript.</p>`;
-  document.body.classList.add("printing"); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("printing"), 400); }, 60);
+  // Keep the handout in place until printing is really over: iPhone Safari builds the PDF after print() returns.
+  closeOv(); document.body.classList.add("printing");
+  const done = () => { window.removeEventListener("afterprint", done); setTimeout(() => document.body.classList.remove("printing"), 300); };
+  window.addEventListener("afterprint", done);
+  await Promise.all([...$$("img", el)].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  setTimeout(() => window.print(), 120);
 }
 /* ---------- actions ---------- */
 async function lessonStep(d) {
