@@ -505,6 +505,59 @@ body.nohere .here{display:none}
 .xattr{margin:28px 0 0;font:12.5px var(--ui);color:var(--mute)}.xattr a{color:var(--acc)}
 .xrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.xrow span{font-size:12.5px;color:var(--mute)}
 .xsel{padding:14px 16px;border-radius:14px;background:var(--accbg)}.xsel b{font-size:16px}
+
+/* lessons */
+.lwin .wh small{max-width:150px}
+.ldots{display:flex;gap:3px;align-items:center}.ldots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.ldots i.d{background:var(--acc)}.ldots i.on{width:16px;background:var(--acc)}
+.lcount{font:600 12px var(--ui);color:var(--mute);margin-left:4px;white-space:nowrap}
+.ltag{display:inline-flex;align-items:center;gap:5px;font:600 10.5px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--acc);white-space:nowrap}.ltag svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lref{font:600 12px var(--ui);color:var(--mute);margin-left:8px;text-decoration:underline;text-underline-offset:3px}
+.lttl{margin:6px 0 8px;font:500 22px/1.25 var(--serif);color:var(--ink)}
+.lbtx{margin:0 0 10px;font:16px/1.6 var(--serif);color:var(--ink2)}
+.lquote{margin:6px 0 10px;padding:10px 14px;border-left:3px solid var(--gold);background:var(--hover);border-radius:0 10px 10px 0;font:italic 16px/1.55 var(--serif);color:var(--ink)}.lquote b{display:block;font:600 12px var(--ui);font-style:normal;color:var(--acc);margin-bottom:2px}
+.limg{max-width:100%;border-radius:12px;margin:6px 0 10px}
+.lpriv{margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:#fff6dc;font-size:13.5px;color:#5b4a14}:root[data-theme=dark] .lpriv{background:#3a321b;color:#f0dca0}
+.lans{margin-top:6px}.lans .lbl{margin:8px 0 4px}.lan{padding:6px 0;border-bottom:1px solid var(--line);font:15px/1.5 var(--serif);color:var(--ink)}.lan b{font:600 12.5px var(--ui)}
+.lansf{margin-top:10px;align-items:flex-end}.lansf textarea{min-height:46px;resize:vertical;font:15px/1.45 var(--serif);flex:1}
+.lnav{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}.lnav .sp{flex:1}
+.lbanner{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--accbg);color:var(--acc);font-size:13px;font-weight:500}.lbanner button{margin-left:auto;font-weight:600;color:var(--acc);text-decoration:underline}
+.ledit .lt{font:500 20px var(--serif)}
+.lsr{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--card)}.lsr.open{box-shadow:inset 0 0 0 1.5px var(--acc);background:var(--accbg)}
+.lsrh{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;text-align:left}
+.lnum{width:24px;height:24px;flex:none;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 11.5px var(--ui)}
+.lsrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.lsrt b{font-weight:600;font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lsrr{font:600 12px var(--ui);color:var(--mute);white-space:nowrap}
+.lsrb{padding:2px 12px 12px 46px}.lfl{display:block;margin:8px 0 0;font:600 11.5px var(--ui);color:var(--mute)}.lfl .field{margin-top:4px;width:100%}.lfl textarea{resize:vertical;font:15px/1.5 var(--serif)}
+.lrefv{color:var(--ink);margin:0 6px}.lchk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lsra{display:flex;align-items:center;gap:6px;margin-top:10px}.lsra .sp{flex:1}
+.ladd .chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lpin{display:inline-grid;place-items:center;width:1.15em;height:1.15em;border-radius:50%;background:var(--card);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc);font:700 .55em var(--ui);vertical-align:.2em;margin-right:4px;cursor:pointer;padding:0}
+.lpin.done,.lpin.on{background:var(--acc);color:#fff}.lpin.on{outline:3px solid color-mix(in srgb,var(--gold) 55%,transparent)}
+.lbar{position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:29;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--acc);color:var(--accink);box-shadow:0 10px 28px rgba(20,30,25,.25);text-align:left}
+.lbar[hidden],body.sheeton .lbar{display:none}.lbar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lbt{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbt small{display:block;font-weight:500;font-size:11px;opacity:.8}
+@media (min-width:900px){.lbar{display:none}}
+.pres{position:fixed;inset:0;z-index:80;background:#16211e;color:#f6f1e4;display:flex;flex-direction:column}
+.pres header,.pres footer{display:flex;align-items:center;gap:12px;padding:0 4vw;height:72px;flex:none;font-size:15px}.pres header b{font:500 22px var(--serif)}.pres .pp{opacity:.6}.pres .sp{flex:1}.pres .pc{font-weight:600;opacity:.75;white-space:nowrap}
+.pres header .ib{color:#f6f1e4}.pres .ldots i{background:rgba(246,241,228,.2);width:9px;height:9px}.pres .ldots i.d,.pres .ldots i.on{background:var(--gold)}.pres .ldots i.on{width:26px}
+.pres main{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:4vw;padding:2vh 4vw 3vh}
+.pres .pv{background:rgba(246,241,228,.06);border-radius:26px;padding:4vh 3vw;display:flex;flex-direction:column;justify-content:center;overflow:auto}
+.pres .pr{font:600 13px var(--ui);letter-spacing:.16em;color:var(--gold)}.pres .pt{margin:14px 0 0;font:400 clamp(22px,3vw,44px)/1.45 var(--serif)}
+.pres .ps{display:flex;flex-direction:column;justify-content:center;overflow:auto}.pres .ps .ltag{color:var(--gold);font-size:13px}.pres .ps h2{margin:12px 0 0;font:500 clamp(28px,3.6vw,56px)/1.1 var(--serif)}.pres .ps h3{margin:18px 0 0;font:500 clamp(20px,2.2vw,32px) var(--serif)}
+.pres .ps p{margin:16px 0 0;font:clamp(18px,1.9vw,28px)/1.5 var(--serif);opacity:.92}.pres .pq{font-style:italic}.pres .ps img{max-width:100%;max-height:40vh;border-radius:14px;margin-top:16px}
+.pres footer{background:rgba(0,0,0,.22);gap:10px}.pres footer b{letter-spacing:.04em}.pres .pbn{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(246,241,228,.12);display:grid;place-items:center;color:#f6f1e4}.pres .pbn svg{width:20px;height:20px;transform:rotate(-90deg)}
+@media (max-width:760px){.pres main{grid-template-columns:1fr}.pres header .ldots,.pres .pp{display:none}}
+.lli{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.llt{flex:1;min-width:0}.llt b{display:block;font-weight:600}.llt small{color:var(--mute);font-size:12.5px}.llb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lrh{padding:16px 18px;border-radius:16px;background:var(--acc);color:var(--accink);margin-bottom:8px}.lrh small{font:600 10.5px var(--ui);letter-spacing:.14em;opacity:.8}.lrh h2{margin:4px 0 2px;font:500 26px var(--serif)}.lrh p{margin:0 0 10px;font-size:13px;opacity:.85}.lrh .btn{background:var(--accink);color:var(--acc)}.lrh .btn.ghost{background:rgba(255,255,255,.16);color:var(--accink);border:0}
+.lrs{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.lrs h4{margin:4px 0;font:500 17px var(--serif)}.lrs p{margin:4px 0;font-size:14px;color:var(--ink2)}.lrr{font:600 11.5px var(--ui);color:var(--mute);margin-left:8px}
+.lrans{margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font:14px/1.5 var(--serif)}.lrans b{font:600 12px var(--ui);display:block;margin-bottom:2px}.lrans i{font-style:normal;font-weight:600;font-family:var(--ui);font-size:12.5px}
+#printv{display:none}
+@media print{body.printing>*:not(#printv){display:none!important}body.printing #printv{display:block;color:#000;font:12pt/1.5 Georgia,serif;padding:0 8mm}#printv h1{font-size:22pt;margin:0}#printv .pm{color:#555;font-size:10pt}#printv h2{font-size:14pt;margin:14pt 0 4pt}#printv .pv{border-left:3px solid #e2b23c;padding-left:8pt}#printv .lines{height:60pt;border-bottom:1px solid #ccc;background:repeating-linear-gradient(transparent 0 19pt,#ddd 19pt 20pt)}#printv section{break-inside:avoid}}
+
+/* google */
+.gbtn{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 16px;border-radius:21px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font:500 14px var(--ui);white-space:nowrap}.gbtn svg{width:18px;height:18px;flex:none}.gbtn:hover{background:#f7f8f8}
+:root[data-theme=dark] .gbtn{background:#131314;color:#e3e3e3;border-color:#8e918f}
+.gsave{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--accbg)}.gsave b{font-weight:600}
+.gback{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.gback span{font-size:13.5px;color:var(--mute)}
 /* phone tab bar */
 @media (min-width:900px){.tabbar{display:none!important}}
 .tabbar{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;height:62px;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(20,30,25,.14),0 0 0 1px var(--line);display:flex;align-items:center;justify-content:space-around;transition:transform .2s}
@@ -531,6 +584,7 @@ body.nohere .here{display:none}
   <button class="rb2" data-a="pick" aria-label="Choose a passage" title="Read"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></button>
   <button class="rb2" data-a="search" aria-label="Search" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></button>
   <button class="rb2" data-a="rnotes" aria-label="Group notes" title="Notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg></button>
+  <button class="rb2" data-a="lessons" aria-label="Lessons" title="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
   <button class="rb2" data-a="groupov" aria-label="Bible study group" title="Group"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></button>
   <span class="sp"></span>
   <button class="rb2" data-a="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/></svg></button>
@@ -571,9 +625,9 @@ body.nohere .here{display:none}
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612021459"></script>
-<script src="config.js?v=202612021459"></script>
-<script src="cloud.js?v=202612021459"></script>
+<script src="supabase.js?v=202612022114"></script>
+<script src="config.js?v=202612022114"></script>
+<script src="cloud.js?v=202612022114"></script>
 <script>
 "use strict";
 const B=[["Genesis","Gen|Ge|Gn","ปฐมกาล","","ปฐก",50],["Exodus","Exod|Exo|Ex","อพยพ","","อพย",40],["Leviticus","Lev|Lv","เลวีนิติ","","ลนต",27],["Numbers","Num|Nm","กันดารวิถี","","กดว",36],["Deuteronomy","Deut|Deu|Dt","เฉลยธรรมบัญญัติ","","ฉธบ",34],["Joshua","Josh|Jos","โยชูวา","","ยชว",24],["Judges","Judg|Jdg","ผู้วินิจฉัย","","วนฉ",21],["Ruth","Rut|Rt","นางรูธ","รูธ","นรธ",4],["1 Samuel","1 Sam|1 Sa","1 ซามูเอล","","1 ซมอ",31],["2 Samuel","2 Sam|2 Sa","2 ซามูเอล","","2 ซมอ",24],["1 Kings","1 Kgs|1 Ki","1 พงศ์กษัตริย์","","1 พกษ",22],["2 Kings","2 Kgs|2 Ki","2 พงศ์กษัตริย์","","2 พกษ",25],["1 Chronicles","1 Chr|1 Chron|1 Ch","1 พงศาวดาร","","1 พศด",29],["2 Chronicles","2 Chr|2 Chron|2 Ch","2 พงศาวดาร","","2 พศด",36],["Ezra","Ezr","เอสรา","","อสร",10],["Nehemiah","Neh","เนหะมีย์","","นหม",13],["Esther","Esth|Est","เอสเธอร์","","อสธ",10],["Job","Jb","โยบ","","",42],["Psalms","Psalm|Pss|Psa|Ps","สดุดี","","สดด",150],["Proverbs","Prov|Pro|Prv|Pr","สุภาษิต","","สภษ",31],["Ecclesiastes","Eccl|Eccles|Ecc","ปัญญาจารย์","","ปญจ",12],["Song of Solomon","Song of Songs|Song|Sng","เพลงซาโลมอน","เพลงโซโลมอน","พซม",8],["Isaiah","Isa","อิสยาห์","","อสย",66],["Jeremiah","Jer","เยเรมีย์","","ยรม",52],["Lamentations","Lam","เพลงคร่ำครวญ","","พคค",5],["Ezekiel","Ezek|Ezk|Eze","เอเสเคียล","","อสค",48],["Daniel","Dan","ดาเนียล","","ดนล",12],["Hosea","Hos","โฮเชยา","","ฮชย",14],["Joel","Jol|Jl","โยเอล","","ยอล",3],["Amos","Amo","อาโมส","","อมส",9],["Obadiah","Obad|Oba|Ob","โอบาดีห์","","อบด",1],["Jonah","Jon","โยนาห์","","ยนา",4],["Micah","Mic","มีคาห์","","มคา",7],["Nahum","Nah|Nam","นาฮูม","","นฮม",3],["Habakkuk","Hab","ฮาบากุก","","ฮบก",3],["Zephaniah","Zeph|Zep","เศฟันยาห์","","ศฟย",3],["Haggai","Hag","ฮักกัย","","ฮกก",2],["Zechariah","Zech|Zec","เศคาริยาห์","","ศคย",14],["Malachi","Mal","มาลาคี","","มลค",4],["Matthew","Matt|Mat|Mt","มัทธิว","","มธ",28],["Mark","Mrk|Mk","มาระโก","","มก",16],["Luke","Luk|Lk","ลูกา","","ลก",24],["John","Jhn|Jn","ยอห์น","","ยน",21],["Acts","Act","กิจการ","กิจการของอัครทูต","กจ",28],["Romans","Rom","โรม","","รม",16],["1 Corinthians","1 Cor|1 Co","1 โครินธ์","","1 คร",16],["2 Corinthians","2 Cor|2 Co","2 โครินธ์","","2 คร",13],["Galatians","Gal","กาลาเทีย","","กท",6],["Ephesians","Eph","เอเฟซัส","","อฟ",6],["Philippians","Phil|Php","ฟีลิปปี","","ฟป",4],["Colossians","Col","โคโลสี","","คส",4],["1 Thessalonians","1 Thess|1 Th","1 เธสะโลนิกา","","1 ธส",5],["2 Thessalonians","2 Thess|2 Th","2 เธสะโลนิกา","","2 ธส",3],["1 Timothy","1 Tim|1 Ti","1 ทิโมธี","","1 ทธ",6],["2 Timothy","2 Tim|2 Ti","2 ทิโมธี","","2 ทธ",4],["Titus","Tit","ทิตัส","","ทต",3],["Philemon","Phlm|Philem|Phm","ฟีเลโมน","","ฟม",1],["Hebrews","Heb","ฮีบรู","","ฮบ",13],["James","Jas|Jm","ยากอบ","","ยก",5],["1 Peter","1 Pet|1 Pe|1 Pt","1 เปโตร","","1 ปต",5],["2 Peter","2 Pet|2 Pe|2 Pt","2 เปโตร","","2 ปต",3],["1 John","1 Jn|1 Jhn","1 ยอห์น","","1 ยน",5],["2 John","2 Jn|2 Jhn","2 ยอห์น","","2 ยน",1],["3 John","3 Jn|3 Jhn","3 ยอห์น","","3 ยน",1],["Jude","Jud","ยูดา","","ยด",1],["Revelation","Rev|Rv","วิวรณ์","","วว",22]];
@@ -705,7 +759,7 @@ async function render(opts={}){
   readEl.classList.toggle("par",S.tr==="BOTH"||S.tr==="BX");
   if(opts.scroll==="keep")showVerse();
   else if(opts.scroll!==false){if(S.v>1){const el=$(`.v[data-v="${S.v}"]`,readEl);if(el)el.scrollIntoView({block:"center"})}else readEl.scrollTop=0}
-  markSel();markNotes();applyGHL();applyMarks();renderPeers();applyTrace();panel();
+  markSel();markNotes();applyGHL();applyMarks();if(typeof applyLessonPins==="function")applyLessonPins();renderPeers();applyTrace();panel();
   orig(b).catch(()=>{});study(b).catch(()=>{});
 }
 function step(d){let{b,c}=S;c+=d;if(c<1){if(b===0)return;b--;c=B[b][5]}else if(c>B[b][5]){if(b===65)return;b++;c=1}return{b,c}}
@@ -735,10 +789,10 @@ async function panel(){
   const host=panelHost(),tok=++panelTok,{b,c}=S,v=S.v||1,vk=`${b}.${c}.${v}`,hv=S.hl[vk],nw=narrow();
   if(!nw)$("#sheetc").innerHTML="";else $("#side").innerHTML="";
   const pin=nw?{}:{notes:winOn("tyndale"),original:winOn("orig"),mine:winOn("group")};
-  const tabs=[...(W||SRC?["word"]:[]),"notes","original","mine"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs[0]||"");PTAB=tab;
+  const LACT=typeof lessonActive==="function"&&lessonActive();const tabs=[...(nw&&LACT?["lesson"]:[]),...(W||SRC?["word"]:[]),"notes","original","mine"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs.filter(x=>x!=="lesson")[0]||tabs[0]||"");PTAB=tab;
   const dots=(act,cur)=>[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="${act}" data-c="${n}" aria-label="Color ${n}" aria-pressed="${cur==n}"></button>`).join("")+(cur?`<button class="dot x" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"");
   const colB=id=>nw?"":`<button class="ib" data-a="wcol" data-w="${id}" aria-label="${S.wcol[id]?"Expand":"Collapse"}" title="${S.wcol[id]?"Expand":"Collapse"}">${S.wcol[id]?IC.plus:IC.minus}</button>`;
-  const tabLbl=t=>t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(notesAt(b,c,v).length?` · ${notesAt(b,c,v).length}`:"");
+  const tabLbl=t=>t==="lesson"?"Lesson":t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(notesAt(b,c,v).length?` · ${notesAt(b,c,v).length}`:"");
   const study=`<div class="pan"><div class="ph"><div class="phr"><h2>${esc(refLabel(b,c,v))}</h2>${nw?`<button class="ib" data-a="bigsheet" aria-label="Expand">${IC.expand}</button><button class="ib" data-a="closesheet" aria-label="Close">${IC.x}</button>`:colB("study")}</div>
    <div class="tools">${dots("hlv",hv)}<span style="width:6px"></span><button class="chip" data-a="copyv">${IC.copy}Copy</button></div>
    ${mkBar()}
@@ -751,18 +805,21 @@ async function panel(){
       if(id==="study"){if(!winOn("study")&&!W&&!SRC)continue;h+=`<section class="win study${S.wcol.study?" wcl":""}" data-w="study">${study}</section>`;continue}
       if(!winOn(id))continue;
       h+=`<section class="win${S.wcol[id]?" wcl":""}" data-w="${id}"><header class="wh"><span class="wi">${WINS[id][1]}</span><h3 dir="auto">${esc(id==="kjv"?(S.xt&&S.tr!=="X"&&S.tr!=="BX"?xShort(S.xt):S.tr==="KJV"||S.tr==="X"||S.tr==="BX"?"BSB":"KJV"):WINS[id][0])}</h3><span class="sp"></span><small>${esc(refLabel(b,c,v))}</small>${colB(id)}</header><div class="wb" id="wb-${id}"><div class="empty">Loading…</div></div></section>`}
+    if(LACT)h=lessonWinHTML()+h;
     host.innerHTML=h||`<section class="win"><div class="whint">Every window is turned off. <button class="chip" data-a="layout">Choose windows</button></div></section>`;
     const fill=async(id,fn)=>{const el=$("#wb-"+id,host);if(!el||S.wcol[id])return;try{const x=await fn();if(tok===panelTok&&el.isConnected)el.innerHTML=x}catch(e){if(tok===panelTok)el.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}};
+    if(LACT)lessonAfterRender(host);
     fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v));fill("kjv",()=>kjvView(b,c,v));
   }
   const pb=$("#pb",host);if(!pb||(!nw&&S.wcol.study))return;
   try{
     let h="";
-    if(tab==="word")h=await wordView(b,c,v);
+    if(tab==="lesson")h=LEDIT&&LESSONS[LEDIT]?lessonEditorHTML(LESSONS[LEDIT]):(lessonView()?lessonCardHTML(lessonView()):"<div class=\"empty\">No lesson right now.</div>");
+    else if(tab==="word")h=await wordView(b,c,v);
     else if(tab==="notes")h=await notesView(b,c,v);
     else if(tab==="mine")h=mineView(b,c,v);
     else h=await origView(b,c,v);
-    if(tok===panelTok)pb.innerHTML=h;
+    if(tok===panelTok){pb.innerHTML=h;if(tab==="lesson")lessonAfterRender(pb)}
   }catch(e){if(tok===panelTok)pb.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}
 }
 async function kjvView(b,c,v){
@@ -924,6 +981,16 @@ const HELP=[
 <li><b>Highlights</b>: choose whether to show the group's highlights, and whether to share yours.</li>
 <li><b>Keep a copy</b>: download the group's notes, and restore anything from <b>Recently deleted</b>.</li>
 <li><b>Delete this group</b>: type the group's name to confirm. Everyone keeps their notes as private notes.</li></ul>`],
+["lessons","Preparing and teaching a lesson",`<p>Leaders can prepare a lesson ahead of time and teach it step by step. Everyone in the group follows along on their own phone or computer, or on a TV.</p>
+<ol><li><b>Prepare.</b> Tap <b>Lessons</b> (the lines icon on the left, or <b>Group › Prepare or teach a lesson</b>), then <b>New lesson</b>. Tap a verse number in the text, then add a step for it: a <b>teaching point</b>, a <b>question</b>, a <b>cross-reference</b>, a <b>picture</b> or <b>prayer &amp; application</b>. Numbered pins show where each step sits in the chapter. Everything saves by itself.</li>
+<li><b>Private notes.</b> Each step has a box that only you can see: reminders, illustrations, things to say.</li>
+<li><b>Questions.</b> Turn on <b>Collect answers</b> and people can type answers on their phones. Turn on <b>Hide names</b> to show answers without names (you still see them).</li>
+<li><b>Check it.</b> <b>Preview as member</b> shows exactly what your group will see. Members can't see a lesson until you teach it.</li>
+<li><b>Teach.</b> Tap <b>Teach this lesson</b>. Your group's Bibles move to each step's verse as you go. Use <b>Next</b> and <b>Back</b>, or tap a numbered pin.</li>
+<li><b>On a TV.</b> Tap <b>Presenter view</b> on the computer connected to the TV. It shows the verse and the step in large type, with your group code so people can join. The arrow keys move between steps, and Esc closes it.</li>
+<li><b>Afterwards.</b> Tap <b>End lesson</b>. The lesson goes under <b>Past lessons</b> with everyone's answers. Anyone can open the <b>Recap</b>, go through it again, or <b>Save as PDF</b> to print a handout.</li></ol>`],
+["account","Saving your account",`<p>When you join a group you're signed in on that device only, with no email or password. If you lose your phone or clear your browser, you'd join again as a new person.</p>
+<p>If your group has it switched on, open <b>Group</b> and tap <b>Save my account with Google</b>. After that you can choose <b>Continue with Google</b> on any phone or computer to get your name, groups and notes back. Your group only ever sees your name, never your email.</p>`],
 ["video","Video calls",`<p>Each group can have its own video call inside Fellowscript, using a free <b>Daily</b> account. A leader sets it up once.</p>
 <ol><li>Go to <b>daily.co</b> and create a free account.</li>
 <li>In the Daily dashboard, open <b>Rooms</b> and create a room. Leave it <b>public</b> (the default). Fellowscript can't join rooms that need a meeting token or “knock to enter”.</li>
@@ -1165,7 +1232,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 1.7 (Dec 2) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 1.8 (Dec 2) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}

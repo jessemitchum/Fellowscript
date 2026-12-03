@@ -446,3 +446,108 @@ begin
 end $$;
 revoke all on function public.delete_group(uuid, text) from public, anon;
 grant execute on function public.delete_group(uuid, text) to authenticated;
+
+-- ───────────────────────── v6: lessons (prepared teaching, step by step) ─────────────────────────
+-- A leader prepares a lesson as a list of steps tied to verses. Members can't see a lesson until a leader
+-- starts teaching it (status 'live'); afterwards it stays as a recap (status 'done').
+create table if not exists public.lessons (
+  id          uuid primary key default gen_random_uuid(),
+  group_id    uuid not null references public.groups (id) on delete cascade,
+  author      uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  title       text not null default 'Untitled lesson' check (char_length(title) between 1 and 120),
+  passage     text not null default '' check (char_length(passage) <= 40),
+  steps       jsonb not null default '[]'::jsonb check (jsonb_typeof(steps) = 'array' and jsonb_array_length(steps) <= 60 and pg_column_size(steps) < 60000),
+  status      text not null default 'draft' check (status in ('draft', 'live', 'done')),
+  at          int  not null default 0 check (at >= 0 and at < 60),
+  taught_at   timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists lessons_group on public.lessons (group_id, updated_at desc);
+alter table public.lessons enable row level security;
+drop policy if exists lessons_read on public.lessons;
+create policy lessons_read on public.lessons for select to authenticated
+  using (is_leader(group_id) or (status <> 'draft' and is_member(group_id)));
+drop policy if exists lessons_add on public.lessons;
+create policy lessons_add on public.lessons for insert to authenticated
+  with check (author = auth.uid() and is_leader(group_id));
+drop policy if exists lessons_change on public.lessons;
+create policy lessons_change on public.lessons for update to authenticated
+  using (is_leader(group_id)) with check (is_leader(group_id));
+drop policy if exists lessons_remove on public.lessons;
+create policy lessons_remove on public.lessons for delete to authenticated using (is_leader(group_id));
+revoke all on public.lessons from anon;
+grant select, insert, update, delete on public.lessons to authenticated;
+
+create or replace function public.lessons_guard() returns trigger language plpgsql as $$
+begin
+  new.id := old.id; new.group_id := old.group_id; new.author := old.author; new.created_at := old.created_at;
+  new.updated_at := now();
+  if new.status = 'live' and old.status <> 'live' then new.taught_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists lessons_guard on public.lessons;
+create trigger lessons_guard before update on public.lessons for each row execute function public.lessons_guard();
+
+-- Leader-only notes for each step (never sent to members).
+create table if not exists public.lesson_private (
+  lesson_id  uuid primary key references public.lessons (id) on delete cascade,
+  notes      jsonb not null default '{}'::jsonb check (jsonb_typeof(notes) = 'object' and pg_column_size(notes) < 60000),
+  updated_at timestamptz not null default now()
+);
+alter table public.lesson_private enable row level security;
+drop policy if exists lesson_private_all on public.lesson_private;
+create policy lesson_private_all on public.lesson_private for all to authenticated
+  using (exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)))
+  with check (exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)));
+revoke all on public.lesson_private from anon;
+grant select, insert, update, delete on public.lesson_private to authenticated;
+
+-- Members' answers to lesson questions (one answer per person per step; they can change it).
+create table if not exists public.lesson_answers (
+  lesson_id  uuid not null references public.lessons (id) on delete cascade,
+  step_id    text not null check (step_id ~ '^[A-Za-z0-9_-]{1,24}$'),
+  author     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  group_id   uuid references public.groups (id) on delete cascade,
+  body       text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (lesson_id, step_id, author)
+);
+create index if not exists lesson_answers_group on public.lesson_answers (group_id);
+alter table public.lesson_answers enable row level security;
+create or replace function public.lesson_answers_fill() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  select group_id into new.group_id from lessons where id = new.lesson_id;
+  if tg_op = 'UPDATE' then new.created_at := old.created_at; new.author := old.author; end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists lesson_answers_fill on public.lesson_answers;
+create trigger lesson_answers_fill before insert or update on public.lesson_answers for each row execute function public.lesson_answers_fill();
+drop policy if exists lesson_answers_read on public.lesson_answers;
+create policy lesson_answers_read on public.lesson_answers for select to authenticated
+  using (exists (select 1 from public.lessons l where l.id = lesson_id and (is_leader(l.group_id) or (l.status <> 'draft' and is_member(l.group_id)))));
+drop policy if exists lesson_answers_add on public.lesson_answers;
+create policy lesson_answers_add on public.lesson_answers for insert to authenticated
+  with check (author = auth.uid() and exists (select 1 from public.lessons l where l.id = lesson_id and l.status <> 'draft' and is_member(l.group_id)));
+drop policy if exists lesson_answers_change on public.lesson_answers;
+create policy lesson_answers_change on public.lesson_answers for update to authenticated
+  using (author = auth.uid()) with check (author = auth.uid());
+drop policy if exists lesson_answers_remove on public.lesson_answers;
+create policy lesson_answers_remove on public.lesson_answers for delete to authenticated
+  using (author = auth.uid() or exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)));
+revoke all on public.lesson_answers from anon;
+grant select, insert, update, delete on public.lesson_answers to authenticated;
+
+alter table public.lessons replica identity full;
+alter table public.lesson_answers replica identity full;
+do $$
+declare t text;
+begin
+  foreach t in array array['lessons', 'lesson_answers'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

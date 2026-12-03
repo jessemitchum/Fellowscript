@@ -27,10 +27,15 @@ async function startCloud() {
   try {
     SB = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" } });
     SB.auth.onAuthStateChange((ev, session) => { const u = session ? session.user : null; if ((u && u.id) !== (ME && ME.id)) { ME = u; setTimeout(afterAuth, 0); } });
+    const oauthErr = readOAuthResult();
     const { data } = await SB.auth.getSession();
     ME = data && data.session ? data.session.user : null;
     await afterAuth();
     await handleInvite();
+    googleCheck();
+    if (oauthErr) setTimeout(() => oauthProblem(oauthErr), 400);
+    else { let j = null; try { j = sessionStorage.getItem("fs-google"); sessionStorage.removeItem("fs-google"); } catch (e) {}
+      if (j && ME && hasGoogle()) toast(j === "link" ? "Your account is saved with Google. Sign in with Google on any device." : "Signed in with Google"); }
     addEventListener("online", flushOutbox);
     setInterval(flushOutbox, 30000);
   } catch (e) { cloudMsg = "Couldn't reach the notes server. Your notes are kept on this device for now."; refreshMine(); }
@@ -114,6 +119,7 @@ async function selectGroup(gid) {
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
     cloudMsg = "";
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
+  await loadLessons();
   if (GID && !MK_OFF) { try { (await fetchAll(() => SB.from("marks").select("*").eq("group_id", GID).neq("user_id", ME.id))).forEach(m => { GMK[mkKey(m)] = m; }); } catch (e) { MK_OFF = true; } }
   startChannels();
   renderAll();
@@ -143,6 +149,8 @@ function startChannels() {
         if (p.eventType === "DELETE") { if (p.old) delete GMK[mkKey(p.old)]; }
         else if (p.new) { if (p.new.user_id === ME.id) return; if (p.new.group_id === GID) GMK[mkKey(p.new)] = p.new; else delete GMK[mkKey(p.new)]; }
         if (typeof applyMarks === "function") applyMarks(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "lessons", filter: "group_id=eq." + GID }, p => { if (typeof onLessonEvent === "function") onLessonEvent(p); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "lesson_answers", filter: "group_id=eq." + GID }, p => { if (typeof onAnswerEvent === "function") onAnswerEvent(p); })
       .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: "group_id=eq." + GID }, () => reloadMembers())
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "groups", filter: "id=eq." + GID }, p => {
         const g = GROUPS.find(x => x.id === GID); if (!g || !p.new) return;
@@ -433,7 +441,7 @@ function markNotes() {
   renderWeek();
 }
 const mineShown = () => S.tab === "mine" || (typeof PTAB !== "undefined" && PTAB === "mine") || (typeof winOn === "function" && !narrow() && winOn("group"));
-function renderAll() { renderWeek(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); if (typeof applyMarks === "function") applyMarks(); renderPeers(); if (mineShown()) panel(); }
+function renderAll() { renderWeek(); if (typeof cur === "undefined" || !cur) return; markNotes(); applyGHL(); if (typeof applyMarks === "function") applyMarks(); if (typeof applyLessonPins === "function") applyLessonPins(); if (typeof renderLessonBar === "function") renderLessonBar(); renderPeers(); if (mineShown() || (typeof lessonActive === "function" && lessonActive())) panel(); }
 function refreshMine() {
   markNotes();
   if (!mineShown()) return;
@@ -503,6 +511,46 @@ function signInView() {
     ${Object.keys(S.notes || {}).length ? `<p class="tip" style="margin-top:12px">You have ${Object.keys(S.notes).length} note${Object.keys(S.notes).length === 1 ? "" : "s"} on this device. They'll be added to your account, kept private, when you sign in.</p>` : ""}</div>`
     + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1).replace(/<div class="gbar">[\s\S]*?<\/div>/, "");
 }
+/* ---------- Google sign-in ("save my account") ---------- */
+let GOOGLE_ON = false;
+async function googleCheck() {
+  if (CFG.googleSignIn === false) return;
+  if (CFG.googleSignIn === true) { GOOGLE_ON = true; refreshMine(); return; }
+  try {
+    const r = await fetch(CFG.supabaseUrl.replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: CFG.supabaseAnonKey } });
+    const j = r.ok ? await r.json() : null;
+    GOOGLE_ON = !!(j && j.external && j.external.google);
+  } catch (e) { GOOGLE_ON = false; }
+  if (GOOGLE_ON) refreshMine();
+}
+const hasGoogle = () => !!(ME && ((ME.app_metadata && (ME.app_metadata.providers || []).includes("google")) || (ME.identities || []).some(i => i.provider === "google")));
+const backHere = () => location.origin + location.pathname;
+function readOAuthResult() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const code = q.get("error_code") || h.get("error_code"), err = q.get("error") || h.get("error");
+  if (!code && !err) return null;
+  const out = { code: code || err, msg: q.get("error_description") || h.get("error_description") || "" };
+  try { history.replaceState(null, "", location.pathname + (location.hash && !h.get("error") ? location.hash : "")); } catch (e) {}
+  return out;
+}
+function oauthProblem(e) {
+  if (/identity_already_exists|already.*linked/i.test(e.code + " " + e.msg)) {
+    openOv(`<div class="dh"><h3>That Google account is already saved</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+      <p>This Google account already belongs to another Fellowscript account, probably one you made on another phone or computer.</p>
+      <p class="tip">Signing in to it brings back that account's name, groups and notes. ${ME && ME.is_anonymous ? "What you've done on this device as a guest stays with the groups, but you'd stop being signed in as that guest." : ""}</p>
+      <div class="frow"><button class="btn" data-a="gsignin">Sign in to that account</button><button class="btn ghost" data-a="closeov">Not now</button></div></div>`);
+    return;
+  }
+  if (/access_denied/i.test(e.code)) { toast("Google sign-in was cancelled"); return; }
+  toast("Google sign-in didn't work: " + (e.msg || e.code).replace(/\+/g, " ").slice(0, 120));
+}
+function googleBtn(label, act) { return `<button class="gbtn" data-a="${act}"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>${label}</button>`; }
+function accountSaveHTML() {
+  if (!ME) return "";
+  if (hasGoogle()) return `<p class="tip" style="margin:6px 0 0">✓ Saved with Google. On a new phone or computer, choose <b>Continue with Google</b> to get back in. Your group only sees your name.</p>`;
+  if (!GOOGLE_ON || !ME.is_anonymous) return "";
+  return `<div class="gsave"><b>Save my account</b><p class="tip" style="margin:2px 0 8px">Right now you're signed in on this device only. Save your account with Google to keep your name, groups and notes if you change phones, and to use Fellowscript on more than one device. Your group still sees only “${esc(fullName(PROF))}”, never your email.</p>${googleBtn("Save my account with Google", "glink")}</div>`;
+}
 function joinView() {
   const local = Object.keys(S.notes || {}).length;
   return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4><p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
@@ -512,6 +560,7 @@ function joinView() {
    ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>`}
    <p class="tip">You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group.</p>
    <p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>
+   ${GOOGLE_ON ? `<div class="gback"><span>Used Fellowscript before and saved your account?</span>${googleBtn("Continue with Google", "gsignin")}</div>` : ""}
    ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}
    ${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
    + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1).replace(/<div class="gbar">[\s\S]*?<\/div>/, "");
@@ -573,6 +622,8 @@ function groupOv() {
   openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
    ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
      <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
+     <div class="lbl" style="margin-top:22px">Lessons</div>
+     <div class="frow"><button class="btn ghost" data-a="lessons">${isLeader() ? "Prepare or teach a lesson" : "Lessons"}</button>${typeof lessonLive === "function" && lessonLive() ? `<span class="tip" style="margin:0"><b>${esc(lessonLive().title)}</b> is live now</span>` : ""}</div>
      <div class="lbl" style="margin-top:22px">This week's passage</div>
      ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
        <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
@@ -594,7 +645,7 @@ function groupOv() {
      <div id="trash"></div>` : `<p class="tip" style="margin-top:0">Share notes, replies and highlights with your Bible study, and see where everyone is reading.</p>`}
    <div class="lbl" style="margin-top:22px">Start a group</div><div class="frow"><input class="field" id="gname" placeholder="Group name, e.g. Wednesday Bible Study" maxlength="60"><button class="btn${g ? " ghost" : ""}" data-a="gcreate">Start</button></div>
    <div class="lbl">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2" autocapitalize="characters" maxlength="10"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>
-   <div class="lbl" style="margin-top:22px">Account</div><div class="set"><span>${esc(fullName(PROF))}${ME.email ? " · " + esc(ME.email) : ""}</span><span style="display:flex;gap:6px"><button class="chip" data-a="editname">Change name</button><button class="chip" data-a="signout">Sign out</button></span></div>
+   <div class="lbl" style="margin-top:22px">Account</div><div class="set"><span>${esc(fullName(PROF))}${ME.email ? " · " + esc(ME.email) : ""}</span><span style="display:flex;gap:6px"><button class="chip" data-a="editname">Change name</button><button class="chip" data-a="signout">Sign out</button></span></div>${accountSaveHTML()}
    ${g ? `<div class="frow"><button class="chip" data-a="gleave">Leave ${esc(g.name)}</button></div>` : ""}
    ${g && isLeader() ? `<div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">Delete this group</div>
      <p class="tip" style="margin:0 0 10px">This removes ${esc(g.name)} for everyone: its members list, shared notes, replies and reactions. Nobody loses their writing. Each person's notes and replies are copied back to them as private notes, labeled “${esc(g.name)}”. Shared highlights and markup become private. This can't be undone.</p>
@@ -615,6 +666,7 @@ async function showTrash() {
 
 /* ---------- actions (called from the main click handler) ---------- */
 async function cloudAction(a, d, t) {
+  if (typeof lessonAction === "function" && await lessonAction(a, d, t)) return true;
   const host = panelHost();
   const fail = (e, msg) => { toast(msg || (e && e.message) || "Something went wrong"); };
   switch (a) {
@@ -655,6 +707,15 @@ async function cloudAction(a, d, t) {
       return true;
     }
     case "emailmode": EMAIL_MODE = true; panel(); return true;
+    case "glink": {
+      try { sessionStorage.setItem("fs-google", "link"); } catch (e) {}
+      const { error } = await SB.auth.linkIdentity({ provider: "google", options: { redirectTo: backHere() } });
+      if (error) { try { sessionStorage.removeItem("fs-google"); } catch (e) {} toast(/manual linking|disabled/i.test(error.message) ? "Saving with Google isn't switched on yet. Ask whoever set up Fellowscript to turn on “Allow manual linking” in Supabase." : error.message); }
+      return true; }
+    case "gsignin": {
+      try { sessionStorage.setItem("fs-google", "signin"); } catch (e) {}
+      closeOv(); const { error } = await SB.auth.signInWithOAuth({ provider: "google", options: { redirectTo: backHere() } });
+      if (error) toast(error.message); return true; }
     case "signout": {
       if (ME && ME.is_anonymous && t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Tap again — you'd rejoin as a new person"; return true; }
       closeOv(); await SB.auth.signOut(); toast("Signed out"); return true; }
@@ -804,3 +865,294 @@ document.addEventListener("keydown", e => {
   else if (id === "gname") { e.preventDefault(); $("[data-a=gcreate]", dlg).click(); }
   else if (e.target.classList && e.target.classList.contains("rtext") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $(`[data-a=rsend][data-id="${e.target.dataset.id}"]`, panelHost()).click(); }
 }, true);
+
+/* ===================== lessons: prepare and teach step by step ===================== */
+let LESSONS = {}, LANS = {}, LPRIV = {}, LESSON_OFF = false;
+let LEDIT = null, LSEL = null, LREV = null, LSAVE_T = null, LPRES = false, LTEACH_SET = false;
+const LKINDS = { point: ["Teaching point", '<path d="M4 6h16M4 12h10M4 18h13"/>'], q: ["Question", '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/>'], ref: ["Cross-reference", '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'], img: ["Picture", '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>'], pray: ["Prayer & application", '<g transform="translate(-1.2 0)"><path d="M13.6 2.6c-1.6 1.6-2.9 4.3-3.5 6.9l-1.6 2a1.4 1.4 0 00.2 2l1.3 1L9.8 17"/><path d="M13.6 2.6c2 .4 3.4 2.2 3.6 4.6l.1 5L16.4 17"/><path d="M13.6 2.6c.8 2.3.6 5.2-.6 8"/><path d="M8.8 17h8.6M9.3 17l-.5 4.2h9.8l-1-4.2"/></g>'] };
+const LSV = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const lIcon = k => LSV((LKINDS[k] || LKINDS.point)[1]);
+const lessonLive = () => Object.values(LESSONS).filter(l => l.status === "live").sort((a, b) => String(b.taught_at || "").localeCompare(String(a.taught_at || "")))[0] || null;
+const lessonActive = () => !!(GID && (lessonLive() || (LEDIT && LESSONS[LEDIT]) || (LREV && LESSONS[LREV.id])));
+const lRef = r => { const p = String(r || "").split(".").map(Number); return p.length === 3 && B[p[0]] ? p : null; };
+const lRefLabel = r => { const p = lRef(r); return p ? refLabel(p[0], p[1], p[2]) : ""; };
+const lNewId = () => "s" + Math.random().toString(36).slice(2, 9);
+const lAnsKey = (lid, sid) => lid + "|" + sid;
+function lessonView() {           // which lesson + step the viewer is looking at
+  if (LREV && LESSONS[LREV.id]) return { l: LESSONS[LREV.id], i: LREV.i, mode: LREV.preview ? "preview" : "review" };
+  const live = lessonLive(); if (live) return { l: live, i: Math.min(live.at, Math.max(0, live.steps.length - 1)), mode: "live" };
+  return null;
+}
+function lessonsFail(e) { if (/lessons|relation|schema cache|does not exist/i.test((e && e.message) || "")) { LESSON_OFF = true; return true; } return false; }
+async function loadLessons() {
+  LESSONS = {}; LANS = {}; LPRIV = {};
+  if (!GID || LESSON_OFF) return;
+  try {
+    const rows = await fetchAll(() => SB.from("lessons").select("*").eq("group_id", GID));
+    for (const l of rows) if (isLeader() || l.status !== "draft") LESSONS[l.id] = normLesson(l);
+    const ans = await fetchAll(() => SB.from("lesson_answers").select("*").eq("group_id", GID));
+    for (const a of ans) if (LESSONS[a.lesson_id]) (LANS[lAnsKey(a.lesson_id, a.step_id)] ||= {})[a.author] = a;
+    if (isLeader()) { const pr = await fetchAll(() => SB.from("lesson_private").select("*")); for (const p of pr) if (LESSONS[p.lesson_id]) LPRIV[p.lesson_id] = p.notes || {}; }
+  } catch (e) { lessonsFail(e); }
+  if (LEDIT && !LESSONS[LEDIT]) LEDIT = null;
+}
+function normLesson(l) { return { ...l, steps: Array.isArray(l.steps) ? l.steps.filter(s => s && s.id && LKINDS[s.kind]) : [] }; }
+function onLessonEvent(p) {
+  if (p.eventType === "DELETE") { if (p.old && p.old.id) { delete LESSONS[p.old.id]; if (LEDIT === p.old.id) LEDIT = null; if (LREV && LREV.id === p.old.id) LREV = null; } }
+  else if (p.new && p.new.group_id === GID) {
+    const n = normLesson(p.new);
+    if (!isLeader() && n.status === "draft") delete LESSONS[n.id];
+    else {
+      const old = LESSONS[n.id];
+      if (LEDIT === n.id && old) { n.title = old.title; n.steps = old.steps; }   // keep my unsaved edits
+      LESSONS[n.id] = n;
+      if (n.status === "live" && (!old || old.status !== "live" || old.at !== n.at)) lessonFollow(n, !old || old.status !== "live");
+      if (old && old.status === "live" && n.status === "done") { toast(`“${n.title}” has ended. The recap is under Lessons.`); if (LTEACH_SET && isLeader()) { S.teach = false; LTEACH_SET = false; save(); } }
+    }
+  }
+  lessonRefresh();
+}
+function onAnswerEvent(p) {
+  const r = p.eventType === "DELETE" ? p.old : p.new; if (!r || !r.lesson_id) return;
+  const k = lAnsKey(r.lesson_id, r.step_id);
+  if (p.eventType === "DELETE") { if (LANS[k]) delete LANS[k][r.author]; } else (LANS[k] ||= {})[r.author] = r;
+  lessonRefresh(true);
+}
+function lessonFollow(l, started) {
+  if (isLeader() && ME && l.author === ME.id) return;
+  if (started) toast(`${nameOf(l.author)} started the lesson “${l.title}”`);
+  if (typeof OWNVIEW !== "undefined" && OWNVIEW) return;
+  const st = l.steps[l.at], p = st && lRef(st.ref);
+  if (p && (p[0] !== S.b || p[1] !== S.c || p[2] !== S.v)) { FOLLOW_NAV = true; try { go(p[0], p[1], p[2], { replace: true }); } finally { FOLLOW_NAV = false; } }
+}
+function lessonRefresh(answersOnly) {
+  if (typeof applyLessonPins === "function") applyLessonPins();
+  renderLessonBar();
+  if (LPRES) renderPresenter();
+  if (answersOnly) { const v = lessonView(); if (v && v.l.steps[v.i]) $$(".lans").forEach(el => { const ae = document.activeElement; if (!(ae && ae.tagName === "TEXTAREA" && el.contains(ae))) el.outerHTML = lAnswersHTML(v.l, v.l.steps[v.i], v.mode); }); return; }
+  const ae = document.activeElement; if (ae && ae.closest && ae.closest("[data-lf]")) return;   // don't redraw under someone typing
+  if (typeof panel === "function" && cur) panel();
+}
+/* ---------- pins in the text ---------- */
+function applyLessonPins() {
+  if (typeof readEl === "undefined" || !cur) return;
+  $$(".lpin", readEl).forEach(x => x.remove());
+  let l = null, upto = -1, curI = -1;
+  if (LEDIT && LESSONS[LEDIT]) { l = LESSONS[LEDIT]; upto = 999; curI = l.steps.findIndex(s => s.id === LSEL); }
+  else { const v = lessonView(); if (v) { l = v.l; upto = v.mode === "live" ? v.i : 999; curI = v.i; } }
+  if (!l) return;
+  l.steps.forEach((s, i) => {
+    if (i > upto) return; const p = lRef(s.ref); if (!p || p[0] !== S.b || p[1] !== S.c) return;
+    const vEl = $(`.v[data-v="${p[2]}"]`, readEl); if (!vEl) return; const vn = $(".vn", vEl); if (!vn) return;
+    const x = document.createElement("button"); x.className = "lpin" + (i === curI ? " on" : i < curI ? " done" : ""); x.dataset.a = "lpin"; x.dataset.i = i; x.textContent = i + 1; x.setAttribute("aria-label", `Lesson step ${i + 1}: ${s.title || LKINDS[s.kind][0]}`); vn.before(x);
+  });
+}
+/* ---------- the lesson window / tab ---------- */
+function lessonWinHTML() {
+  if (!lessonActive()) return "";
+  if (LEDIT && LESSONS[LEDIT]) return `<section class="win lwin" data-w="lesson">${lessonEditorHTML(LESSONS[LEDIT])}</section>`;
+  const v = lessonView(); if (!v) return "";
+  return `<section class="win lwin" data-w="lesson">${lessonCardHTML(v)}</section>`;
+}
+function lDots(n, i) { return `<span class="ldots" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? "d" : k === i ? "on" : ""}"></i>`).join("")}</span>`; }
+function lessonCardHTML(v) {
+  const { l, i, mode } = v, s = l.steps[i], n = l.steps.length, lead = isLeader() && mode === "live";
+  if (!s) return `<header class="wh"><span class="wi">${lIcon("point")}</span><h3>Lesson</h3><span class="sp"></span></header><div class="wb"><p class="whint">“${esc(l.title)}” has no steps yet.</p></div>`;
+  const tag = `<span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<button class="lref" data-a="lgo" data-r="${esc(s.ref)}">${esc(lRefLabel(s.ref))}</button>` : ""}`;
+  const head = `<header class="wh"><span class="wi">${lIcon("point")}</span><h3>Lesson</h3><small>${esc(l.title)}</small><span class="sp"></span>${lDots(n, i)}<span class="lcount">${i + 1} of ${n}</span></header>`;
+  const banner = mode === "preview" ? `<div class="lbanner">Preview: this is what your group will see. <button data-a="lprevend">Back to editing</button></div>` : mode === "review" ? `<div class="lbanner">Going through the lesson again. <button data-a="lrevend">Close</button></div>` : "";
+  const nav = (mode !== "live" || lead) ? `<div class="lnav">${i > 0 ? `<button class="btn ghost" data-a="lstep" data-d="-1">Back</button>` : `<span></span>`}<span class="sp"></span>${lead ? `<button class="chip" data-a="lpres">Presenter view</button><button class="chip" data-a="lend">End lesson</button>` : ""}${i < n - 1 ? `<button class="btn" data-a="lstep" data-d="1">Next</button>` : lead ? "" : `<span></span>`}</div>` : `<div class="lnav"><span class="tip" style="margin:0">${esc(nameOf(l.author))} moves the lesson forward.</span><span class="sp"></span><button class="chip" data-a="lpres">Presenter view</button></div>`;
+  const priv = lead && LPRIV[l.id] && LPRIV[l.id][s.id] ? `<div class="lpriv"><b>Your private note</b> ${esc(LPRIV[l.id][s.id])}</div>` : "";
+  return `${head}${banner}<div class="wb lbody">${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s)}${priv}${s.kind === "q" && s.collect ? lAnswersHTML(l, s, mode) : ""}${nav}</div>`;
+}
+function lBodyHTML(s) {
+  let h = s.body ? `<p class="lbtx">${esc(s.body).replace(/\n/g, "<br>")}</p>` : "";
+  if (s.kind === "ref" && s.target) h += `<blockquote class="lquote" data-lref="${esc(s.target)}"><b>${esc(lRefLabel(s.target) || s.target)}</b><span>…</span></blockquote>`;
+  if (s.kind === "img" && /^https:\/\/\S+$/.test(s.img || "")) h += `<img class="limg" src="${esc(s.img)}" alt="${esc(s.title || "Lesson picture")}" loading="lazy" referrerpolicy="no-referrer">`;
+  return h;
+}
+function lAnswersHTML(l, s, mode) {
+  const all = Object.values(LANS[lAnsKey(l.id, s.id)] || {}).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  const mine = ME && (LANS[lAnsKey(l.id, s.id)] || {})[ME.id];
+  const showNames = !s.anon || isLeader();
+  const can = l.status !== "draft" && mode !== "preview";
+  return `<div class="lans"><div class="lbl">Answers · ${all.length}${s.anon ? " · names hidden" : ""}</div>
+   ${all.map(a => `<div class="lan">${showNames ? `<b>${esc(nameOf(a.author))}</b> ` : ""}${esc(a.body)}</div>`).join("") || `<p class="tip" style="margin:4px 0 0">No answers yet.</p>`}
+   ${can ? `<div class="frow lansf"><textarea class="field lansin" rows="2" maxlength="1000" placeholder="${mine ? "Change your answer…" : "Your answer…"}" aria-label="Your answer">${mine ? esc(mine.body) : ""}</textarea><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${mine ? "Update" : "Send"}</button></div>` : ""}</div>`;
+}
+async function lessonAfterRender(host) {
+  for (const q of $$(".lquote[data-lref]", host || document)) {
+    const p = lRef(q.dataset.lref); const sp = $("span", q); if (!p || !sp) continue;
+    try { const K = await book(p[0]); sp.textContent = (K.BSB[p[1] - 1] || [])[p[2] - 1] || ""; } catch (e) { sp.textContent = ""; }
+  }
+}
+/* ---------- editor ---------- */
+function lessonEditorHTML(l) {
+  const priv = LPRIV[l.id] || {};
+  const rows = l.steps.map((s, i) => {
+    const open = s.id === LSEL;
+    const head = `<div class="lsr${open ? " open" : ""}"><button class="lsrh" data-a="lsel" data-s="${esc(s.id)}" aria-expanded="${open}"><span class="lnum">${i + 1}</span><span class="lsrt"><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span><b>${esc(s.title || "Untitled step")}</b></span><span class="lsrr">${esc(s.ref ? lRefLabel(s.ref) : "")}</span></button>`;
+    if (!open) return head + `</div>`;
+    return head + `<div class="lsrb">
+      <label class="lfl">Kind<select class="field" data-lf="kind" data-s="${esc(s.id)}">${Object.entries(LKINDS).map(([k, [n]]) => `<option value="${k}"${k === s.kind ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <div class="lfl">Verse <span class="lrefv">${esc(s.ref ? lRefLabel(s.ref) : "None")}</span> <button class="chip" data-a="lsetref" data-s="${esc(s.id)}">Use ${esc(refLabel(S.b, S.c, S.v || 1))}</button>${s.ref ? `<button class="chip" data-a="lclrref" data-s="${esc(s.id)}">No verse</button>` : ""}</div>
+      <label class="lfl">${s.kind === "q" ? "Question" : "Title"}<input class="field" data-lf="title" data-s="${esc(s.id)}" value="${esc(s.title || "")}" maxlength="140"></label>
+      <label class="lfl">${s.kind === "q" ? "Note for the group (optional)" : "What you'll say"}<textarea class="field" rows="3" data-lf="body" data-s="${esc(s.id)}" maxlength="1500">${esc(s.body || "")}</textarea></label>
+      ${s.kind === "ref" ? `<label class="lfl">Verse to show<input class="field" data-lf="target" data-s="${esc(s.id)}" value="${esc(s.target ? lRefLabel(s.target) : "")}" placeholder="Ezekiel 36:26"></label>` : ""}
+      ${s.kind === "img" ? `<label class="lfl">Picture link (https://…)<input class="field" data-lf="img" data-s="${esc(s.id)}" value="${esc(s.img || "")}" placeholder="https://…/map.jpg" inputmode="url"></label>` : ""}
+      ${s.kind === "q" ? `<div class="lfl lchk"><button class="tg" data-a="ltog" data-k="collect" data-s="${esc(s.id)}" aria-pressed="${!!s.collect}" aria-label="Collect answers"></button>Collect answers <button class="tg" data-a="ltog" data-k="anon" data-s="${esc(s.id)}" aria-pressed="${!!s.anon}" aria-label="Hide names"></button>Hide names</div>` : ""}
+      <label class="lfl">Private note, only for you<textarea class="field" rows="2" data-lf="priv" data-s="${esc(s.id)}" maxlength="1500" placeholder="Reminders, illustrations…">${esc(priv[s.id] || "")}</textarea></label>
+      <div class="lsra"><button class="ib" data-a="lmove" data-s="${esc(s.id)}" data-d="-1" aria-label="Move up"${i ? "" : " disabled"}>${IC.up}</button><button class="ib" data-a="lmove" data-s="${esc(s.id)}" data-d="1" aria-label="Move down"${i < l.steps.length - 1 ? "" : " disabled"}>${IC.down}</button><span class="sp"></span><button class="chip" data-a="ldelstep" data-s="${esc(s.id)}">Remove step</button></div></div></div>`;
+  }).join("");
+  return `<header class="wh"><span class="wi">${lIcon("point")}</span><h3>Lesson prep</h3><small>Only leaders see this until you teach it</small><span class="sp"></span><button class="ib" data-a="lclose" aria-label="Close the editor">${IC.x}</button></header>
+   <div class="wb ledit"><input class="field lt" data-lf="ltitle" value="${esc(l.title)}" maxlength="120" aria-label="Lesson title">
+   <p class="tip" style="margin:6px 0 10px">${l.steps.length} step${l.steps.length === 1 ? "" : "s"} · saved automatically${l.status === "done" ? " · taught before" : ""}</p>
+   ${rows || `<p class="whint" style="padding:6px 0">Tap a verse in the text, then add a step for it below.</p>`}
+   <div class="ladd"><div class="lbl" style="margin:12px 0 6px">Add a step at ${esc(refLabel(S.b, S.c, S.v || 1))}</div><div class="xr">${Object.entries(LKINDS).map(([k, [n, d]]) => `<button class="chip" data-a="laddstep" data-k="${k}">${LSV(d)}${n}</button>`).join("")}</div></div>
+   <div class="lnav" style="margin-top:14px"><button class="chip" data-a="lpreview">Preview as member</button><button class="chip" data-a="lpres" data-l="${l.id}">Presenter view</button><span class="sp"></span><button class="btn" data-a="lstart" data-l="${l.id}"${l.steps.length ? "" : " disabled"}>Teach this lesson</button></div></div>`;
+}
+function lessonSaveSoon(l) { clearTimeout(LSAVE_T); LSAVE_T = setTimeout(() => lessonSaveNow(l.id), 700); }
+async function lessonSaveNow(id) {
+  clearTimeout(LSAVE_T); const l = LESSONS[id]; if (!l) return;
+  const { error } = await SB.from("lessons").update({ title: l.title, steps: l.steps, passage: l.passage }).eq("id", id);
+  if (error) toast("Couldn't save the lesson. Check your connection.");
+  if (LPRIV[id]) { const r = await SB.from("lesson_private").upsert({ lesson_id: id, notes: LPRIV[id], updated_at: new Date().toISOString() }); if (r.error) toast("Couldn't save your private notes."); }
+}
+document.addEventListener("input", e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.lf || !LEDIT) return;
+  const l = LESSONS[LEDIT]; if (!l) return; const f = t.dataset.lf;
+  if (f === "ltitle") { l.title = t.value.trim().slice(0, 120) || "Untitled lesson"; lessonSaveSoon(l); return; }
+  const s = l.steps.find(x => x.id === t.dataset.s); if (!s) return;
+  if (f === "priv") { (LPRIV[l.id] ||= {})[s.id] = t.value.slice(0, 1500); if (!t.value) delete LPRIV[l.id][s.id]; lessonSaveSoon(l); return; }
+  if (f === "target") { const r = parseRef(t.value.trim()); s.target = r && r.v ? `${r.b}.${r.c}.${r.v}` : ""; lessonSaveSoon(l); return; }
+  if (f === "kind") return;
+  s[f] = t.value.slice(0, f === "body" ? 1500 : f === "img" ? 500 : 140);
+  if (f === "title") { const b = t.closest(".lsr") && $(".lsrh b", t.closest(".lsr")); if (b) b.textContent = s.title || "Untitled step"; }
+  lessonSaveSoon(l);
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (!t || !t.dataset || t.dataset.lf !== "kind" || !LEDIT) return;
+  const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === t.dataset.s); if (!s) return;
+  s.kind = t.value; if (s.kind === "q" && s.collect == null) s.collect = true; lessonSaveSoon(l); panel();
+});
+/* ---------- phone bar ---------- */
+function renderLessonBar() {
+  let bar = $("#lbar");
+  const v = !LEDIT && lessonView();
+  if (!v || v.mode !== "live" || !narrow()) { if (bar) bar.hidden = true; return; }
+  if (!bar) { bar = document.createElement("button"); bar.id = "lbar"; bar.className = "lbar"; bar.dataset.a = "lopen"; document.body.append(bar); }
+  const s = v.l.steps[v.i]; bar.hidden = false;
+  bar.innerHTML = `<span class="lbi">${lIcon(s ? s.kind : "point")}</span><span class="lbt"><small>Lesson · ${v.i + 1} of ${v.l.steps.length}</small>${esc(s ? (s.title || LKINDS[s.kind][0]) : v.l.title)}</span>${IC.up}`;
+}
+/* ---------- presenter ---------- */
+function renderPresenter() {
+  let el = $("#pres"); const v = lessonView() || (LEDIT && LESSONS[LEDIT] ? { l: LESSONS[LEDIT], i: Math.max(0, LESSONS[LEDIT].steps.findIndex(s => s.id === LSEL)), mode: "preview" } : null);
+  if (!LPRES || !v) { if (el) el.remove(); LPRES = false; return; }
+  if (!el) { el = document.createElement("div"); el.id = "pres"; el.className = "pres"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Presenter view"); document.body.append(el); }
+  const { l, i } = v, s = l.steps[i] || {}, p = lRef(s.ref), g = GROUPS.find(x => x.id === GID) || {}, ctl = isLeader();
+  const n = Object.keys(PEERS || {}).length;
+  el.innerHTML = `<header><img src="icon.svg" alt="" width="36" height="36"><b>${esc(l.title)}</b><span class="pp">${esc(l.passage ? lPassageLabel(l.passage) : "")}</span><span class="sp"></span>${lDots(l.steps.length, i)}<span class="pc">${i + 1} of ${l.steps.length}</span><button class="ib" data-a="lpresx" aria-label="Close presenter view">${IC.x}</button></header>
+   <main><section class="pv">${p ? `<div class="pr">${esc(lRefLabel(s.ref).toUpperCase())}</div><p class="pt" data-pv="${esc(s.ref)}">…</p>` : `<div class="pr">${esc(l.title.toUpperCase())}</div>`}</section>
+   <section class="ps"><span class="ltag">${lIcon(s.kind || "point")}${esc((LKINDS[s.kind] || LKINDS.point)[0])}</span><h2>${esc(s.title || "")}</h2>${s.body ? `<p>${esc(s.body).replace(/\n/g, "<br>")}</p>` : ""}${s.kind === "ref" && s.target ? `<h3>${esc(lRefLabel(s.target))}</h3><p class="pq" data-pv="${esc(s.target)}">…</p>` : ""}${s.kind === "img" && /^https:\/\//.test(s.img || "") ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ""}</section></main>
+   <footer><span>Join on your phone:</span><b>${esc(location.host)}</b>${g.code ? `<span>·</span><span>code</span><b>${esc(g.code)}</b>` : ""}<span class="sp"></span><span>${n} here now</span>${ctl && v.mode === "live" ? `<button class="pbn" data-a="lstep" data-d="-1" aria-label="Previous step">${IC.up}</button><button class="pbn" data-a="lstep" data-d="1" aria-label="Next step">${IC.down}</button>` : ""}</footer>`;
+  $$("[data-pv]", el).forEach(async x => { const q = lRef(x.dataset.pv); if (!q) return; try { const K = await book(q[0]); x.textContent = (K.BSB[q[1] - 1] || [])[q[2] - 1] || ""; } catch (e) { x.textContent = ""; } });
+}
+const lPassageLabel = ps => { const p = String(ps).split(".").map(Number); return B[p[0]] ? refLabel(p[0], p[1], 1).replace(/:1$/, "") : ""; };
+document.addEventListener("keydown", e => { if (!LPRES) return; if (e.key === "Escape") { LPRES = false; renderPresenter(); } else if (isLeader() && lessonLive() && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === " ")) { e.preventDefault(); lessonStep(e.key === "ArrowLeft" ? -1 : 1); } });
+/* ---------- lessons list ---------- */
+function lessonsOv() {
+  if (!GID) { toast("Join or start a group to use lessons"); return; }
+  if (LESSON_OFF) { openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p>Lessons need the latest database update. In Supabase, open <b>SQL Editor</b>, paste the whole <i>schema.sql</i>, and run it.</p></div>`); return; }
+  const all = Object.values(LESSONS).sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+  const live = all.filter(l => l.status === "live"), drafts = all.filter(l => l.status === "draft"), done = all.filter(l => l.status === "done");
+  const item = (l, btns) => `<div class="lli"><div class="llt"><b>${esc(l.title)}</b><small>${esc([lPassageLabel(l.passage), `${l.steps.length} steps`, l.taught_at ? new Date(l.taught_at).toLocaleDateString() : ""].filter(Boolean).join(" · "))}</small></div><div class="llb">${btns}</div></div>`;
+  openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   ${isLeader() ? `<div class="frow" style="margin:0 0 14px"><button class="btn" data-a="lnew">New lesson on ${esc(chapterTitle())}</button></div>` : ""}
+   ${live.length ? `<div class="lbl">Live now</div>${live.map(l => item(l, `<button class="chip" data-a="ljoin" data-l="${l.id}">Open</button>`)).join("")}` : ""}
+   ${isLeader() ? `<div class="lbl">Drafts</div>${drafts.map(l => item(l, `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button><button class="chip" data-a="ldel" data-l="${l.id}">Delete</button>`)).join("") || `<p class="tip">No drafts yet.</p>`}` : ""}
+   <div class="lbl">Past lessons</div>${done.map(l => item(l, `<button class="chip" data-a="lrecap" data-l="${l.id}">Recap</button>${isLeader() ? `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button>` : ""}`)).join("") || `<p class="tip">Lessons you've taught will be kept here, with everyone's answers.</p>`}
+   ${!isLeader() ? `<p class="tip">Leaders prepare lessons. When one starts, you'll see it beside the Bible.</p>` : ""}</div>`);
+}
+function lessonRecapOv(id) {
+  const l = LESSONS[id]; if (!l) return;
+  const g = GROUPS.find(x => x.id === GID) || {};
+  openOv(`<div class="dh"><h3>Lesson recap</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db" id="lrecap">
+   <div class="lrh"><small>${esc((g.name || "").toUpperCase())}${l.taught_at ? " · " + esc(new Date(l.taught_at).toLocaleDateString()) : ""}</small><h2>${esc(l.title)}</h2><p>${esc([lPassageLabel(l.passage), "taught by " + nameOf(l.author)].filter(Boolean).join(" · "))}</p>
+   <div class="frow"><button class="btn" data-a="lreview" data-l="${l.id}">Go through it again</button><button class="btn ghost" data-a="lprint" data-l="${l.id}">Save as PDF</button></div></div>
+   ${l.steps.map((s, i) => { const ans = Object.values(LANS[lAnsKey(l.id, s.id)] || {}); return `<div class="lrs"><span class="lnum">${i + 1}</span><div><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<span class="lrr">${esc(lRefLabel(s.ref))}</span>` : ""}<h4>${esc(s.title || "")}</h4>${s.body ? `<p>${esc(s.body)}</p>` : ""}${s.kind === "ref" && s.target ? `<p><b>${esc(lRefLabel(s.target))}</b></p>` : ""}${ans.length ? `<div class="lrans"><b>${ans.length} answer${ans.length === 1 ? "" : "s"}</b>${ans.map(a => `<div>${s.anon && !isLeader() ? "" : `<i>${esc(nameOf(a.author))}:</i> `}${esc(a.body)}</div>`).join("")}</div>` : ""}</div></div>`; }).join("")}</div>`);
+}
+async function lessonPrint(id) {
+  const l = LESSONS[id]; if (!l) return; const g = GROUPS.find(x => x.id === GID) || {};
+  let el = $("#printv"); if (!el) { el = document.createElement("div"); el.id = "printv"; document.body.append(el); }
+  const verse = async r => { const p = lRef(r); if (!p) return ""; try { const K = await book(p[0]); return (K.BSB[p[1] - 1] || [])[p[2] - 1] || ""; } catch (e) { return ""; } };
+  let h = `<h1>${esc(l.title)}</h1><p class="pm">${esc([g.name, lPassageLabel(l.passage), l.taught_at ? new Date(l.taught_at).toLocaleDateString() : ""].filter(Boolean).join(" · "))}</p>`;
+  for (const [i, s] of l.steps.entries()) {
+    const ans = Object.values(LANS[lAnsKey(l.id, s.id)] || {});
+    h += `<section><h2>${i + 1}. ${esc(s.title || LKINDS[s.kind][0])}</h2>${s.ref ? `<p class="pv"><b>${esc(lRefLabel(s.ref))}</b> ${esc(await verse(s.ref))}</p>` : ""}${s.body ? `<p>${esc(s.body)}</p>` : ""}${s.kind === "ref" && s.target ? `<p class="pv"><b>${esc(lRefLabel(s.target))}</b> ${esc(await verse(s.target))}</p>` : ""}${s.kind === "q" ? (ans.length ? `<ul>${ans.map(a => `<li>${s.anon ? "" : esc(nameOf(a.author)) + ": "}${esc(a.body)}</li>`).join("")}</ul>` : `<div class="lines"></div>`) : ""}</section>`;
+  }
+  el.innerHTML = h + `<p class="pm">Scripture quotations are from the Berean Standard Bible (public domain). Made with Fellowscript.</p>`;
+  document.body.classList.add("printing"); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("printing"), 400); }, 60);
+}
+/* ---------- actions ---------- */
+async function lessonStep(d) {
+  const l = lessonLive(); if (!l) return; const at = Math.max(0, Math.min(l.steps.length - 1, l.at + d)); if (at === l.at) return;
+  l.at = at; const s = l.steps[at], p = s && lRef(s.ref);
+  if (p) go(p[0], p[1], p[2]); else lessonRefresh();
+  const { error } = await SB.from("lessons").update({ at }).eq("id", l.id); if (error) toast("Couldn't move the lesson forward. Check your connection.");
+}
+async function lessonAction(a, d, t) {
+  switch (a) {
+    case "lessons": lessonsOv(); return true;
+    case "lnew": {
+      const steps = [], { data, error } = await SB.from("lessons").insert({ group_id: GID, title: `${chapterTitle()} lesson`, passage: `${S.b}.${S.c}`, steps }).select().single();
+      if (error) { if (lessonsFail(error)) { lessonsOv(); return true; } toast(error.message); return true; }
+      LESSONS[data.id] = normLesson(data); LEDIT = data.id; LSEL = null; LREV = null; closeOv(); if (narrow()) { S.tab = "lesson"; openSheet(); } else if (!LAY().side) { S.lay.side = true; S.side = true; applyLook(); } panel(); applyLessonPins(); return true;
+    }
+    case "ledit": { const l = LESSONS[d.l]; if (!l) return true; LEDIT = l.id; LSEL = null; LREV = null; closeOv(); const p = String(l.passage).split(".").map(Number); if (B[p[0]] && (p[0] !== S.b || p[1] !== S.c)) go(p[0], p[1] || 1); if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); applyLessonPins(); return true; }
+    case "lclose": await lessonSaveNow(LEDIT); LEDIT = null; LSEL = null; if (narrow()) closeSheet(); panel(); applyLessonPins(); return true;
+    case "ldel": { const l = LESSONS[d.l]; if (!l || !confirmDel(t)) return true; const { error } = await SB.from("lessons").delete().eq("id", l.id); if (error) { toast(error.message); return true; } delete LESSONS[l.id]; if (LEDIT === l.id) LEDIT = null; lessonsOv(); return true; }
+    case "lsel": LSEL = LSEL === d.s ? null : d.s; { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s), p = s && lRef(s.ref); if (LSEL && p) go(p[0], p[1], p[2]); else { panel(); applyLessonPins(); } } return true;
+    case "laddstep": { const l = LESSONS[LEDIT]; if (!l) return true; if (l.steps.length >= 60) { toast("A lesson can have up to 60 steps"); return true; } const s = { id: lNewId(), kind: d.k, ref: `${S.b}.${S.c}.${S.v || 1}`, title: "", body: "" }; if (d.k === "q") s.collect = true;
+      const after = l.steps.reduce((k, x, i) => { const p = lRef(x.ref); return p && (p[0] < S.b || (p[0] === S.b && (p[1] < S.c || (p[1] === S.c && p[2] <= (S.v || 1))))) ? i + 1 : k; }, 0);
+      l.steps.splice(after, 0, s); LSEL = s.id; lessonSaveSoon(l); panel(); applyLessonPins(); setTimeout(() => $(`[data-lf="title"][data-s="${s.id}"]`)?.focus(), 60); return true; }
+    case "lmove": { const l = LESSONS[LEDIT]; if (!l) return true; const i = l.steps.findIndex(x => x.id === d.s), j = i + +d.d; if (i < 0 || j < 0 || j >= l.steps.length) return true; [l.steps[i], l.steps[j]] = [l.steps[j], l.steps[i]]; lessonSaveSoon(l); panel(); applyLessonPins(); return true; }
+    case "ldelstep": { const l = LESSONS[LEDIT]; if (!l) return true; l.steps = l.steps.filter(x => x.id !== d.s); if (LPRIV[l.id]) delete LPRIV[l.id][d.s]; LSEL = null; lessonSaveSoon(l); panel(); applyLessonPins(); return true; }
+    case "lsetref": { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s); if (!s) return true; s.ref = `${S.b}.${S.c}.${S.v || 1}`; lessonSaveSoon(l); panel(); applyLessonPins(); return true; }
+    case "lclrref": { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s); if (!s) return true; s.ref = ""; lessonSaveSoon(l); panel(); applyLessonPins(); return true; }
+    case "ltog": { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s); if (!s) return true; s[d.k] = !s[d.k]; t.setAttribute("aria-pressed", !!s[d.k]); lessonSaveSoon(l); return true; }
+    case "lpreview": { const l = LESSONS[LEDIT]; if (!l || !l.steps.length) { toast("Add a step first"); return true; } await lessonSaveNow(l.id); LREV = { id: l.id, i: Math.max(0, l.steps.findIndex(s => s.id === LSEL)), preview: true }; LEDIT = null; panel(); applyLessonPins(); return true; }
+    case "lprevend": { const id = LREV && LREV.id; LREV = null; LEDIT = id; panel(); applyLessonPins(); return true; }
+    case "lreview": LREV = { id: d.l, i: 0 }; closeOv(); { const l = LESSONS[d.l], p = l && l.steps[0] && lRef(l.steps[0].ref); if (p) go(p[0], p[1], p[2]); } if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); applyLessonPins(); return true;
+    case "lrevend": LREV = null; if (narrow()) closeSheet(); panel(); applyLessonPins(); return true;
+    case "lstep": {
+      if (LREV) { const l = LESSONS[LREV.id]; LREV.i = Math.max(0, Math.min(l.steps.length - 1, LREV.i + +d.d)); const p = lRef((l.steps[LREV.i] || {}).ref); if (p) go(p[0], p[1], p[2]); else { panel(); applyLessonPins(); } if (LPRES) renderPresenter(); return true; }
+      if (isLeader()) await lessonStep(+d.d); return true;
+    }
+    case "lpin": { const i = +d.i; if (LEDIT) { const l = LESSONS[LEDIT]; LSEL = l.steps[i] && l.steps[i].id; panel(); applyLessonPins(); return true; } const v = lessonView(); if (v && v.mode !== "live") { LREV.i = i; panel(); applyLessonPins(); return true; } if (v && isLeader() && v.mode === "live") { await lessonStep(i - v.l.at); return true; } if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } return true; }
+    case "lgo": { const p = lRef(d.r); if (p) go(p[0], p[1], p[2]); return true; }
+    case "lstart": {
+      const l = LESSONS[d.l]; if (!l || !l.steps.length) return true; await lessonSaveNow(l.id);
+      for (const o of Object.values(LESSONS)) if (o.status === "live" && o.id !== l.id) await SB.from("lessons").update({ status: "done" }).eq("id", o.id);
+      const { error } = await SB.from("lessons").update({ status: "live", at: 0 }).eq("id", l.id); if (error) { toast(error.message); return true; }
+      l.status = "live"; l.at = 0; l.taught_at = new Date().toISOString(); LEDIT = null; LSEL = null; LREV = null;
+      if (!S.teach) { S.teach = true; LTEACH_SET = true; save(); }
+      const p = lRef(l.steps[0].ref); if (p) go(p[0], p[1], p[2]); cloudMoved(true); panel(); applyLessonPins(); renderLessonBar(); toast("Your group can now follow the lesson"); return true;
+    }
+    case "lend": { const l = lessonLive(); if (!l) return true; const { error } = await SB.from("lessons").update({ status: "done" }).eq("id", l.id); if (error) { toast(error.message); return true; } l.status = "done"; if (LTEACH_SET) { S.teach = false; LTEACH_SET = false; save(); cloudMoved(true); } LPRES = false; renderPresenter(); panel(); applyLessonPins(); renderLessonBar(); toast("Lesson ended. The recap is under Lessons."); return true; }
+    case "ljoin": closeOv(); LREV = null; OWNVIEW = false; { const l = LESSONS[d.l]; if (l) lessonFollow(l, false); } if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); return true;
+    case "lopen": S.tab = "lesson"; panel(); openSheet(); return true;
+    case "lpres": LPRES = true; renderPresenter(); return true;
+    case "lpresx": LPRES = false; renderPresenter(); return true;
+    case "lrecap": lessonRecapOv(d.l); return true;
+    case "lprint": lessonPrint(d.l); return true;
+    case "lanswer": {
+      const box = t.closest(".lans") && $(".lansin", t.closest(".lans")), body = (box && box.value || "").trim().slice(0, 1000); if (!body) { box && box.focus(); return true; }
+      t.disabled = true; const { error } = await SB.from("lesson_answers").upsert({ lesson_id: d.l, step_id: d.s, body }); t.disabled = false;
+      if (error) { toast(error.message); return true; }
+      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, body, created_at: new Date().toISOString() };
+      box.blur(); lessonRefresh(true); toast("Answer sent"); return true;
+    }
+  }
+  return false;
+}
+function confirmDel(t) { if (t.dataset.sure) return true; t.dataset.sure = "1"; t.textContent = "Tap again to delete"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = "Delete"; } }, 4000); return false; }

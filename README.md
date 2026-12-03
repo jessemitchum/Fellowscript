@@ -19,6 +19,8 @@ A free, open-source Bible study app for churches and small groups:
   - shared markup and tags
   - live cursors that show where everyone is reading, and **Follow** to move with the leader
   - **Teach with my layout**: a leader's windows and verse show on everyone's screen, and anyone can switch back with **My view**
+  - **Lessons**: leaders prepare a lesson as steps tied to verses (teaching points, questions, cross-references, pictures, prayer and application) with private notes only they see, then teach it step by step. Everyone's Bible moves with the lesson; questions can collect answers (with or without names); a dark **Presenter view** for a TV shows the verse, the step and the group code; afterwards there's a recap with everyone's answers and a printable handout
+  - **Save my account with Google** (optional): guests can keep their name, groups and notes on any device
 
 Everyone shows up as their first name and last initial, like "Jesse M."
 
@@ -92,8 +94,28 @@ Whoever starts a group is its **leader**. Leaders can:
 - download the group's notes
 - delete the group (Group › Delete this group). Everyone's notes and replies are kept as their own private notes.
 - turn on **Teach with my layout** (Layout button) so the group sees the same windows and verse
+- prepare and teach **lessons** (the Lessons button, or Group › Prepare or teach a lesson)
 
-**Updating from an earlier version?** Run the whole of `supabase/schema.sql` again in the SQL Editor (it's safe to re-run). That adds the table for shared markup. Until you do, markup still works but stays on each person's device.
+**Updating from an earlier version?** Run the whole of `supabase/schema.sql` again in the SQL Editor (it's safe to re-run). That adds the tables for shared markup and lessons. Until you do, markup still works but stays on each person's device, and Lessons asks you to run the update.
+
+### Optional: "Save my account with Google"
+People join with just a name, and stay signed in on that one device. Turning on Google lets them save their account and get back in on any phone or computer. A personal Gmail account is fine for setting this up. It takes about 15 minutes, on a computer.
+
+**In Google Cloud** (console.cloud.google.com, signed in with any Google account):
+1. Create a project, for example "Fellowscript".
+2. **APIs & Services › OAuth consent screen** (also called **Google Auth Platform**): choose **External**. App name "Fellowscript", your email for support and developer contact. Under **Branding › Authorized domains**, add `fellowscript.org` (your domain). No logo is needed; adding one makes Google review the app.
+3. **Clients › Create client › Web application**.
+   - Authorized JavaScript origins: `https://fellowscript.org`
+   - Authorized redirect URIs: the **Callback URL** shown in Supabase under **Authentication › Sign In / Providers › Google** (it looks like `https://abcd1234.supabase.co/auth/v1/callback`).
+   Google shows a **Client ID** and a **Client secret**.
+4. **Audience**: tap **Publish app**. Until you do, only the test users you list can sign in.
+
+**In Supabase:**
+1. **Authentication › Sign In / Providers › Google**: switch it on, paste the Client ID and Client secret, and save. The secret goes only here. Never put it in `config.js` or anywhere in the website.
+2. On the same page (**Sign In / Providers**, under the user settings), switch on **Allow manual linking**. That's what lets a guest attach Google to the account they already have.
+3. **Authentication › URL Configuration**: Site URL `https://fellowscript.org`, and add `https://fellowscript.org/**` under Redirect URLs.
+
+That's all. The app checks for Google by itself: the buttons appear in **Group › Account** and on the join screen as soon as it's switched on. To hide them again, add `googleSignIn: false` to `config.js`.
 
 ## 3. How your Bible study notes are kept safe
 
