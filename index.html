@@ -659,6 +659,19 @@ textarea.field,input.field{font-family:var(--ui)}
 .rreasons{display:flex;flex-direction:column;gap:2px}.rreason{display:flex;align-items:center;gap:10px;padding:9px 4px;font:500 14.5px var(--ui);color:var(--ink);border-bottom:1px solid var(--line)}.rreason input{width:18px;height:18px;accent-color:var(--acc)}
 .cpriv{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--hover)}.cprivh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cprivh b{font:700 14px var(--ui)}.okc{color:var(--acc);font-weight:700}
 .tsbox{margin:4px 0}.tsbox:empty{display:none}
+
+/* place names */
+.w.plc{text-decoration:underline dotted color-mix(in srgb,var(--acc) 70%,transparent);text-decoration-thickness:1.5px;text-underline-offset:4px;cursor:pointer}
+body.noplc .w.plc{text-decoration:none}
+.plcard{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card);margin:0 0 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.plimg{display:block;aspect-ratio:2/1;max-height:190px;background:var(--hover);overflow:hidden}.plimg img{width:100%;height:100%;object-fit:cover;display:block}
+.plb{padding:12px 16px 14px}.pllbl{font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.plb h3{margin:2px 0 2px;font:800 22px var(--ui);letter-spacing:-.02em;color:var(--ink)}.plsub{margin:0 0 10px;font:500 13px var(--ui);color:var(--mute)}
+.plmap{position:relative;width:100%;max-width:320px;height:150px;overflow:hidden;border-radius:12px;background:#dfe9ee}
+.plmap img{position:absolute;width:256px;height:256px;max-width:none}
+.pldot{position:absolute;left:160px;top:75px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 3px #fff,0 2px 8px rgba(0,0,0,.35)}
+.plcred{margin:8px 0 10px;font:500 11px var(--ui);color:var(--faint)}.plcred a{color:inherit}
+.plgo{text-decoration:none;display:inline-flex}
 /* home */
 .homev{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 24px 140px}
 body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:none!important}
@@ -831,9 +844,9 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612031402"></script>
-<script src="config.js?v=202612031402"></script>
-<script src="cloud.js?v=202612031402"></script>
+<script src="supabase.js?v=202612031503"></script>
+<script src="config.js?v=202612031503"></script>
+<script src="cloud.js?v=202612031503"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -966,7 +979,7 @@ async function render(opts={}){
   readEl.classList.toggle("par",S.tr==="BOTH"||S.tr==="BX");
   if(opts.scroll==="keep")showVerse();
   else if(opts.scroll!==false){if(S.v>1){const el=$(`.v[data-v="${S.v}"]`,readEl);if(el)el.scrollIntoView({block:"center"})}else readEl.scrollTop=0}
-  markSel();markNotes();applyGHL();applyMarks();if(typeof applyLessonPins==="function")applyLessonPins();renderPeers();if(typeof renderCallCard==="function")renderCallCard();mselRender();applyTrace();panel();
+  markSel();markNotes();applyGHL();applyMarks();if(typeof applyLessonPins==="function")applyLessonPins();renderPeers();if(typeof renderCallCard==="function")renderCallCard();mselRender();applyPlaces();applyTrace();panel();
   orig(b).catch(()=>{});study(b).catch(()=>{});
 }
 function step(d){let{b,c}=S;c+=d;if(c<1){if(b===0)return;b--;c=B[b][5]}else if(c>B[b][5]){if(b===65)return;b++;c=1}return{b,c}}
@@ -1045,7 +1058,7 @@ const SVG=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
 const WIC={book:SVG('<path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/>'),users:SVG('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/>'),lang:SVG('<path d="M4 6h9M8.5 4v2c0 4-2 7-5 8.5M6 10c1.2 2 3.2 3.6 5.5 4.5"/><path d="M13 20l3.5-9 3.5 9M14.2 17h4.6"/>'),note:SVG('<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>'),cam:SVG('<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'),here:SVG('<circle cx="12" cy="10" r="3"/><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/>'),share:SVG('<path d="M12 4v11M7.5 8.5L12 4l4.5 4.5M5 14v5h14v-5"/>'),lay:SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14 4.5v15M14 10h6.5"/>')};
 IC.plus=SVG('<path d="M12 5v14M5 12h14"/>');IC.minus=SVG('<path d="M6 12h12"/>');IC.up=SVG('<path d="M6 15l6-6 6 6"/>');IC.down=SVG('<path d="M6 9l6 6 6-6"/>');
 const WINS={study:["Verse study",WIC.note],group:["Group notes",WIC.users],tyndale:["Tyndale notes",WIC.book],orig:["Greek & Hebrew",WIC.lang],kjv:["Second translation",WIC.book]};
-const DEFLAY={arr:"study",side:true,order:["study","group","tyndale","orig","kjv"],on:{study:1},call:1,here:1,text:{cur:1,ghl:1,nm:1,gmk:1}};
+const DEFLAY={arr:"study",side:true,order:["study","group","tyndale","orig","kjv"],on:{study:1},call:1,here:1,text:{cur:1,ghl:1,nm:1,gmk:1,plc:1}};
 const ARRS={focus:["Focus",[1]],study:["Study",[3,2]],classroom:["Classroom",[2,2]],video:["Video first",[2,3]],parallel:["Parallel",[2,2,1.4]]};
 const cloneLay=l=>JSON.parse(JSON.stringify(l));
 function fixLay(l){l=Object.assign(cloneLay(DEFLAY),l||{});l.text=Object.assign({},DEFLAY.text,l.text||{});l.on=Object.assign({},l.on||{});const o=(l.order||[]).filter(x=>WINS[x]);for(const k of DEFLAY.order)if(!o.includes(k))o.push(k);l.order=o;return l}
@@ -1091,7 +1104,7 @@ function layoutOv(){
    <div class="lrow"><span class="wi">${WIC.cam}</span><span class="t">Video call in the column<small>Off: the call floats over the page</small></span>${tg("lcall",l.call)}</div>
    <div class="lrow"><span class="wi">${WIC.here}</span><span class="t">Who’s here bar</span>${tg("lhere",l.here)}</div>
    <div class="lbl" style="margin-top:22px">On the text</div>
-   ${trow("cur","Live cursors","Where others are reading")}${trow("ghl","Group highlights")}${trow("gmk","Group markup &amp; tags")}${trow("nm","Note markers","A dot on verses with notes")}
+   ${trow("cur","Live cursors","Where others are reading")}${trow("ghl","Group highlights")}${trow("gmk","Group markup &amp; tags")}${trow("nm","Note markers","A dot on verses with notes")}${trow("plc","Place names","Tap a place for its photo and map")}
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="lfs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="lfs" data-d="1" aria-label="Larger text">A+</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="ltheme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
    ${isL?`<div class="teach"><div class="lrow"><span class="wi">${WIC.share}</span><span class="t">Teach with my layout</span>${tg("teach",S.teach)}</div><p>${esc(typeof groupName==="function"?groupName():"Your group")} will see the windows you choose here, opened to your verse. Anyone can switch back to their own view.</p>${S.teach?`<p><b>${Object.keys(PEERS||{}).length}</b> ${Object.keys(PEERS||{}).length===1?"person is":"people are"} here now.</p>`:""}</div>`:inG?`<p class="tip" style="margin-top:16px">When a leader turns on “Teach with my layout,” your screen follows theirs. You can switch back with “My view.”</p>`:""}
@@ -1351,6 +1364,7 @@ function wordHead(){if(!W)return"";const k=`${W.tr}|${S.b}.${S.c}.${W.v}.${W.i}`
 async function wordView(b,c,v){
   const r=await sourcesFor(b,c,v),he=r.he,[L,M,C]=await Promise.all([lex(he),morph(),conc().catch(()=>({}))]);
   let h="";
+  if(W&&W.pl!=null&&txtOn("plc"))h+=await placeCard(W.pl);
   if(W){const k=`${W.tr}|${b}.${c}.${W.v}.${W.i}`,cw=S.whl[k];
     h+=wordHead();
     if(r.kjv&&r.list.length)h+=`<p class="tip" style="margin:-4px 0 10px">Matched through the BSB wording of this verse.</p>`;}
@@ -1456,7 +1470,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 2.3.2 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 2.4 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), photos from Wikimedia Commons contributors (credited on each photo) and map tiles © OpenStreetMap contributors.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
@@ -1553,6 +1567,46 @@ document.addEventListener("pointerdown",e=>{const vn=e.target.closest&&e.target.
  LPRESS=setTimeout(()=>{LPRESSED=true;S.v=S.v||v;if(MSEL&&MSEL.vs.has(v))return;mselToggle(v);if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){};closeSheet()},450)});
 ["pointerup","pointercancel","pointermove"].forEach(ev=>document.addEventListener(ev,e=>{if(ev==="pointermove"&&!(e.movementX*e.movementX+e.movementY*e.movementY>36))return;clearTimeout(LPRESS)}));
 
+
+/* ---------- place names, from Every Place ---------- */
+const EP_URL=((window.MIMETES_CONFIG||{}).everyPlaceUrl||"https://keyportbiblechurch.github.io/Every-Place-/").replace(/\/?$/,"/");
+let EPD=null,EPIDX=null,EPPH=null,EPOFF=false;
+function epData(){if(EPD)return EPD;EPD=fetch(EP_URL+"data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{const idx={};d.places.forEach((p,i)=>(p[9]||[]).forEach(r=>{(idx[r]||(idx[r]=[])).push(i)}));EPIDX=idx;return d}).catch(e=>{EPD=null;EPOFF=true;throw e});return EPD}
+function epPhotos(){if(EPPH)return EPPH;EPPH=fetch(EP_URL+"photos.json").then(r=>r.json()).catch(e=>{EPPH=null;return{}});return EPPH}
+const epNorm=w=>String(w).toLowerCase().replace(/[’']s$/,"").replace(/[^a-zÀ-ɏ-]/g,"");
+async function applyPlaces(){
+  if(!txtOn("plc")||EPOFF||typeof readEl==="undefined"||!cur)return;
+  let d;try{d=await epData()}catch(e){return}
+  const code=(d.books[S.b]||[])[0];if(!code)return;
+  for(const vEl of $$('.v[data-tr="BSB"],.v[data-tr="KJV"]',readEl)){
+    if(vEl.dataset.plc)continue;vEl.dataset.plc="1";
+    const list=EPIDX[`${code}.${S.c}.${vEl.dataset.v}`];if(!list)continue;
+    const ws=$$(".w",vEl),nw=ws.map(w=>epNorm(w.textContent));
+    for(const i of list){const p=d.places[i];
+      for(const name of [p[2],...(p[10]||[])]){const tk=name.split(/\s+/).map(epNorm).filter(Boolean);if(!tk.length)continue;
+        for(let j=0;j+tk.length<=ws.length;j++){if(tk.every((t,k)=>nw[j+k]===t)&&!ws[j].dataset.pl){for(let k=0;k<tk.length;k++){ws[j+k].classList.add("plc");ws[j+k].dataset.pl=i}}}}}
+  }
+}
+function epMap(lat,lon){
+  const z=7,n=2**z,x=(lon+180)/360*n*256,lr=lat*Math.PI/180,y=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n*256;
+  const W=320,H=150,L=x-W/2,T=y-H/2;let h="";
+  for(let tx=Math.floor(L/256);tx<=Math.floor((L+W)/256);tx++)for(let ty=Math.floor(T/256);ty<=Math.floor((T+H)/256);ty++)
+    h+=`<img src="https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png" alt="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="left:${Math.round(tx*256-L)}px;top:${Math.round(ty*256-T)}px">`;
+  return `<div class="plmap" aria-hidden="true">${h}<i class="pldot"></i></div>`;
+}
+async function placeCard(i){
+  let d;try{d=await epData()}catch(e){return""}
+  const p=d.places[i];if(!p)return"";
+  const ph=((await epPhotos())[i]||[])[0];
+  const sure=p[5]>=900?"":p[5]>=300?" · location likely":" · location uncertain";
+  const today=p[8]&&p[8]!==p[2]?`Today: ${esc(p[8])} · `:"";
+  return `<div class="plcard">${ph?`<a class="plimg" href="${esc(ph[1]||ph[0])}" target="_blank" rel="noopener"><img src="${esc(ph[0])}" alt="${esc(ph[2]||p[2])}" loading="lazy" referrerpolicy="no-referrer"></a>`:""}
+   <div class="plb"><div class="pllbl">Place</div><h3>${esc(p[2])}</h3><p class="plsub">${today}${esc(p[6]||"place")}${sure} · ${p[9].length} verse${p[9].length===1?"":"s"}</p>
+   ${epMap(p[4],p[3])}
+   <p class="plcred">${ph?`Photo: <a href="${esc(ph[5])}" target="_blank" rel="noopener">${esc(ph[3]||"Wikimedia Commons")}</a>, ${esc(ph[4]||"")} · `:""}Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Location: OpenBible.info</p>
+   <a class="btn plgo" href="${EP_URL}#place-${encodeURIComponent(p[1])}" target="_blank" rel="noopener">Open in Every Place</a></div></div>`;
+}
+
 /* ---------- utils ---------- */
 let toastT;function toast(m){clearTimeout(toastT);$(".toast")?.remove();const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);toastT=setTimeout(()=>t.remove(),2200)}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||"Copied")}catch(e){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.append(a);a.select();try{document.execCommand("copy");toast("Copied")}catch(_){toast("Couldn't copy")}a.remove()}}
@@ -1567,7 +1621,7 @@ document.addEventListener("click",async e=>{
     if(e.shiftKey&&!narrow()){mselRange(MSEL&&MSEL.vs.size?mselList()[0]:(S.v||vv),vv);return}
     if((e.metaKey||e.ctrlKey)&&!narrow()){if(!MSEL&&S.v&&S.v!==vv)mselToggle(S.v);mselToggle(vv);return}
     if(MSEL&&MSEL.b===S.b&&MSEL.c===S.c&&MSEL.vs.size){mselToggle(vv);return}}
-  if(t.classList.contains("w")){const vEl=t.closest(".v");S.v=+vEl.dataset.v;W={tr:vEl.dataset.tr,v:S.v,i:+t.dataset.i,text:t.textContent};SRC=null;S.tab="word";save();markSel();panel();openSheet();return}
+  if(t.classList.contains("w")){const vEl=t.closest(".v");S.v=+vEl.dataset.v;W={tr:vEl.dataset.tr,v:S.v,i:+t.dataset.i,text:t.textContent,pl:t.dataset.pl!=null?+t.dataset.pl:null};SRC=null;S.tab="word";save();markSel();panel();openSheet();return}
   if(t.classList.contains("vn")){const v=+t.closest(".v").dataset.v;S.v=v;W=null;SRC=null;if(S.tab==="word")S.tab="notes";save();markSel();panel();openSheet();return}
   const a=t.dataset.a,d=t.dataset;
   if(CLOUD_ON&&typeof cloudAction==="function"){try{if(await cloudAction(a,d,t))return}catch(err){toast(err&&err.message?err.message:"Something went wrong");return}}
@@ -1601,7 +1655,7 @@ document.addEventListener("click",async e=>{
     case"lside":S.lay.side=!S.lay.side;layChanged();break;
     case"lcall":S.lay.call=S.lay.call?0:1;layChanged();break;
     case"lhere":S.lay.here=S.lay.here?0:1;layChanged();break;
-    case"ttxt":S.lay.text[d.k]=S.lay.text[d.k]?0:1;if(d.k==="ghl")S.showGhl=!!S.lay.text.ghl;layChanged();if(typeof renderPeers==="function")renderPeers();break;
+    case"ttxt":S.lay.text[d.k]=S.lay.text[d.k]?0:1;if(d.k==="plc"){$$(".w.plc").forEach(x=>{x.classList.remove("plc");delete x.dataset.pl});$$(".v[data-plc]").forEach(x=>delete x.dataset.plc);applyPlaces()}if(d.k==="ghl")S.showGhl=!!S.lay.text.ghl;layChanged();if(typeof renderPeers==="function")renderPeers();break;
     case"lfs":S.fs=Math.min(30,Math.max(15,S.fs+ +d.d));save();applyLook();layoutOv();break;
     case"ltheme":S.theme=d.t;save();applyLook();layoutOv();break;
     case"teach":S.teach=!S.teach;save();if(typeof cloudMoved==="function")cloudMoved(true);toast(S.teach?"Your group now sees your layout":"Your group is back to their own layouts");layoutOv();break;

@@ -10,6 +10,7 @@ A free, open-source Bible study app for churches and small groups:
 - **Other languages**: read any of 1,000+ openly available translations from the Free Use Bible API, alone or side by side with the BSB (Thai, Spanish, Polish, Japanese and more)
 - **Highlights** for verses and single words, in five colors
 - **Several verses at once**: select a range (press and hold on a phone, Shift-click on a computer) to highlight, note, comment, copy or share them together
+- **Place names**: places in the text (Nazareth, Galilee, Jerusalem…) are lightly underlined; tap one for a photo, a small map and a link to open it in [Every Place](https://keyportbiblechurch.github.io/Every-Place-/). Locations: OpenBible.info (CC BY 4.0). Photos: Wikimedia Commons contributors. Map tiles: © OpenStreetMap contributors. To point at a different Every Place address, add `everyPlaceUrl: "https://…/"` to config.js.
 - **Share a verse** to Messages, email or social media, with a link straight to it
 - **Scripture fonts**: Friendly, Classic, Book, Traditional, or Easy to read (Atkinson Hyperlegible, made for low vision)
 - **Markup**: underline, wavy underline, circle, box or strike through a word; mark a verse as a key truth, promise, question, gospel or prayer; add #tags and links to other verses
