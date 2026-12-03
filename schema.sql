@@ -574,6 +574,9 @@ end $$;
 
 
 -- ===================== v8: safety =====================
+-- Allow the longer invite codes on existing databases too (create table if not exists doesn't update old rules).
+alter table public.groups drop constraint if exists groups_code_check;
+alter table public.groups add constraint groups_code_check check (code ~ '^[A-Z]{1,3}-[A-Z2-9]{4,8}$');
 -- A leader can give the group a new invite code (the old link stops working).
 create or replace function public.new_code(g uuid) returns text
 language plpgsql security definer set search_path = public as $$
