@@ -1356,8 +1356,10 @@ async function lessonPrint(id) {
   el.innerHTML = h + `<p class="pm">Scripture quotations are from the Berean Standard Bible (public domain). Made with Fellowscript.</p>`;
   // Keep the handout in place until printing is really over: iPhone Safari builds the PDF after print() returns.
   closeOv(); document.body.classList.add("printing");
-  const done = () => { window.removeEventListener("afterprint", done); setTimeout(() => document.body.classList.remove("printing"), 300); };
-  window.addEventListener("afterprint", done);
+  // Some browsers (Chrome on iPhone) say printing is done before they make the PDF, so don't trust that:
+  // the handout stays ready for printing until the next tap or key press in the app.
+  const done = () => { ["pointerdown", "keydown"].forEach(ev => document.removeEventListener(ev, done, true)); document.body.classList.remove("printing"); };
+  setTimeout(() => ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, done, true)), 1500);
   await Promise.all([...$$("img", el)].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   setTimeout(() => window.print(), 120);
 }
