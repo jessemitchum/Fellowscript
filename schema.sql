@@ -693,3 +693,10 @@ grant execute on function public.delete_my_account() to authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.reports;
 exception when duplicate_object or undefined_object then null; end $$;
+
+-- Keep-awake check for the GitHub scheduled job (.github/workflows/keepalive.yml).
+-- Anyone may call it; it reads nothing and returns only the number 1.
+create or replace function public.keepalive() returns int
+language sql stable security invoker as $$ select 1 $$;
+revoke all on function public.keepalive() from public;
+grant execute on function public.keepalive() to anon, authenticated;
