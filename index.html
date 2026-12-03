@@ -777,6 +777,7 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  .tabbar button{width:76px;font-weight:700;font-size:11px}
  .col{padding-bottom:180px}
 }
+.bw{white-space:nowrap;letter-spacing:inherit}
 </style>
 </head>
 <body>
@@ -796,7 +797,7 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg" alt="" width="26" height="26">fellow<i>script</i></div>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
   <span class="brandm" aria-hidden="true"><img src="icon.svg" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -830,9 +831,9 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612031309"></script>
-<script src="config.js?v=202612031309"></script>
-<script src="cloud.js?v=202612031309"></script>
+<script src="supabase.js?v=202612031402"></script>
+<script src="config.js?v=202612031402"></script>
+<script src="cloud.js?v=202612031402"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
