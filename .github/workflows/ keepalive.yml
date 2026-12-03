@@ -1,6 +1,6 @@
 # Keeps the Fellowscript database awake on Supabase's free plan.
 # Supabase pauses free projects after about a week with no database activity.
-# Every 3 days this makes one tiny, read-only request, using the public
+# Every 3 days this calls a tiny keepalive() check in the database, using the public
 # address and public key already in config.js. No secrets are needed.
 name: Keep Supabase awake
 
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: config.js
           sparse-checkout-cone-mode: false
@@ -33,11 +33,12 @@ jobs:
             console.log(c.supabaseUrl.replace(/\/+$/, ""), c.supabaseAnonKey);
           ')
           if [ -z "$SB_URL" ]; then echo "::error::Couldn't read config.js"; exit 1; fi
-          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
-            -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
-            "$SB_URL/rest/v1/groups?select=id&limit=1")
-          echo "Supabase answered with HTTP $code"
-          if [ "$code" != "200" ]; then
-            echo "::error::Supabase didn't answer normally (HTTP $code). The project may already be paused: open supabase.com and click Resume project."
-            exit 1
-          fi
+          code=$(curl -s -o /tmp/answer -w "%{http_code}" --max-time 60 -X POST \
+            -H "apikey: $SB_KEY" -H "Content-Type: application/json" -d '{}' \
+            "$SB_URL/rest/v1/rpc/keepalive")
+          echo "Supabase answered with HTTP $code: $(head -c 200 /tmp/answer)"
+          if [ "$code" = "200" ]; then exit 0; fi
+          if [ "$code" = "404" ]; then echo "::error::The keepalive check isn't in the database yet. In Supabase, open SQL Editor, paste the latest schema.sql and tap Run."; exit 1; fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then echo "::error::Supabase refused the key from config.js (HTTP $code). Check that config.js has the project's public anon or publishable key."; exit 1; fi
+          echo "::error::Supabase didn't answer normally (HTTP $code). It may be paused: open supabase.com and click Resume project."
+          exit 1
