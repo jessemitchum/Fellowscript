@@ -688,7 +688,7 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  .callw.ph .cdesk{display:none}
  .callw.bubble{width:128px;height:172px;border-radius:22px;bottom:auto;left:auto;right:12px;touch-action:none}
  .callw.bubble .callh{display:none}
- .callw.bubble .callf{pointer-events:none}
+ .callw.bubble .callf{pointer-events:none;position:absolute;left:0;top:0;width:390px;height:524px;flex:none;transform:scale(calc(124 / 390));transform-origin:0 0}
  .callw.bubble .cbub{display:block;position:absolute;inset:0;z-index:2;cursor:grab}
  .cbn{position:absolute;left:8px;bottom:8px;right:40px;font:700 11px var(--ui);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .cbx{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:15px;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center}.cbx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -698,7 +698,7 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  .callw.full{inset:0;width:auto;height:auto;border-radius:0;background:#0f1a17;padding:env(safe-area-inset-top) 0 calc(16px + env(safe-area-inset-bottom))}
  .callw.full .callh{background:transparent}
  .callw.full .callf{flex:1;margin:0 10px;border-radius:16px;overflow:hidden}
- .callw.full .ccard{display:block;margin:10px 10px 0;background:#fff;color:var(--ink);border-radius:18px;padding:12px 16px}
+ .callw.full .ccard{display:block;margin:10px 10px 0;background:var(--card);color:var(--ink);border-radius:18px;padding:12px 16px}
  .ccl{display:flex;align-items:center;gap:8px;font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}.ccl button{margin-left:auto;font:700 12.5px var(--ui);letter-spacing:0;text-transform:none;color:var(--acc)}
  .ccard p{margin:4px 0 0;font:500 17px/1.4 var(--serif)}.ccard p.cv{font-weight:400;font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
  .callw.full .cctl{display:flex;justify-content:center;align-items:center;gap:10px;padding-top:12px}
@@ -728,7 +728,7 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  .callw.ph .cmodes{display:none!important}
  .callw.ph .clay{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font:700 13px var(--ui);margin-right:6px;flex:none}
  .callw.ph .clay svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
- .callw.ph .callh{gap:8px;padding:0 8px 0 14px;height:48px}.callw.ph .callh b{font:700 14.5px var(--ui);flex:1}
+ .callw.ph .callh{gap:8px;padding:0 8px 0 14px;height:48px;color:#fff}.callw.ph .callh b{font:700 14.5px var(--ui);flex:1}
  .callw.ph .callh .cleave{height:32px;padding:0 14px;border-radius:16px;font:700 13px var(--ui)}
  /* full screen controls with labels */
  .callw.full .cctl{gap:6px;padding:14px 10px 0}
@@ -749,7 +749,8 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  .callw.min .cb.off{background:#fde8e8;color:#d23c3c}
  .callw.min .cvid{height:40px;padding:0 14px;border-radius:20px;background:var(--accbg);color:var(--acc);font:700 13px var(--ui);flex:none}
  .callw.min .cb.red{background:#e5484d;color:#fff}
- body.incall-min .lbar{bottom:calc(158px + env(safe-area-inset-bottom))}
+ body.incall-min .lbar{bottom:calc(160px + env(safe-area-inset-bottom))}
+ body.incall-min .mselbar{bottom:calc(160px + env(safe-area-inset-bottom))}
  /* bubble */
  .callw.bubble{border:2px solid #fff}
  .cbx{background:rgba(0,0,0,.5)}
@@ -818,9 +819,9 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 </nav>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612030716"></script>
-<script src="config.js?v=202612030716"></script>
-<script src="cloud.js?v=202612030716"></script>
+<script src="supabase.js?v=202612030749"></script>
+<script src="config.js?v=202612030749"></script>
+<script src="cloud.js?v=202612030749"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -1377,7 +1378,8 @@ function tabState(){const m=typeof HOME!=="undefined"&&HOME?"tbhome":sheet.class
 
 /* ---------- overlays ---------- */
 const ov=$("#ov"),dlg=$("#dlg");let lastFocus=null;
-function openOv(html){lastFocus=document.activeElement;ov.classList.remove("drawer","tourov");dlg.innerHTML=html;ov.classList.add("open");setTimeout(()=>($("input",dlg)||$("button",dlg))?.focus(),30)}
+function openOv(html){const wasOpen=ov.classList.contains("open"),y=wasOpen?($(".db",dlg)||{}).scrollTop||0:0;if(!wasOpen)lastFocus=document.activeElement;ov.classList.remove("drawer","tourov");dlg.innerHTML=html;ov.classList.add("open");const db=$(".db",dlg);if(db)db.scrollTop=y;
+ if(!wasOpen)setTimeout(()=>{const f=narrow()?$("[data-a=closeov]",dlg)||$("button",dlg):($("input",dlg)||$("button",dlg));try{f&&f.focus({preventScroll:true})}catch(e){f&&f.focus()}if(db&&!y)db.scrollTop=0},30)}
 function closeOv(){ov.classList.remove("open","drawer","tourov");dlg.innerHTML="";lastFocus?.focus?.()}
 ov.addEventListener("click",e=>{if(e.target===ov)closeOv()});
 function picker(bsel){
@@ -1434,7 +1436,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 2.2 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 2.2.1 (Dec 3) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0.<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}

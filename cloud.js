@@ -412,8 +412,9 @@ let LASTMODE = "";
 function callApplyMode() {
   const f = CALL && CALL.frame; if (!f || LASTMODE === CALLSIZE) return;
   const was = LASTMODE; LASTMODE = CALLSIZE;
-  try { if (narrow() && f.setActiveSpeakerMode) f.setActiveSpeakerMode(CALLSIZE !== "full" || !CALL.grid); } catch (e) {}
-  try { if (CALLSIZE === "min") { f.setLocalVideo(false); f.updateReceiveSettings({ "*": { video: { layer: 0 } } }); } else if (was === "min") f.updateReceiveSettings({ "*": "inherit" }); } catch (e) {}
+  const q = fn => { try { const r = fn(); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) {} };
+  if (narrow() && f.setActiveSpeakerMode) q(() => f.setActiveSpeakerMode(CALLSIZE !== "full" || !CALL.grid));
+  if (CALLSIZE === "min" && was !== "min") q(() => f.setLocalVideo(false));
 }
 function updCallBar() {
   const w = $("#callw"); if (!w) return; const f = CALL && CALL.frame;
@@ -944,9 +945,9 @@ async function cloudAction(a, d, t) {
     case "callmode": $(".cmenu")?.remove(); CALLSIZE = d.m; callShell(); return true;
     case "calllay": callLayMenu(t); return true;
     case "homefollow": { if (typeof showHome === "function") showHome(false); const l = lessonLive(); if (l) { OWNVIEW = false; lessonFollow(l, false); if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } else panel(); } return true; }
-    case "callmic": try { const f = CALL && CALL.frame; if (f) f.setLocalAudio(!f.localAudio()); } catch (e) {} setTimeout(updCallBar, 150); return true;
-    case "callcam": try { const f = CALL && CALL.frame; if (f) f.setLocalVideo(!f.localVideo()); } catch (e) {} setTimeout(updCallBar, 150); return true;
-    case "callgrid": if (CALL) { CALL.grid = !CALL.grid; try { CALL.frame && CALL.frame.setActiveSpeakerMode(!CALL.grid); } catch (e) {} t.setAttribute("aria-pressed", CALL.grid); } return true;
+    case "callmic": try { const f = CALL && CALL.frame; if (f) { const r = f.setLocalAudio(!f.localAudio()); if (r && r.catch) r.catch(() => {}); } } catch (e) {} setTimeout(updCallBar, 150); return true;
+    case "callcam": try { const f = CALL && CALL.frame; if (f) { const r = f.setLocalVideo(!f.localVideo()); if (r && r.catch) r.catch(() => {}); } } catch (e) {} setTimeout(updCallBar, 150); return true;
+    case "callgrid": if (CALL) { CALL.grid = !CALL.grid; try { const r = CALL.frame && CALL.frame.setActiveSpeakerMode(!CALL.grid); if (r && r.catch) r.catch(() => {}); } catch (e) {} t.setAttribute("aria-pressed", CALL.grid); } return true;
     case "callsize": CALLSIZE = CALLSIZE === "big" ? "small" : "big"; callShell(); return true;
     case "callleave": endCall(false); return true;
     case "callretry": endCall(false); setTimeout(joinCall, 300); return true;
