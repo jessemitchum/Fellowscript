@@ -1,29 +1,49 @@
 {
+ "id": "./",
  "name": "Fellowscript",
  "short_name": "Fellowscript",
  "description": "Scripture, studied together: BSB and KJV, Tyndale study notes, Greek and Hebrew, shared notes and video for your Bible study.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#fbfbfa",
+ "orientation": "any",
+ "background_color": "#2e6b5e",
  "theme_color": "#2e6b5e",
  "icons": [
   {
-   "src": "icon-192.png",
+   "src": "icon-192.png?v=26",
    "sizes": "192x192",
    "type": "image/png",
-   "purpose": "any maskable"
+   "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "icon-512.png?v=26",
    "sizes": "512x512",
    "type": "image/png",
-   "purpose": "any maskable"
+   "purpose": "any"
   },
   {
-   "src": "icon.svg",
+   "src": "icon-maskable-192.png?v=26",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-maskable-512.png?v=26",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "apple-touch-icon.png?v=26",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icon.svg?v=26",
    "sizes": "any",
-   "type": "image/svg+xml"
+   "type": "image/svg+xml",
+   "purpose": "any"
   }
  ]
 }
