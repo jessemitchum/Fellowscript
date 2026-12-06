@@ -822,7 +822,7 @@ function mineView(b, c, v, inWin) {
   if (!ME) return signInView();
   if (!PROF) return nameView();
   const g = GROUPS.find(x => x.id === GID);
-  let h = inWin ? `<div class="nwtop">${scopeSegs()}</div>` : "";
+  let h = inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "";
   if (GROUPS.length > 1) h += `<div class="ngsel"><span>Group</span><select id="gsel" aria-label="Group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`;
   if (!g) h += `<div class="nsolo"><span>Your notes are private until you join a group.</span><button data-a="groupov">Join a group</button></div>`;
   if (JOINMSG && !g) h += `<p class="tip" style="color:var(--acc);margin:-6px 0 14px">${esc(JOINMSG)}</p>`;
@@ -851,7 +851,7 @@ function noteCard(n, showRef, c) {
 }
 const OPEN = new Set();
 function localView(b, c, v, inWin, flat) {
-  let h = (inWin ? `<div class="nwtop">${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
+  let h = (inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
   h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span><button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button></div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
   return h + composerHTML(b, c, v, null).replace('class="comp ncomp"', flat ? 'class="comp ncomp flat"' : 'class="comp ncomp"');
 }
