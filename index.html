@@ -5,10 +5,10 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612051613" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612051613" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612051613">
-<link rel="manifest" href="manifest.webmanifest?v=202612051613">
+<link rel="icon" href="favicon.ico?v=202612052302" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612052302" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612052302">
+<link rel="manifest" href="manifest.webmanifest?v=202612052302">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -853,12 +853,160 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  .col{padding-bottom:180px}
 }
 .bw{white-space:nowrap;letter-spacing:inherit}
+/* ===== v2.9: clearer notes panel, chapter notes, home ===== */
+.tools{gap:6px;align-items:center}
+.tools .tdots{display:flex;align-items:center;gap:4px;flex:none}
+.tools .tsp{flex:1;min-width:4px}
+.tools .chip{height:36px;padding:0 13px;font-size:13.5px;font-weight:600}
+.tools .chip.tic{width:36px;padding:0;justify-content:center}
+.tools .chip.tic svg{width:17px;height:17px}
+.mkchip svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mkchip[aria-expanded=true]{background:var(--accbg);color:var(--acc);border-color:transparent}
+.mkb{display:block;margin-top:10px;padding:12px;border-radius:16px;background:var(--hover)}
+.mkb .mkh{font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:2px 2px 8px}
+.mkb .mkr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mkb .mkr:last-child{margin-bottom:0}
+.mkc{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font:600 13px/1.2 var(--ui);color:var(--ink2);white-space:nowrap}
+.mkc svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mkc[aria-pressed=true]{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
+.mkb .mkf{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding-top:10px;border-top:1px solid var(--line);font:500 13px var(--ui);color:var(--mute)}
+.mkb .mkf .segs{margin:0}
+.mkb .segs button{height:32px;padding:0 12px;font-size:13px}
+.tabs{align-items:center;gap:16px}
+.tabs button{height:42px;font-size:14.5px;white-space:nowrap}
+.tabs .tsp{flex:1}
+.tcnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:3px;border-radius:999px;background:var(--accbg);color:var(--acc);font:700 11.5px var(--ui);vertical-align:1px;box-sizing:border-box}
+.segs.nsc{margin:0;flex:none}
+.segs.nsc button{height:30px;padding:0 11px;font-size:12.5px;font-weight:600}
+.nwtop{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+.av{width:28px;height:28px;font:700 10.5px var(--ui);letter-spacing:-.02em}
+.mn{padding:14px 0}
+.mn .who{gap:8px;margin-bottom:6px;flex-wrap:wrap;row-gap:4px}
+.mn .who .tag,.mn .who .lbadge{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;border-radius:999px;font:600 11.5px/1.2 var(--ui);box-sizing:border-box}
+.mn .who button{min-height:30px;padding:0 4px;font-size:13px}
+.mn .t{padding-left:36px}
+.mn .rx,.mn .thread{margin-left:36px}
+.mn .rf,.nwhole{display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;margin:0 8px 0 0;border-radius:999px;background:var(--accbg);color:var(--acc);font:700 12px/1.2 var(--ui);vertical-align:2px;text-decoration:none;box-sizing:border-box}
+.nwhole{background:var(--goldsoft,#f6ecd2);color:var(--ink)}
+.rx{gap:6px;margin-top:10px}
+.rb{height:32px;padding:0 10px;gap:5px;border-radius:999px}
+.rb span{font-size:12.5px}
+.rpl{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;margin-right:-10px;font:600 13.5px var(--ui)}
+.rpl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.thread{margin-top:10px;padding-left:0;border-left:0;display:flex;flex-direction:column;gap:8px}
+.thread .rp{padding:10px 12px;border-radius:14px;background:var(--hover)}
+.thread .rp .who{margin-bottom:3px}
+.thread .rp .av{width:24px;height:24px;font-size:9.5px}
+.thread .rp .t{padding-left:32px;font-size:15px}
+.rcomp{padding:2px 0}
+.nempty2{padding:18px 0 10px;font:16px var(--serif);color:var(--ink2)}
+.nempty2 span{display:block;margin-top:2px;font:14px var(--ui);color:var(--mute)}
+.nchap{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--hover);font:600 14px var(--ui);color:var(--ink);text-align:left}
+.nchap span{flex:1}
+.nchap svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--acc)}
+.nchap .chev{color:var(--faint)}
+.ncopyrow{margin-top:14px}
+.nsolo{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:10px 14px;margin-bottom:6px;border-radius:12px;background:var(--hover);font:500 13.5px var(--ui);color:var(--ink2)}
+.nsolo button{font-weight:700;color:var(--acc);min-height:30px}
+.ngsel{display:flex;align-items:center;gap:10px;margin-bottom:6px;font:600 13px var(--ui);color:var(--mute)}
+.ngsel select{flex:1;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font:500 14px var(--ui);color:var(--ink)}
+/* composer at the bottom */
+.pb.pbm{display:flex;flex-direction:column;padding-bottom:0}
+.ncomp{position:sticky;bottom:0;z-index:2;margin:18px -18px 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;background:var(--card);box-shadow:0 -8px 20px rgba(0,0,0,.04);overflow:visible}
+.pb.pbm .ncomp{margin-top:auto}
+.pb.pbm>.ncomp{margin-top:auto}
+.ncomp.flat{position:static;margin:14px 0 0;padding:0;border:0;box-shadow:none;background:none}
+.pb.pbm>.ncomp.flat{margin-top:14px}
+.pb.pbm>:not(.ncomp):last-of-type{margin-bottom:18px}
+.ncomp textarea{min-height:46px;height:46px;padding:11px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font:16px/1.45 var(--serif);resize:none;transition:height .15s}
+.ncomp:focus-within textarea,.ncomp.on textarea{height:104px;border-color:var(--acc);background:var(--card)}
+.ncomp .cb{border:0;padding:10px 0 0;gap:12px}
+.ncomp .cb .btn{height:40px;padding:0 20px;border-radius:20px;font-weight:700;font-size:14.5px;min-width:0;flex:none}
+.ncomp .nrange{margin-bottom:8px}
+.nsw{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.nsw input{position:absolute;opacity:0;width:1px;height:1px}
+.swt{position:relative;flex:none;width:44px;height:26px;border-radius:13px;background:var(--faint);transition:background .15s}
+.swt::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.nsw input:checked+.swt{background:var(--acc)}
+.nsw input:checked+.swt::after{transform:translateX(18px)}
+.nsw input:focus-visible+.swt{outline:2px solid var(--acc);outline-offset:2px}
+.nsw input:disabled+.swt{opacity:.5}
+.nswl{display:flex;flex-direction:column;min-width:0;flex:1}
+.nswl b{font:700 13.5px/1.25 var(--ui);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nswl small{font:500 12px/1.3 var(--ui);color:var(--mute)}
+.nsw .n,.nsw input:not(:checked)~.nswl .y{display:none}
+.nsw input:not(:checked)~.nswl .n{display:block}
+.nsw input:not(:checked)~.nswl b{color:var(--mute);font-weight:600}
+.side .ncomp,.win .ncomp{margin-left:-18px;margin-right:-18px}
+.wb .ncomp{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+/* group overlay: reading list */
+.wkl2{display:flex;flex-direction:column;gap:6px;margin:4px 0 4px}
+.wki{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.wki b{font:600 15px var(--ui);color:var(--ink)}
+.wki .sp{flex:1}
+.wki .ib{width:34px;height:34px;color:var(--mute)}
+.wkn2{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accbg);color:var(--acc);font:700 11.5px var(--ui);flex:none}
+#wked .frow .btn,#wked .frow .field{height:42px}
+#wked .frow{align-items:center}
+.wk b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wk .wkb{white-space:nowrap;height:30px}
+/* home */
+.hwrap{gap:16px}
+.hcols,.hcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hweek h2{margin:6px 0 2px}
+.hplist{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.hpi{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;text-align:left}
+.hpi b{flex:1;font:700 17px/1.25 var(--ui);letter-spacing:-.01em}
+.hpi .chev{opacity:.7}
+.hpn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22);font:700 12px var(--ui);flex:none}
+.hpnote{margin-top:6px!important}
+.hweek .hnr{gap:12px}
+.hhere{display:flex;align-items:center;gap:8px;min-width:0}
+.hlive{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--ui);white-space:nowrap}
+.hlive i{width:8px;height:8px;border-radius:50%;background:#7ee0b0}
+.havs .hav{box-shadow:0 0 0 2px #286b5b}
+.havs .hav+.hav{margin-left:-6px}
+.hgo svg{width:17px;height:17px}
+.hbtn{height:44px;padding:0 20px}
+.hgrid{grid-template-columns:1fr 1fr;gap:12px}
+.hgrid .hcard{padding:16px}
+.hgrid .hcard:only-child{grid-column:1/-1}
+.hgrid .hlink{flex-direction:column;align-items:flex-start;gap:10px;position:relative}
+.hgrid .hlink .chev{position:absolute;right:0;top:8px}
+.hgrid .hlink small{display:block;margin-top:2px;font:500 13px/1.35 var(--ui);color:var(--mute)}
+.hfeed .hnote{align-items:flex-start;gap:12px;padding:14px 0}
+.hfeed .hnote>.chev{align-self:center;color:var(--faint);flex:none}
+.hnb{flex:1;min-width:0;display:block}
+.hnh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+.hnh b{font:700 14px var(--ui);color:var(--ink)}
+.hnh em{font:500 12.5px var(--ui);font-style:normal;color:var(--mute)}
+.hnh em i{font-style:normal;font-weight:600;color:var(--acc)}
+.hfeed .hnote p{margin:4px 0 0;font:14.5px/1.45 var(--ui)}
+.hms{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.hm{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 11px;border-radius:999px;background:var(--hover);font:600 12.5px/1.2 var(--ui);color:var(--ink2);white-space:nowrap;box-sizing:border-box}
+.hm svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:899px){
+  .tabs{gap:13px}
+  .tabs button{font-size:14px}
+  .segs.nsc button{padding:0 9px}
+  .hweek .hnr{flex-direction:column;align-items:stretch}
+  .hweek .hsp{display:none}
+  .hweek .hgo{justify-content:center;width:100%}
+  .hweek .hnr .hbtn.g{justify-content:center}
+  .tools .tdots .dot{width:24px;height:24px}
+}
+@media (min-width:900px){
+  .hbell{display:none}
+  .hwrap{max-width:1120px}
+  .hcols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+}
+@media (max-width:380px){.tabs{gap:12px}}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612051613" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612052302" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -872,8 +1020,8 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612051613" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612051613" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612052302" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612052302" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -908,9 +1056,9 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612051613"></script>
-<script src="config.js?v=202612051613"></script>
-<script src="cloud.js?v=202612051613"></script>
+<script src="supabase.js?v=202612052302"></script>
+<script src="config.js?v=202612052302"></script>
+<script src="cloud.js?v=202612052302"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -922,7 +1070,7 @@ const bn=b=>B[b][0],ab=b=>B[b][1].split("|")[0];
 const IC={share:'<svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M7 11H5.5A1.5 1.5 0 004 12.5v7A1.5 1.5 0 005.5 21h13a1.5 1.5 0 001.5-1.5v-7a1.5 1.5 0 00-1.5-1.5H17"/></svg>',check:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>',note:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',trace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',expand:'<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'};
 
 /* ---------- state ---------- */
-const DEF={rfont:"friendly",b:42,c:3,v:16,tr:"BSB",tab:"notes",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
+const DEF={rfont:"friendly",b:42,c:3,v:16,tr:"BSB",tab:"mine",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("mimetes1")||"{}"))}catch(e){S={...DEF}}
 const setHash=(h,push)=>{try{if(location.hash!==h)history[push?"pushState":"replaceState"](null,"",h)}catch(e){try{if(push)history.replaceState(null,"",h)}catch(_){}}};
 const save=()=>{try{localStorage.setItem("mimetes1",JSON.stringify(S))}catch(e){}};
@@ -1079,16 +1227,16 @@ async function panel(){
   const host=panelHost(),tok=++panelTok,{b,c}=S,v=S.v||1,vk=`${b}.${c}.${v}`,hv=S.hl[vk],nw=narrow();
   if(!nw)$("#sheetc").innerHTML="";else $("#side").innerHTML="";
   const pin=nw?{}:{notes:winOn("tyndale"),original:winOn("orig"),mine:winOn("group")};
-  const LACT=typeof lessonActive==="function"&&lessonActive();const tabs=[...(nw&&LACT?["lesson"]:[]),...(W||SRC?["word"]:[]),"notes","original","mine"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs.filter(x=>x!=="lesson")[0]||tabs[0]||"");PTAB=tab;
+  const LACT=typeof lessonActive==="function"&&lessonActive();const tabs=[...(nw&&LACT?["lesson"]:[]),...(W||SRC?["word"]:[]),"mine","notes","original"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs.filter(x=>x!=="lesson")[0]||tabs[0]||"");PTAB=tab;
   const dots=(act,cur)=>[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="${act}" data-c="${n}" aria-label="Color ${n}" aria-pressed="${cur==n}"></button>`).join("")+(cur?`<button class="dot x" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"");
   const colB=id=>nw?"":`<button class="ib" data-a="wcol" data-w="${id}" aria-label="${S.wcol[id]?"Expand":"Collapse"}" title="${S.wcol[id]?"Expand":"Collapse"}">${S.wcol[id]?IC.plus:IC.minus}</button><button class="ib" data-a="wmenu" data-w="${id}" aria-label="Window options" aria-haspopup="menu" title="Window options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>`;
-  const tabLbl=t=>t==="lesson"?"Lesson":t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(notesAt(b,c,v).length?` · ${notesAt(b,c,v).length}`:"");
+  const tabLbl=t=>t==="lesson"?"Lesson":t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(()=>{const n=S.mscope==="chapter"?noteList().filter(x=>noteCovers(x,b,c,null)).length:notesAt(b,c,v).length;return n?` <span class="tcnt">${n}</span>`:""})();
   const LM=nw&&tab==="lesson";
   const study=`<div class="pan${LM?" lmode":""}"><div class="ph"><div class="phr"><h2>${LM?(LEDIT?"Lesson prep":"Lesson"):esc(refLabel(b,c,v))}</h2>${nw?`<button class="ib" data-a="bigsheet" aria-label="Expand">${IC.expand}</button><button class="ib" data-a="closesheet" aria-label="Close">${IC.x}</button>`:colB("study")}</div>
-   ${LM?"":`<div class="tools">${dots("hlv",hv)}<span style="width:6px"></span><button class="chip" data-a="copyv">${IC.copy}Copy</button><button class="chip" data-a="sharev">${IC.share}Share</button><button class="chip" data-a="mselstart">${IC.check}Select verses</button></div>
-   ${mkBar()}`}
-   ${tabs.length>1||tab==="word"?`<div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-a="tab" data-t="${t}" aria-selected="${t===tab}">${tabLbl(t)}</button>`).join("")}</div>`:""}</div>
-   ${tab?`<div class="pb" id="pb">${tab==="word"?wordHead():""}<div class="empty">Loading…</div></div>`:""}</div>`;
+   ${LM?"":`<div class="tools"><span class="tdots">${dots("hlv",hv)}</span><span class="tsp"></span><button class="chip tic" data-a="copyv" aria-label="Copy verse" title="Copy verse">${IC.copy}</button><button class="chip tic" data-a="sharev" aria-label="Share verse" title="Share verse">${IC.share}</button><button class="chip mkchip" data-a="mkopen" aria-expanded="${!!(S.mkOpen||W)}" aria-pressed="${!!(S.sym[vref()]||S.tag[vref()]||S.lnk[vref()])}">${MKI.tag}Mark</button></div>
+   ${S.mkOpen||W?mkBar():""}`}
+   ${tabs.length>1||tab==="word"?`<div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-a="tab" data-t="${t}" aria-selected="${t===tab}">${tabLbl(t)}</button>`).join("")}${tab==="mine"?`<span class="tsp"></span>${scopeSegs()}`:""}</div>`:""}</div>
+   ${tab?`<div class="pb${tab==="mine"?" pbm":""}" id="pb">${tab==="word"?wordHead():""}<div class="empty">Loading…</div></div>`:""}</div>`;
   if(nw){host.innerHTML=study}
   else{
     const L=LAY(),order=(L.order||DEFLAY.order).filter(id=>WINS[id]);let h="";
@@ -1101,7 +1249,7 @@ async function panel(){
     const fill=async(id,fn)=>{const el=$("#wb-"+id,host);if(!el||S.wcol[id])return;try{const x=await fn();if(tok===panelTok&&el.isConnected)el.innerHTML=x}catch(e){if(tok===panelTok)el.innerHTML=`<div class="empty">Couldn't load this. <button class="chip" data-a="repanel">Try again</button></div>`}};
     if(LACT)lessonAfterRender(host);
     addGrips();if(typeof tsMount==="function")tsMount();
-    fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v));fill("kjv",()=>kjvView(b,c,v));
+    fill("tyndale",()=>notesView(b,c,v));fill("orig",()=>origView(b,c,v));fill("group",()=>mineView(b,c,v,true));fill("kjv",()=>kjvView(b,c,v));
   }
   const pb=$("#pb",host);if(!pb||(!nw&&S.wcol.study))return;
   try{
@@ -1325,7 +1473,7 @@ const TOUR=[
  ["Make it yours","Tap Layout to choose your windows. Leaders can share their layout so everyone stays on the same page.","layout"]];
 let TOURI=0;
 function tourOv(i){TOURI=i=Math.max(0,Math.min(TOUR.length-1,i));const [t,b,k]=TOUR[i],last=i===TOUR.length-1;
-  const art={welcome:`<img src="icon.svg?v=202612051613" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
+  const art={welcome:`<img src="icon.svg?v=202612052302" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
   const html=`<div class="tour"><div class="tart">${art}</div><h3>${esc(t)}</h3><p>${esc(b)}</p>
    <div class="tdots">${TOUR.map((_,j)=>`<i${j===i?' class="on"':""}></i>`).join("")}</div>
    <div class="frow tnav">${i?`<button class="btn ghost" data-a="tourgo" data-i="${i-1}">Back</button>`:`<button class="btn ghost" data-a="tourskip">Skip</button>`}<button class="btn" data-a="${last?"tourdone":"tourgo"}" data-i="${i+1}">${last?"Start reading":"Next"}</button></div>
@@ -1340,9 +1488,14 @@ const SYMS={star:["Key truth",SVG('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-
 const MKI={tag:SVG('<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/>'),link:SVG('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>')};
 const wkey=()=>W?`${W.tr}|${S.b}.${S.c}.${W.v}.${W.i}`:"";
 const vref=()=>`${S.b}.${S.c}.${S.v||1}`;
+const scopeSegs=()=>`<div class="segs nsc" role="group" aria-label="Show notes on"><button data-a="mscope" data-s="verse" aria-pressed="${S.mscope!=="chapter"}">Verse</button><button data-a="mscope" data-s="chapter" aria-pressed="${S.mscope==="chapter"}">Chapter</button></div>`;
 function mkBar(){
-  const ws=W?S.mk[wkey()]:null,vk=vref(),sy=S.sym[vk],inG=typeof GID!=="undefined"&&GID;
-  return `<div class="mkb" role="toolbar" aria-label="Markup">${W?Object.entries(MKS).map(([m,[l,ic]])=>`<button class="mkt" data-a="mkw" data-m="${m}" aria-label="${l} “${esc(W.text)}”" title="${l}" aria-pressed="${ws===m}">${ic}</button>`).join("")+`<i class="mks"></i>`:""}${Object.entries(SYMS).map(([k,[l,ic]])=>`<button class="mkt" data-a="sym" data-s="${k}" aria-label="Mark verse: ${l}" title="${l}" aria-pressed="${sy===k}">${ic}</button>`).join("")}<i class="mks"></i><button class="mkt" data-a="tagv" aria-label="Tag this verse" title="Tag" aria-pressed="${!!S.tag[vk]}">${MKI.tag}</button><button class="mkt" data-a="lnkv" aria-label="Link to another verse" title="Link to another verse" aria-pressed="${!!S.lnk[vk]}">${MKI.link}</button>${inG?`<div class="segs"><button data-a="mkvis" data-g="0" aria-pressed="${!S.mkGroup}">Only me</button><button data-a="mkvis" data-g="1" aria-pressed="${!!S.mkGroup}">Group</button></div>`:""}</div>`;
+  const ws=W?S.mk[wkey()]:null,vk=vref(),sy=S.sym[vk],inG=typeof GID!=="undefined"&&GID,tg=String(S.tag[vk]||"").split(/\s+/).filter(Boolean);
+  let h=`<div class="mkb" role="toolbar" aria-label="Mark this verse">`;
+  if(W)h+=`<div class="mkh">Mark the word “${esc(W.text)}”</div><div class="mkr">${Object.entries(MKS).map(([m,[l,ic]])=>`<button class="mkc" data-a="mkw" data-m="${m}" aria-label="${l} “${esc(W.text)}”" aria-pressed="${ws===m}">${ic}<span>${l}</span></button>`).join("")}</div><div class="mkh">Mark ${esc(refLabel(S.b,S.c,S.v||1))}</div>`;
+  h+=`<div class="mkr">${Object.entries(SYMS).map(([k,[l,ic]])=>`<button class="mkc" data-a="sym" data-s="${k}" aria-label="Mark verse: ${l}" aria-pressed="${sy===k}">${ic}<span>${l}</span></button>`).join("")}<button class="mkc" data-a="tagv" aria-label="Tag this verse" aria-pressed="${!!tg.length}">${MKI.tag}<span>${tg.length?esc("#"+tg[0]+(tg.length>1?" +"+(tg.length-1):"")):"Tag"}</span></button><button class="mkc" data-a="lnkv" aria-label="Link to another verse" aria-pressed="${!!S.lnk[vk]}">${MKI.link}<span>Link a verse</span></button><button class="mkc" data-a="mselstart">${IC.check}<span>Select verses</span></button></div>`;
+  if(inG)h+=`<div class="mkf"><span>Show my marks to</span><div class="segs"><button data-a="mkvis" data-g="0" aria-pressed="${!S.mkGroup}">Only me</button><button data-a="mkvis" data-g="1" aria-pressed="${!!S.mkGroup}">My group</button></div></div>`;
+  return h+`</div>`;
 }
 const refShort=r=>{const [b,c,v]=r.split(".").map(Number);return B[b]?`${ab(b)} ${c}:${v}`:r};
 function applyMarks(){
@@ -1541,7 +1694,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 2.8 (Dec 5) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 2.9 (Dec 5) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
@@ -1820,6 +1973,7 @@ document.addEventListener("click",async e=>{
     case"lnkv":lnkOv();break;
     case"lnksave":{const i=$("#lnkin",dlg),r=parseRef((i?.value||"").trim());if(!r||!r.v){toast("Type a verse, like Romans 5:8");i?.focus();break}const k=vref(),have=String(S.lnk[k]||"").split(/\s+/).filter(Boolean),nr=`${r.b}.${r.c}.${r.v}`;if(!have.includes(nr))have.push(nr);setMark("link",k,have.slice(0,12).join(" "));lnkOv();panel();break}
     case"lnkdel":{const k=vref(),have=String(S.lnk[k]||"").split(/\s+/).filter(x=>x&&x!==d.r);setMark("link",k,have.join(" "));lnkOv();panel();break}
+    case"mkopen":S.mkOpen=!S.mkOpen;save();panel();break;
     case"mkvis":{S.mkGroup=d.g==="1";save();if(typeof reshareMarks==="function")await reshareMarks();panel();break}
     case"mscope":S.mscope=d.s;save();panel();break;
     case"bigsheet":sheet.classList.toggle("big");break;
@@ -1850,7 +2004,7 @@ document.addEventListener("click",async e=>{
     case"lines":S.lines=d.l==="1";save();render({scroll:false});menuOv();break;
     case"theme":S.theme=d.t;save();applyLook();menuOv();break;
     case"rmhl":{if(d.type==="v")delete S.hl[d.k];else delete S.whl[d.k];save();render({scroll:false});menuOv();break}
-    case"nsave":{const ta=$("#ntext",panelHost()),tx=(ta&&ta.value||"").trim();if(!tx){ta&&ta.focus();break}const id=ta.dataset.edit||("n"+Date.now().toString(36));const old=S.notes[id];const rg=!old&&nrangeOn(S.b,S.c,S.v||1)?NRANGE:null;S.notes[id]={r:old?old.r:`${S.b}.${S.c}.${rg?rg.v1:S.v||1}`,t:tx.slice(0,4000),at:old?old.at:Date.now(),ed:old?1:0};if(rg)S.notes[id].e=rg.v2;else if(old&&old.e)S.notes[id].e=old.e;NRANGE=null;save();markNotes();panel();toast("Note saved");break}
+    case"nsave":{const ta=$("#ntext",panelHost()),tx=(ta&&ta.value||"").trim();if(!tx){ta&&ta.focus();break}const id=ta.dataset.edit||("n"+Date.now().toString(36));const old=S.notes[id];const rg=!old&&nrangeOn(S.b,S.c,S.v||1)?NRANGE:null;S.notes[id]={r:old?old.r:!rg&&S.mscope==="chapter"?`${S.b}.${S.c}.0`:`${S.b}.${S.c}.${rg?rg.v1:S.v||1}`,t:tx.slice(0,4000),at:old?old.at:Date.now(),ed:old?1:0};if(rg)S.notes[id].e=rg.v2;else if(old&&old.e)S.notes[id].e=old.e;NRANGE=null;save();markNotes();panel();toast("Note saved");break}
     case"nedit":{const n=S.notes[d.id],ta=$("#ntext",panelHost());if(!n||!ta)break;ta.value=n.t;ta.dataset.edit=d.id;$("[data-a=nsave]",panelHost()).textContent="Update";ta.focus();break}
     case"ndel":{if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Tap to delete";break}delete S.notes[d.id];save();markNotes();panel();break}
     case"feedback":feedbackOv();break;

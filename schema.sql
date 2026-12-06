@@ -353,12 +353,14 @@ create policy group_presence_write on realtime.messages for insert to authentica
 
 -- ───────────────────────── v2: this week's passage, feedback ─────────────────────────
 -- passage is "book.chapter" or "book.chapter.verse" or "book.chapter.verse-verse" (book 0-65)
+-- v2.9: up to 10 of these, separated by commas, e.g. "42.3.1-21,42.4,18.23"
+-- notes with verse 0 (e.g. "42.3.0") are notes on the whole chapter
 alter table public.groups add column if not exists passage text;
 alter table public.groups add column if not exists passage_note text;
 alter table public.groups add column if not exists passage_set_at timestamptz;
 alter table public.groups drop constraint if exists groups_passage_ok;
 alter table public.groups add constraint groups_passage_ok check (
-  (passage is null or passage ~ '^[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?$')
+  (passage is null or (char_length(passage) <= 200 and passage ~ '^[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?(,[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?){0,9}$'))
   and (passage_note is null or char_length(passage_note) <= 200));
 
 -- leaders may rename a group or set its passage, but never change its code or creator

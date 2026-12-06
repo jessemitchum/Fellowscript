@@ -206,7 +206,7 @@ async function loadNotifs() {
       SB.from("lessons").select("id, group_id, author, title, passage, status, taught_at, updated_at, " + P).in("group_id", ids).neq("author", ME.id).neq("status", "draft").gt("updated_at", since).limit(20),
       SB.from("members").select("group_id, user_id, joined_at, " + P).in("group_id", ids).neq("user_id", ME.id).gt("joined_at", since).limit(40)]);
     const rows = r => (r.status === "fulfilled" && r.value && !r.value.error && r.value.data) || [];
-    const where = (ref, vend) => { const p = String(ref || "").split(".").map(Number); return B[p[0]] ? { b: p[0], c: p[1], v: p[2] || 0, label: vend && vend > p[2] ? rangeLabel(p[0], p[1], p[2], vend) : refLabel(p[0], p[1], p[2] || 1) } : null; };
+    const where = (ref, vend) => { const p = String(ref || "").split(".").map(Number); return B[p[0]] ? { b: p[0], c: p[1], v: p[2] || 0, label: !p[2] ? refLabel(p[0], p[1], 0) : vend && vend > p[2] ? rangeLabel(p[0], p[1], p[2], vend) : refLabel(p[0], p[1], p[2]) } : null; };
     const snip = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 110 ? t.slice(0, 108) + "…" : t; };
     const out = [];
     rows(no).forEach(n => { if (n.hidden_at || !n.body) return; const w = where(n.ref, n.vend); if (!w) return;
@@ -249,8 +249,8 @@ async function notifGo(i) {
 }
 /* open a note itself: its verse, the Notes panel, scrolled to the note (and reply) with a brief highlight */
 async function openNote(nid, ref, rid) {
-  const n = NOTES[nid], p = n ? String(n.ref).split(".").map(Number) : [ref.b, ref.c, ref.v || 1];
-  S.mscope = "verse";
+  const n = NOTES[nid], p = n ? String(n.ref).split(".").map(Number) : [ref.b, ref.c, ref.v || 0];
+  S.mscope = p[2] ? "verse" : "chapter";
   go(p[0], p[1], p[2] || 1);
   S.tab = "mine"; save();
   if (narrow()) { await panel(); openSheet(); }
@@ -422,26 +422,40 @@ function followStep() {
 
 /* ---------- this week's passage ---------- */
 const weekGroup = () => GROUPS.find(g => g.id === GID);
-function parsePassage(p) { if (!p) return null; const [b, c, vv] = String(p).split("."); const [v1, v2] = (vv || "").split("-").map(Number); return { b: +b, c: +c, v: v1 || 0, v2: v2 || 0 }; }
-function passageLabel(p) { const x = parsePassage(p); return x && B[x.b] ? refLabel(x.b, x.c, x.v, x.v2) : ""; }
+function parsePassage1(p) { if (!p) return null; const [b, c, vv] = String(p).trim().split("."); const [v1, v2] = (vv || "").split("-").map(Number); return { b: +b, c: +c, v: v1 || 0, v2: v2 || 0 }; }
+const parsePassages = p => String(p || "").split(",").map(parsePassage1).filter(x => x && B[x.b] && x.c > 0);
+function parsePassage(p) { return parsePassages(p)[0] || null; }
+const pLabel = x => refLabel(x.b, x.c, x.v, x.v2);
+const pKey = x => `${x.b}.${x.c}${x.v ? "." + x.v + (x.v2 > x.v ? "-" + x.v2 : "") : ""}`;
+function passageLabel(p) { return parsePassages(p).map(pLabel).join(" · "); }
+const PASSAGE_MAX = 10;
+/* "John 3:1-21; John 4" or "John 3-4" or "Psalm 23, Romans 8" -> "42.3.1-21,42.4" */
 function passageFromText(t) {
-  t = String(t || "").trim(); let v2 = 0; const r = t.match(/^(.*[:.]\s*\d+)\s*[-–—]\s*(\d+)$/); if (r) { t = r[1]; v2 = +r[2]; }
-  const ref = parseRef(t); if (!ref) return null;
-  return `${ref.b}.${ref.c}${ref.v ? "." + ref.v + (v2 > ref.v ? "-" + v2 : "") : ""}`;
+  const parts = String(t || "").split(/\s*(?:;|\n|,(?=\s*[1-3]?\s*[A-Za-zÀ-￿])|\s+and\s+|\s*&\s*)\s*/).map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  const out = [];
+  for (let p of parts) {
+    const cr = p.match(/^(.*?[A-Za-zÀ-￿.]\s*)(\d+)\s*[-–—]\s*(\d+)$/);
+    if (cr && !/[:.]\s*\d+\s*[-–—]/.test(p)) { const ref = parseRef(cr[1] + cr[2]); if (!ref) return null; const z = Math.min(+cr[3], ref.c + PASSAGE_MAX); if (z < ref.c) return null; for (let c = ref.c; c <= z; c++) out.push(`${ref.b}.${c}`); continue; }
+    let v2 = 0; const r = p.match(/^(.*[:.]\s*\d+)\s*[-–—]\s*(\d+)$/); if (r) { p = r[1]; v2 = +r[2]; }
+    const ref = parseRef(p); if (!ref) return null;
+    out.push(`${ref.b}.${ref.c}${ref.v ? "." + ref.v + (v2 > ref.v ? "-" + v2 : "") : ""}`);
+  }
+  return [...new Set(out)].slice(0, PASSAGE_MAX).join(",");
 }
 function renderWeek() {
   const el = $("#wk"); if (!el) return;
-  const g = weekGroup(), x = g && g.passage ? parsePassage(g.passage) : null, okP = x && B[x.b], hasCall = !!(g && g.call_url);
+  const g = weekGroup(), list = g ? parsePassages(g.passage) : [], okP = list.length > 0, hasCall = !!(g && g.call_url);
+  $$(".v.wkv", readEl).forEach(v => v.classList.remove("wkv"));
   if (!g || (!okP && !hasCall)) { el.hidden = true; el.innerHTML = ""; return; }
-  const here = okP && S.b === x.b && S.c === x.c;
+  const hi = list.findIndex(x => S.b === x.b && S.c === x.c), here = hi >= 0, nx = here ? list.findIndex((x, i) => i > hi && !(x.b === S.b && x.c === S.c)) : -1;
   const inCall = Object.values(PEERS).filter(p => p.call).length + (CALL ? 1 : 0);
   el.hidden = false;
-  el.innerHTML = (okP ? `<span class="wkl">This week</span><b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? `<span class="wkn">${esc(g.passage_note)}</span>` : ""}` : `<span class="wkl">${esc(g.name)}</span>`)
+  el.innerHTML = (okP ? `<span class="wkl">This week</span><b>${esc(list.map(pLabel).join(" · "))}</b>${g.passage_note ? `<span class="wkn">${esc(g.passage_note)}</span>` : ""}` : `<span class="wkl">${esc(g.name)}</span>`)
     + `<span class="sp"></span>`
-    + (okP ? (here ? `<span class="wkh">You're reading it</span>` : `<button class="wkb" data-a="wkgo">Open</button>`) : "")
+    + (okP ? (here ? (nx >= 0 ? `<button class="wkb" data-a="wkgo" data-i="${nx}">Next: ${esc(pLabel(list[nx]))}</button>` : `<span class="wkh">You're reading it</span>`) : `<button class="wkb" data-a="wkgo" data-i="0">Open</button>`) : "")
     + (hasCall ? (CALL ? `<button class="wkc on" data-a="callshow">${IC_CAM}<span>In call</span></button>` : `<button class="wkc${inCall ? " live" : ""}" data-a="calljoin">${IC_CAM}<span>${inCall ? `Join call · ${inCall}` : "Video call"}</span></button>`) : "");
-  $$(".v.wkv", readEl).forEach(v => v.classList.remove("wkv"));
-  if (here && x.v) $$(".v", readEl).forEach(v => { const n = +v.dataset.v; if (n >= x.v && n <= (x.v2 || x.v)) v.classList.add("wkv"); });
+  for (const x of list) if (x.b === S.b && x.c === S.c && x.v) $$(".v", readEl).forEach(v => { const n = +v.dataset.v; if (n >= x.v && n <= (x.v2 || x.v)) v.classList.add("wkv"); });
 }
 
 
@@ -528,7 +542,7 @@ function homeView() {
   const day = new Date().toLocaleDateString(undefined, { weekday: "long" });
   const first = PROF && PROF.first_name ? PROF.first_name : "";
   const g = GID ? GROUPS.find(x => x.id === GID) : null;
-  let h = `<div class="hwrap"><div class="hhead"><div style="flex:1"><small>${esc(day)} ${part}</small><h1>${first ? `Hi, ${esc(first)}` : "Welcome"}</h1></div>${ME && PROF && GROUPS.length ? `<button class="hbell" data-a="notifs" aria-label="${notifLabel()}">${NBELL}${notifUnread() ? `<b class="nbadge">${notifUnread() > 9 ? "9+" : notifUnread()}</b>` : ""}</button>` : ""}${ME && PROF ? hAv(ME.id, 42) : ""}</div>`;
+  let h = `<div class="hwrap"><div class="hhead"><div style="flex:1"><small>${esc(day)} ${part}</small><h1>${first ? `Hi, ${esc(first)}` : "Welcome"}</h1></div>${ME && PROF && GROUPS.length ? `<button class="hbell" data-a="notifs" aria-label="${notifLabel()}">${NBELL}${notifUnread() ? `<b class="nbadge">${notifUnread() > 9 ? "9+" : notifUnread()}</b>` : ""}</button>` : ""}${ME && PROF ? hAv(ME.id, 42) : ""}</div><!--hmain-->`;
   if (!g) {
     h += `<div class="hnow"><div class="hlbl">${CLOUD_ON ? "Study together" : "Welcome"}</div><h2>${CLOUD_ON ? "Join your Bible study" : "Read, study and take notes"}</h2><p>${CLOUD_ON ? "Type your name and your group's code, or start a new group and invite others." : "Tap Read to open the Bible."}</p><div class="hnr">${CLOUD_ON ? `<button class="hbtn wt" data-a="tbgroup">Join or start a group</button>` : ""}<button class="hbtn g" data-a="readv">Read the Bible</button></div>${CLOUD_ON && GOOGLE_ON && !ME ? `<div class="hgoo"><span>Already have an account?</span>${googleBtn("Continue with Google", "gsignin")}</div>` : ""}</div>`;
   } else {
@@ -542,19 +556,28 @@ function homeView() {
         <div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
       if (st.kind === "q") { const ans = Object.values(LANS[lAnsKey(live.id, st.id)] || {}); const mine = ME && ans.some(a => a.author === ME.id);
         h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
-    } else if (g.passage && B[(parsePassage(g.passage) || {}).b]) {
-      h += `<div class="hnow"><div class="hlbl">This week · ${esc(g.name)}</div><h2>${esc(passageLabel(g.passage))}</h2>${g.passage_note ? `<p>${esc(g.passage_note)}</p>` : ""}<div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="wkgo">Open the passage</button>${callBtn}</div></div>`;
+    } else if (parsePassages(g.passage).length) {
+      const list = parsePassages(g.passage), many = list.length > 1;
+      const here = peers.length ? `<span class="hhere">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hlive"><i></i>${peers.length} here now</span></span>` : "";
+      h += `<div class="hnow hweek"><div class="hlbl">This week · ${esc(g.name)}</div>${many ? `<div class="hplist">${list.map((x, i) => `<button class="hpi" data-a="wkgo" data-i="${i}"><span class="hpn">${i + 1}</span><b>${esc(pLabel(x))}</b>${HIC.chev}</button>`).join("")}</div>` : `<h2>${esc(pLabel(list[0]))}</h2>`}${g.passage_note ? `<p class="hpnote">${esc(g.passage_note)}</p>` : ""}<div class="hnr">${here}<span class="hsp"></span><button class="hbtn wt hgo" data-a="wkgo" data-i="0">${HIC.book}${many ? "Start with " + esc(pLabel(list[0])) : "Start reading"}</button>${callBtn}</div></div>`;
     } else {
       h += `<div class="hnow"><div class="hlbl">Your group</div><h2>${esc(g.name)}</h2><p>${MEMBERS.length} member${MEMBERS.length === 1 ? "" : "s"}${peers.length ? ` · ${peers.length} here now` : ""}</p><div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="groupov">Open group</button>${callBtn}</div></div>`;
     }
   }
-  h += `<div class="hgrid"><div class="hcard"><button class="hlink" data-a="readv"><span class="hico">${HIC.book}</span><span><b>Keep reading</b><small>${esc(refLabel(S.b, S.c, S.v || 1))} · ${esc(S.tr === "X" || S.tr === "BX" ? (S.xt ? xShort(S.xt) : "BSB") : S.tr === "BOTH" ? "BSB + KJV" : S.tr)}</small></span>${HIC.chev}</button></div>`;
-  if (g) h += `<div class="hcard"><button class="hlink" data-a="lessons"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>${isLeader() ? "Prepare a lesson" : "Lessons"}</b><small>${(() => { const n = Object.values(LESSONS).filter(l => l.status === "done").length; return n ? `${n} past lesson${n === 1 ? "" : "s"} with answers` : isLeader() ? "Build one step by step" : "Recaps of past lessons"; })()}</small></span>${HIC.chev}</button></div>`;
-  h += `</div>`;
+  const tiles = `<div class="hgrid"><div class="hcard"><button class="hlink" data-a="readv"><span class="hico">${HIC.book}</span><span><b>Keep reading</b><small>${esc(refLabel(S.b, S.c, S.v || 1))} · ${esc(S.tr === "X" || S.tr === "BX" ? (S.xt ? xShort(S.xt) : "BSB") : S.tr === "BOTH" ? "BSB + KJV" : S.tr)}</small></span>${HIC.chev}</button></div>`
+    + (g ? `<div class="hcard"><button class="hlink" data-a="lessons"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>${isLeader() ? "Prepare a lesson" : "Lessons"}</b><small>${(() => { const n = Object.values(LESSONS).filter(l => l.status === "done").length; return n ? `${n} past lesson${n === 1 ? "" : "s"}` : isLeader() ? "Build one step by step" : "Recaps of past lessons"; })()}</small></span>${HIC.chev}</button></div>` : "") + `</div>`;
+  let feed = "";
   if (g) {
-    const notes = Object.values(NOTES).filter(n => n.group_id === GID && !n.deleted_at && !n.hidden_at && n.body).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, 3);
-    h += `<div class="hcard"><h3>From your group</h3>${notes.length ? notes.map(n => { const p = String(n.ref).split(".").map(Number); return `<button class="hnote" data-a="goref" data-b="${p[0]}" data-c="${p[1]}" data-v="${p[2] || 0}">${hAv(n.author, 28)}<span style="min-width:0"><b>${esc(nameOf(n.author))}</b><em>on ${esc(B[p[0]] ? (n.vend ? rangeLabel(p[0], p[1], p[2], n.vend) : refLabel(p[0], p[1], p[2] || 1)) : "")}</em><p>${esc(n.body)}</p></span></button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
+    const notes = Object.values(NOTES).filter(n => n.group_id === GID && !n.deleted_at && !n.hidden_at && n.body).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, 5);
+    feed = `<div class="hcard hfeed"><h3>From your group</h3>${notes.length ? notes.map(n => { const p = String(n.ref).split(".").map(Number);
+      const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at && !r.hidden_at).length;
+      const rx = {}; for (const x of REACTS[n.id] || []) rx[x.emoji] = (rx[x.emoji] || 0) + 1;
+      const where = B[p[0]] ? (!p[2] ? refLabel(p[0], p[1], 0) + " (whole chapter)" : n.vend ? rangeLabel(p[0], p[1], p[2], n.vend) : refLabel(p[0], p[1], p[2])) : "";
+      const meta = `<span class="hm">${IC_RPL}${reps ? `${reps} repl${reps === 1 ? "y" : "ies"}` : "Reply"}</span>` + Object.entries(rx).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([e, k]) => `<span class="hm">${e} ${k}</span>`).join("");
+      return `<button class="hnote" data-a="homenote" data-id="${esc(n.id)}">${hAv(n.author, 32)}<span class="hnb"><span class="hnh"><b>${esc(hName(n.author))}</b><em>on <i>${esc(where)}</i> · ${esc(ago(Date.parse(n.created_at)))}</em></span><p>${esc(n.body)}</p><span class="hms">${meta}</span></span>${HIC.chev}</button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
   }
+  h += `<div class="hcols"><div class="hcol">${h.slice(h.indexOf("<!--hmain-->") + 12)}${tiles}</div>${feed ? `<div class="hcol">${feed}</div>` : ""}</div>`;
+  h = h.slice(0, h.indexOf("<!--hmain-->")) + h.slice(h.lastIndexOf('<div class="hcols">'));
   return h + `</div>`;
 }
 
@@ -767,54 +790,70 @@ function refreshMine() {
 }
 document.addEventListener("focusout", () => { if (pendingRefresh) setTimeout(() => { if (pendingRefresh && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName) && document.activeElement.value.trim())) refreshMine(); }, 200); });
 const ago = t => { const d = (Date.now() - t) / 1000; if (d < 45) return "just now"; if (d < 3600) return Math.max(1, Math.round(d / 60)) + " min ago"; if (d < 86400) return Math.round(d / 3600) + " hr ago"; if (d < 604800) return Math.round(d / 86400) + " d ago"; return new Date(t).toLocaleDateString(); };
-const av = uid => { const n = nameOf(uid) === "You" ? fullName(PROF) || "You" : nameOf(uid); return `<span class="av" style="--pc:${pcolor(uid)}" aria-hidden="true">${esc(n.charAt(0) || "?")}</span>`; };
+const av = uid => { const n = nameOf(uid) === "You" ? fullName(PROF) || "You" : nameOf(uid); return `<span class="av" style="--pc:${pcolor(uid)}" aria-hidden="true">${esc(initials(n) || "?")}</span>`; };
 
-function mineView(b, c, v) {
-  const ref = `${b}.${c}.${v}`;
-  if (!CLOUD_ON) return localView(b, c, v);
-  if (!ME) return signInView();
-  if (!PROF) return nameView();
-  const g = GROUPS.find(x => x.id === GID), scope = S.mscope;
-  let h = `<div class="gbar">${g ? `${GROUPS.length > 1 ? `<select id="gsel" aria-label="Group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<span>Sharing with <b>${esc(g.name)}</b></span>`}` : `<span>Your notes are private until you join a group.</span>`}<span class="sp"></span><button data-a="groupov">${g ? "Group" : "Start or join a group"}</button></div>`;
-  if (JOINMSG && !g) h += `<p class="tip" style="color:var(--acc);margin:-6px 0 14px">${esc(JOINMSG)}</p>`;
-  if (scope === "verse") h += `<div class="comp">${nrangeBar(b, c, v)}<textarea id="ntext" placeholder="Write a note on ${esc(nrangeOn(b, c, v) ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v))}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb"><select id="nvis" aria-label="Who can see this note"><option value="">Only me</option>${g ? `<option value="g" ${S.lastVis !== "me" ? "selected" : ""}>${esc(g.name)}</option>` : ""}</select><span style="flex:1"></span><button class="btn" data-a="nsave">Save</button></div></div>`;
-  h += `<div class="segs"><button data-a="mscope" data-s="verse" aria-pressed="${scope === "verse"}">This verse</button><button data-a="mscope" data-s="chapter" aria-pressed="${scope === "chapter"}">Whole chapter</button></div>`;
-  const list = noteList().filter(n => noteCovers(n, b, c, scope === "chapter" ? null : v))
-    .sort((x, y) => (scope === "chapter" ? (+x.ref.split(".")[2] - +y.ref.split(".")[2]) : 0) || (x.at - y.at));
-  if (!list.length) h += `<div class="empty" style="padding:8px 0">${scope === "verse" ? "No notes on this verse yet." : "No notes in this chapter yet."}</div>`;
-  h += list.map(n => noteCard(n, scope === "chapter", c)).join("");
-  if (list.length) h += `<div class="acts" style="margin-top:14px"><button class="chip" data-a="ncopy">${IC.copy}Copy ${scope === "chapter" ? "chapter" : "verse"} notes</button></div>`;
-  if ((S.outbox || []).length) h += `<p class="tip" style="margin-top:14px">${S.outbox.length} waiting to send — they'll go out when you're back online.</p>`;
-  if (cloudMsg) h += `<p class="tip" style="margin-top:14px">${esc(cloudMsg)}</p>`;
+const isWhole = n => +String(n.ref).split(".")[2] === 0;
+const noteVerseNum = n => +String(n.ref).split(".")[2];
+function noteSort(list, chapter) { return list.sort((x, y) => (chapter ? noteVerseNum(x) - noteVerseNum(y) : 0) || (x.at - y.at)); }
+const IC_DOC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>';
+const IC_RPL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8L4 12.5 9 17"/><path d="M4.5 12.5H14a6 6 0 016 6"/></svg>';
+function chapterNoteHint(b, c) {
+  const n = noteList().filter(x => isWhole(x) && noteCovers(x, b, c, null)).length;
+  return n ? `<button class="nchap" data-a="mscope" data-s="chapter">${IC_DOC}<span>${n} note${n === 1 ? "" : "s"} on all of ${esc(refLabel(b, c, 0))}</span>${HIC.chev}</button>` : "";
+}
+function composerHTML(b, c, v, g) {
+  const whole = S.mscope === "chapter", rg = !whole && nrangeOn(b, c, v);
+  const on = whole ? `all of ${refLabel(b, c, 0)}` : rg ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v);
+  const sw = g ? `<label class="nsw"><input type="checkbox" id="nshare" ${S.lastVis !== "me" ? "checked" : ""}><span class="swt" aria-hidden="true"></span><span class="nswl"><b>Share with my group</b><small class="y">${esc(g.name)} can see and reply</small><small class="n">Only you can see this note</small></span></label>` : `<span class="nswl"><small>Only you can see this note</small></span>`;
+  return `<div class="comp ncomp">${whole ? "" : nrangeBar(b, c, v)}<textarea id="ntext" rows="2" placeholder="Add a note on ${esc(on)}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb">${sw}<button class="btn" data-a="nsave">Save</button></div></div>`;
+}
+function notesBody(b, c, v, card) {
+  const whole = S.mscope === "chapter";
+  const list = noteSort(noteList().filter(n => noteCovers(n, b, c, whole ? null : v)), whole);
+  let h = "";
+  if (!list.length) h += `<div class="nempty2">${whole ? `No notes on ${esc(refLabel(b, c, 0))} yet.` : "No notes on this verse yet."}<span>Write the first one below.</span></div>`;
+  h += list.map(n => card(n, whole)).join("");
+  if (!whole) h += chapterNoteHint(b, c);
+  if (list.length) h += `<div class="acts ncopyrow"><button class="chip" data-a="ncopy">${IC.copy}Copy ${whole ? "chapter" : "verse"} notes</button></div>`;
   return h;
 }
+function mineView(b, c, v, inWin) {
+  if (!CLOUD_ON) return localView(b, c, v, inWin);
+  if (!ME) return signInView();
+  if (!PROF) return nameView();
+  const g = GROUPS.find(x => x.id === GID);
+  let h = inWin ? `<div class="nwtop">${scopeSegs()}</div>` : "";
+  if (GROUPS.length > 1) h += `<div class="ngsel"><span>Group</span><select id="gsel" aria-label="Group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`;
+  if (!g) h += `<div class="nsolo"><span>Your notes are private until you join a group.</span><button data-a="groupov">Join a group</button></div>`;
+  if (JOINMSG && !g) h += `<p class="tip" style="color:var(--acc);margin:-6px 0 14px">${esc(JOINMSG)}</p>`;
+  h += notesBody(b, c, v, (n, whole) => noteCard(n, whole, c));
+  if ((S.outbox || []).length) h += `<p class="tip" style="margin-top:14px">${S.outbox.length} waiting to send — they'll go out when you're back online.</p>`;
+  if (cloudMsg) h += `<p class="tip" style="margin-top:14px">${esc(cloudMsg)}</p>`;
+  return h + composerHTML(b, c, v, g);
+}
+const noteWhere = (n, c) => isWhole(n) ? `<span class="nwhole">Whole chapter</span>` : `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(noteSpan(n))}</a>`;
 function noteCard(n, showRef, c) {
   const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const rx = REACTS[n.id] || [];
-  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? lBadge(n.author) : `<span class="tag me">Only me</span>`}<span>${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
+  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? lBadge(n.author) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
   if (n.mine && !n.pending) h += `<button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button>`;
   else if (!n.mine && isLeader()) h += `<button data-a="nhide" data-id="${esc(n.id)}">Hide</button>`;
   else if (!n.mine && n.group && !n.pending) h += `<button data-a="report" data-k="note" data-id="${esc(n.id)}">Report</button>`;
-  h += `</div><div class="t">${showRef || n.vend ? `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(noteSpan(n))}</a>` : ""}${esc(n.body)}</div>`;
+  h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div>`;
   if (n.group && !n.pending) {
-    h += `<div class="rx">${EMOJI.map(e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; }).join("")}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
+    h += `<div class="rx">${EMOJI.map(e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; }).join("")}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">${IC_RPL}Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
     if (reps.length || OPEN.has(n.id)) {
-      h += `<div class="thread">${reps.map(r => `<div class="rp" data-rid="${esc(r.id)}"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${lBadge(r.author)}<span>${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${r.author === ME.id ? `<button data-a="rdel" data-id="${esc(r.id)}">Delete</button>` : isLeader() ? `<button data-a="rhide" data-id="${esc(r.id)}">Hide</button>` : `<button data-a="report" data-k="reply" data-id="${esc(r.id)}">Report</button>`}</div><div class="t">${esc(r.body)}</div></div>`).join("")}
+      h += `<div class="thread">${reps.map(r => `<div class="rp" data-rid="${esc(r.id)}"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${lBadge(r.author)}<span class="when">${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${r.author === ME.id ? `<button data-a="rdel" data-id="${esc(r.id)}">Delete</button>` : isLeader() ? `<button data-a="rhide" data-id="${esc(r.id)}">Hide</button>` : `<button data-a="report" data-k="reply" data-id="${esc(r.id)}">Report</button>`}</div><div class="t">${esc(r.body)}</div></div>`).join("")}
        ${OPEN.has(n.id) ? `<div class="rcomp"><textarea class="rtext" data-id="${esc(n.id)}" placeholder="Reply to ${esc(n.mine ? "your note" : nameOf(n.author))}…" maxlength="2000" rows="2" aria-label="Reply"></textarea><button class="btn" data-a="rsend" data-id="${esc(n.id)}">Send</button></div>` : ""}</div>`;
     }
   }
   return h + `</div>`;
 }
 const OPEN = new Set();
-function localView(b, c, v) {
-  const scope = S.mscope;
-  let h = `<div class="gbar"><span>Notes are saved on this device. Sharing with a group needs the notes server — see the README.</span></div>`;
-  if (scope === "verse") h += `<div class="comp">${nrangeBar(b, c, v)}<textarea id="ntext" placeholder="Write a note on ${esc(nrangeOn(b, c, v) ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v))}…" aria-label="Your note"></textarea><div class="cb"><span style="flex:1"></span><button class="btn" data-a="nsave">Save</button></div></div>`;
-  h += `<div class="segs"><button data-a="mscope" data-s="verse" aria-pressed="${scope === "verse"}">This verse</button><button data-a="mscope" data-s="chapter" aria-pressed="${scope === "chapter"}">Whole chapter</button></div>`;
-  const list = noteList().filter(n => noteCovers(n, b, c, scope === "chapter" ? null : v)).sort((x, y) => x.at - y.at);
-  if (!list.length) h += `<div class="empty" style="padding:8px 0">No notes yet.</div>`;
-  h += list.map(n => `<div class="mn"><div class="who"><b>You</b><span>${esc(ago(n.at))}</span><span class="sp"></span><button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button></div><div class="t">${scope === "chapter" ? `<a class="ref rf" data-r="${esc(n.ref)}">${c}:${esc(n.ref.split(".")[2])}</a>` : ""}${esc(n.body)}</div></div>`).join("");
-  return h;
+function localView(b, c, v, inWin, flat) {
+  let h = (inWin ? `<div class="nwtop">${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
+  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span><button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button></div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
+  return h + composerHTML(b, c, v, null).replace('class="comp ncomp"', flat ? 'class="comp ncomp flat"' : 'class="comp ncomp"');
 }
 let PENDING_JOIN = null, EMAIL_MODE = false, JOINMSG = "";
 function signInView() {
@@ -826,7 +865,7 @@ function signInView() {
   return `<div class="card"><h4>Share notes with your Bible study</h4><p class="tip">Sign in with your email — no password. Your notes, replies and highlights are saved safely and show up on all your devices.</p>
     <div class="frow"><input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email"><button class="btn" data-a="signin">Send link</button></div>${note}
     ${Object.keys(S.notes || {}).length ? `<p class="tip" style="margin-top:12px">You have ${Object.keys(S.notes).length} note${Object.keys(S.notes).length === 1 ? "" : "s"} on this device. They'll be added to your account, kept private, when you sign in.</p>` : ""}</div>`
-    + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1).replace(/<div class="gbar">[\s\S]*?<\/div>/, "");
+    + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1, false, true);
 }
 /* ---------- Google sign-in ("save my account") ---------- */
 let GOOGLE_ON = false;
@@ -899,7 +938,7 @@ function joinView() {
    <p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>
    ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}
    ${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
-   + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1).replace(/<div class="gbar">[\s\S]*?<\/div>/, "");
+   + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1, false, true);
 }
 function nameView() {
   const md = (ME && ME.user_metadata) || {}, parts = String(md.full_name || md.name || "").trim().split(/\s+/);
@@ -952,7 +991,21 @@ const inviteLink = code => location.origin + location.pathname + "?join=" + enco
 const refLabelOf = r => { const [b, c, v] = r.split(".").map(Number); return refLabel(b, c, v); };
 
 /* ---------- group dialog ---------- */
+let WKDRAFT = [], WKDRAFT_G = "";
+function wkEdHTML() {
+  const g = weekGroup() || {};
+  const items = WKDRAFT.map(parsePassage1).filter(x => x && B[x.b]);
+  return `<div class="wkl2">${items.length ? items.map((x, i) => `<div class="wki"><span class="wkn2">${i + 1}</span><b>${esc(pLabel(x))}</b><span class="sp"></span>${i ? `<button class="ib" data-a="wkup" data-i="${i}" aria-label="Move ${esc(pLabel(x))} up" title="Move up">${IC.up || "↑"}</button>` : ""}<button class="ib" data-a="wkrm" data-i="${i}" aria-label="Remove ${esc(pLabel(x))}" title="Remove">${IC.x}</button></div>`).join("") : `<p class="tip" style="margin:0">No passages yet. Add one or more below.</p>`}</div>
+    <div class="frow"><input class="field" id="wkref" placeholder="Add a passage, e.g. John 3:1-21" aria-label="Add a passage" enterkeyhint="done"><button class="btn ghost" data-a="wkadd">Add</button></div>
+    <div class="frow"><button class="chip" data-a="wkhere">${IC.plus || "+"}Add ${esc(bn(S.b) + " " + S.c)}</button><span class="tip" style="margin:0">Tip: add several at once, like <i>John 3-4; Psalm 23</i></span></div>
+    <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
+    <p class="tip" id="wkmsg" style="color:var(--acc);margin:0"></p>
+    <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Save this week's reading" : "Set this week's reading"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>`;
+}
+function wkEdRender() { const el = $("#wked"); if (!el) return; const n = $("#wknote", el), nv = n ? n.value : null; el.innerHTML = wkEdHTML(); if (nv != null) { const n2 = $("#wknote", el); if (n2) n2.value = nv; } }
+function wkAdd(p, quiet) { for (const k of String(p).split(",")) if (k && !WKDRAFT.includes(k) && WKDRAFT.length < PASSAGE_MAX) WKDRAFT.push(k); if (!quiet) { wkEdRender(); const i = $("#wkref"); if (i) { i.value = ""; i.focus(); } } }
 function groupOv() {
+  { const g0 = weekGroup(); const key = g0 ? g0.id + "|" + (g0.passage || "") : ""; if (key !== WKDRAFT_G) { WKDRAFT = g0 ? parsePassages(g0.passage).map(pKey) : []; WKDRAFT_G = key; } }
   if (!CLOUD_ON) { openOv(`<div class="dh"><h3>Bible study groups</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip">Sharing notes needs a free Supabase project. The README explains the 10-minute setup. Until then, notes stay on this device.</p></div>`); return; }
   if (!ME || !PROF) { S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
   const g = GROUPS.find(x => x.id === GID);
@@ -962,11 +1015,9 @@ function groupOv() {
      <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${isLeader() ? `<button class="btn ghost" data-a="gnewcode">New invite code</button>` : ""}${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
      <div class="lbl" style="margin-top:22px">Lessons</div>
      <div class="frow"><button class="btn ghost" data-a="lessons">${isLeader() ? "Prepare or teach a lesson" : "Lessons"}</button>${typeof lessonLive === "function" && lessonLive() ? `<span class="tip" style="margin:0"><b>${esc(lessonLive().title)}</b> is live now</span>` : ""}</div>
-     <div class="lbl" style="margin-top:22px">This week's passage</div>
-     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div class="frow"><input class="field" id="wkref" placeholder="e.g. John 3:1-21" value="${esc(passageLabel(g.passage))}" aria-label="Passage"><button class="chip" data-a="wkhere">Use ${esc(bn(S.b) + " " + S.c)}</button></div>
-       <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
-       <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Update passage" : "Set passage"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>
-       <p class="tip">Everyone in the group sees it at the top of the app, and their app opens to it the next time they visit.</p>`
+     <div class="lbl" style="margin-top:22px">This week's reading</div>
+     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div id="wked">${wkEdHTML()}</div>
+       <p class="tip">Everyone in the group sees it at the top of the app and on Home, and their app opens to the first passage the next time they visit.</p>`
      : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
      <div class="lbl" style="margin-top:22px">Video call <button class="linkb" data-a="help" data-s="video" style="margin:0 0 0 8px;letter-spacing:0;text-transform:none">How to set this up</button></div>
      ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="https://yourchurch.daily.co/wednesday-study" value="${esc(g.call_url || "")}" aria-label="Daily room link" autocapitalize="off" spellcheck="false"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
@@ -1057,6 +1108,7 @@ async function cloudAction(a, d, t) {
       const { error } = await SB.auth.linkIdentity({ provider: "google", options: { redirectTo: backHere() } });
       if (error) { try { sessionStorage.removeItem("fs-google"); } catch (e) {} toast(/manual linking|disabled/i.test(error.message) ? "Saving with Google isn't switched on yet. Ask whoever set up Fellowscript to turn on “Allow manual linking” in Supabase." : error.message); }
       return true; }
+    case "homenote": { const n = NOTES[d.id]; if (!n) return true; if (typeof showHome === "function") showHome(false); await openNote(n.id, null); return true; }
     case "notifs": notifOv(); return true;
     case "notifgo": notifGo(+d.i); return true;
     case "gsignin": {
@@ -1077,14 +1129,14 @@ async function cloudAction(a, d, t) {
     case "nsave": {
       const ta = $("#ntext", host), body = (ta && ta.value || "").trim(); if (!body) { ta && ta.focus(); return true; }
       if (!CLOUD_ON || !ME || !PROF) return false;
-      const toGroup = ($("#nvis", host) || {}).value === "g" && GID; S.lastVis = toGroup ? "g" : "me"; save();
+      const ck = $("#nshare", host), toGroup = (ck ? ck.checked : ($("#nvis", host) || {}).value === "g") && GID; if (GID) S.lastVis = toGroup ? "g" : "me"; save();
       const editId = ta.dataset.edit;
       if (editId) {
         const { data, error } = await SB.from("notes").update({ body }).eq("id", editId).select().single();
         if (error) { fail(error); return true; } NOTES[data.id] = data; toast("Note updated");
       } else {
-        const rg = nrangeOn(S.b, S.c, S.v || 1) ? NRANGE : null;
-        const row = { ref: `${S.b}.${S.c}.${rg ? rg.v1 : S.v || 1}`, body: body.slice(0, 4000), group_id: toGroup ? GID : null };
+        const whole = S.mscope === "chapter", rg = !whole && nrangeOn(S.b, S.c, S.v || 1) ? NRANGE : null;
+        const row = { ref: `${S.b}.${S.c}.${whole ? 0 : rg ? rg.v1 : S.v || 1}`, body: body.slice(0, 4000), group_id: toGroup ? GID : null };
         if (rg && rg.v2 > rg.v1) row.vend = rg.v2;
         try {
           let { data, error } = await SB.from("notes").insert(row).select().single();
@@ -1098,8 +1150,8 @@ async function cloudAction(a, d, t) {
       if (!CLOUD_ON || !ME || !PROF) return false;
       const n = NOTES[d.id]; if (!n) return true;
       const ta = $("#ntext", host);
-      if (!ta) { S.mscope = "verse"; save(); const [b, c, v] = n.ref.split(".").map(Number); go(b, c, v); setTimeout(() => { const x = $(`[data-a=nedit][data-id="${d.id}"]`, panelHost()); if (x) x.click(); }, 200); return true; }
-      ta.value = n.body; ta.dataset.edit = d.id; const sel = $("#nvis", host); if (sel) { sel.value = n.group_id ? "g" : ""; sel.disabled = true; }
+      if (!ta) { const [b, c, v] = n.ref.split(".").map(Number); S.mscope = v ? "verse" : "chapter"; save(); go(b, c, v || 1); setTimeout(() => { const x = $(`[data-a=nedit][data-id="${d.id}"]`, panelHost()); if (x) x.click(); }, 200); return true; }
+      ta.value = n.body; ta.dataset.edit = d.id; const ck = $("#nshare", host); if (ck) { ck.checked = !!n.group_id; ck.disabled = true; } if (ta.closest(".ncomp")) ta.closest(".ncomp").classList.add("on");
       $("[data-a=nsave]", host).textContent = "Update"; ta.focus(); return true;
     }
     case "ndel": case "nhide": {
@@ -1132,11 +1184,11 @@ async function cloudAction(a, d, t) {
       if (error) { fail(error); return true; } REPLIES[data.id] = data; panel(); return true;
     }
     case "ncopy": {
-      const sc = S.mscope, list = noteList().filter(n => { const p = n.ref.split(".").map(Number); return p[0] === S.b && p[1] === S.c && (sc === "chapter" || p[2] === (S.v || 1)); }).sort((x, y) => (+x.ref.split(".")[2] - +y.ref.split(".")[2]) || x.at - y.at);
+      const sc = S.mscope, list = noteSort(noteList().filter(n => noteCovers(n, S.b, S.c, sc === "chapter" ? null : (S.v || 1))), true);
       copy(`${sc === "chapter" ? chapterTitle() : refLabel(S.b, S.c, S.v || 1)} — notes\n\n` + list.map(n => {
         const who = n.mine ? (fullName(PROF) || "Me") : nameOf(n.author);
         const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).map(r => `   ↳ ${nameOf(r.author) === "You" ? fullName(PROF) : nameOf(r.author)}: ${r.body}`).join("\n");
-        return `${S.c}:${n.ref.split(".")[2]} · ${who}\n${n.body}${reps ? "\n" + reps : ""}`; }).join("\n\n"));
+        return `${isWhole(n) ? "Whole chapter" : S.c + ":" + noteSpan(n)} · ${who}\n${n.body}${reps ? "\n" + reps : ""}`; }).join("\n\n"));
       return true;
     }
     case "groupov": groupOv(); return true;
@@ -1236,16 +1288,26 @@ async function cloudAction(a, d, t) {
       if (error) { fail(error); return true; }
       weekGroup().call_url = data.call_url || null; renderWeek(); groupOv(); toast(url ? "Video call link saved" : "Video call removed"); return true;
     }
-    case "wkgo": { const x = parsePassage((weekGroup() || {}).passage); if (x) go(x.b, x.c, x.v || 0); return true; }
-    case "wkhere": { const i = $("#wkref", dlg); if (i) i.value = `${bn(S.b)} ${S.c}`; return true; }
+    case "wkgo": { const x = parsePassages((weekGroup() || {}).passage)[+d.i || 0]; if (x) { if (HOME && typeof showHome === "function") showHome(false); go(x.b, x.c, x.v || 0); } return true; }
+    case "wkhere": wkAdd(`${S.b}.${S.c}`); return true;
+    case "wkadd": { const i = $("#wkref", dlg), p = passageFromText(i && i.value); if (!p) { toast("Type a passage like John 3, John 3:1-21 or Psalm 23; Romans 8"); i && i.focus(); return true; } wkAdd(p); return true; }
+    case "wkrm": { WKDRAFT.splice(+d.i, 1); wkEdRender(); return true; }
+    case "wkup": { const i = +d.i; if (i > 0) { [WKDRAFT[i - 1], WKDRAFT[i]] = [WKDRAFT[i], WKDRAFT[i - 1]]; wkEdRender(); } return true; }
     case "wkset": case "wkclear": {
       let passage = null, note = null;
-      if (a === "wkset") { passage = passageFromText(($("#wkref", dlg) || {}).value); if (!passage) { toast("Type a passage like John 3 or John 3:1-21"); $("#wkref", dlg).focus(); return true; } note = (($("#wknote", dlg) || {}).value || "").trim().slice(0, 200) || null; }
+      if (a === "wkset") {
+        const i = $("#wkref", dlg), typed = i && i.value.trim();
+        if (typed) { const p = passageFromText(typed); if (!p) { toast("Type a passage like John 3, John 3:1-21 or Psalm 23; Romans 8"); i.focus(); return true; } wkAdd(p, true); }
+        if (!WKDRAFT.length) { toast("Add at least one passage"); i && i.focus(); return true; }
+        passage = WKDRAFT.slice(0, PASSAGE_MAX).join(","); note = (($("#wknote", dlg) || {}).value || "").trim().slice(0, 200) || null;
+      }
       const { data, error } = await SB.from("groups").update({ passage, passage_note: note }).eq("id", GID).select().single();
-      if (error) { fail(error); return true; }
+      if (error) {
+        if (passage && passage.includes(",") && /passage|check|constraint/i.test(error.message || "")) { const m = $("#wkmsg", dlg); if (m) m.innerHTML = `To save more than one passage, finish a quick update: in Supabase, open <b>SQL Editor</b>, paste the latest <b>schema.sql</b> and tap <b>Run</b>. Then try again.`; else toast("Run the latest schema.sql in Supabase to save more than one passage"); return true; }
+        fail(error); return true; }
       const g = weekGroup(); Object.assign(g, { passage: data.passage || null, passage_note: data.passage_note || "", passage_set_at: data.passage_set_at || null });
       S.seenWeek = S.seenWeek || {}; S.seenWeek[g.id] = g.passage_set_at; save();
-      renderWeek(); groupOv(); toast(passage ? "Passage set: " + passageLabel(passage) : "Passage cleared"); return true;
+      renderWeek(); if (typeof homeRefresh === "function") homeRefresh(); groupOv(); toast(passage ? "This week: " + passageLabel(passage) : "Passage cleared"); return true;
     }
     case "tghl": S.showGhl = !S.showGhl; save(); applyGHL(); groupOv(); return true;
     case "tshl": S.shareHl = !S.shareHl; save(); await reshareHighlights(); groupOv(); return true;
