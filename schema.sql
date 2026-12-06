@@ -485,6 +485,10 @@ create table if not exists public.lessons (
   updated_at  timestamptz not null default now()
 );
 create index if not exists lessons_group on public.lessons (group_id, updated_at desc);
+-- v3: who came, when it started and ended, answers shown on the TV, when questions close, when the recap was sent
+alter table public.lessons add column if not exists meta jsonb not null default '{}'::jsonb;
+alter table public.lessons drop constraint if exists lessons_meta_ok;
+alter table public.lessons add constraint lessons_meta_ok check (jsonb_typeof(meta) = 'object' and pg_column_size(meta) < 40000);
 alter table public.lessons enable row level security;
 drop policy if exists lessons_read on public.lessons;
 create policy lessons_read on public.lessons for select to authenticated
@@ -536,6 +540,12 @@ create table if not exists public.lesson_answers (
   updated_at timestamptz not null default now(),
   primary key (lesson_id, step_id, author)
 );
+-- v3: a member can hide their name from the group on an answer
+alter table public.lesson_answers add column if not exists anon boolean not null default false;
+-- questions close when the leader says so (open_until), otherwise they stay open
+create or replace function public.lesson_open(m jsonb, st text) returns boolean language sql stable as $$
+  select st = 'live' or coalesce(m->>'open_until', '') !~ '^\d{4}-\d\d-\d\d' or (m->>'open_until')::timestamptz > now()
+$$;
 create index if not exists lesson_answers_group on public.lesson_answers (group_id);
 alter table public.lesson_answers enable row level security;
 create or replace function public.lesson_answers_fill() returns trigger language plpgsql security definer set search_path = public as $$
@@ -552,10 +562,10 @@ create policy lesson_answers_read on public.lesson_answers for select to authent
   using (exists (select 1 from public.lessons l where l.id = lesson_id and (is_leader(l.group_id) or (l.status <> 'draft' and is_member(l.group_id)))));
 drop policy if exists lesson_answers_add on public.lesson_answers;
 create policy lesson_answers_add on public.lesson_answers for insert to authenticated
-  with check (author = auth.uid() and exists (select 1 from public.lessons l where l.id = lesson_id and l.status <> 'draft' and is_member(l.group_id)));
+  with check (author = auth.uid() and exists (select 1 from public.lessons l where l.id = lesson_id and l.status <> 'draft' and is_member(l.group_id) and lesson_open(l.meta, l.status)));
 drop policy if exists lesson_answers_change on public.lesson_answers;
 create policy lesson_answers_change on public.lesson_answers for update to authenticated
-  using (author = auth.uid()) with check (author = auth.uid());
+  using (author = auth.uid()) with check (author = auth.uid() and exists (select 1 from public.lessons l where l.id = lesson_id and lesson_open(l.meta, l.status)));
 drop policy if exists lesson_answers_remove on public.lesson_answers;
 create policy lesson_answers_remove on public.lesson_answers for delete to authenticated
   using (author = auth.uid() or exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)));

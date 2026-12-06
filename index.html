@@ -5,10 +5,10 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612052327" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612052327" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612052327">
-<link rel="manifest" href="manifest.webmanifest?v=202612052327">
+<link rel="icon" href="favicon.ico?v=202612061508" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612061508" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612061508">
+<link rel="manifest" href="manifest.webmanifest?v=202612061508">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1011,17 +1011,157 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
 .sheet .tabs{overflow-x:auto;scrollbar-width:none}
 .sheet .tabs::-webkit-scrollbar{display:none}
 @media (max-width:899px){.mkc{min-height:34px;padding:6px 12px;font-size:12.5px}.mkb{padding:10px}}
+
+/* ---------- v3: Atlas ---------- */
+.atlasv{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.atlasv[hidden]{display:none}
+body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.atlason .homev,body.atlason .top,body.atlason .farrows,body.atlason .lbar{display:none!important}
+.atop{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.atop>b,.ar1>b{font:800 20px var(--ui);letter-spacing:-.01em;color:var(--ink)}
+.atop .sp{flex:1}
+.asub{font:500 13.5px var(--ui);color:var(--mute)}
+.aback{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 8px;border-radius:12px;border:1px solid var(--line);font:600 14px var(--ui);color:var(--ink);white-space:nowrap}
+.aback svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.atabs{margin:0;flex:none}
+.atabs button{height:36px;padding:0 13px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.aext{height:38px;padding:0 12px;gap:6px;text-decoration:none;font-weight:600}
+.aext svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.atlasv iframe{flex:1;width:100%;min-height:0;border:0;display:block;background:#dfe9ee}
+.acred{margin:0;padding:6px 16px;font:500 11.5px var(--ui);color:var(--mute);background:var(--card);border-top:1px solid var(--line);flex:none}
+@media (max-width:899px){
+ .atlasv{position:fixed;inset:0;z-index:40;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ body.atlason .tabbar{display:none!important}
+ .atop{flex-direction:column;align-items:stretch;gap:10px;padding:10px 14px}
+ .ar1{display:flex;align-items:center;gap:10px}
+ .ar1>b{flex:1;text-align:center;font-size:17px}
+ .aback{border:0;padding:0 4px;color:var(--acc);font-weight:700}
+ .aext{width:38px;padding:0;justify-content:center}.aext span{display:none}
+ .atabs{overflow-x:auto;scrollbar-width:none;display:flex}.atabs::-webkit-scrollbar{display:none}
+ .acred{display:none}
+}
+/* ---------- v3: teaching console ---------- */
+.lch{gap:10px}
+.llive{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fdecea;color:#b3261e;font:700 12px/1.2 var(--ui);white-space:nowrap}
+.llive i{width:7px;height:7px;border-radius:50%;background:#d9443a;animation:lpulse 1.6s infinite}
+@keyframes lpulse{50%{opacity:.35}}
+.ltime{display:inline-flex;align-items:center;gap:5px;font:600 12.5px var(--ui);color:var(--mute);white-space:nowrap}
+.ltime svg,.lfb svg,.lnext svg,.lbig svg,.ltv svg,.lpriv2 svg,.lbtn svg,.lgrp svg,.lopenrow>svg,.lsent svg,.lansr .btn svg,.lrh .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lhere{font:600 12.5px var(--ui);color:var(--mute);white-space:nowrap}
+.lcons .lct{font:800 18px/1.25 var(--ui);color:var(--ink);margin-bottom:12px}
+.lstrip{display:flex;align-items:center}
+.lstrip i{flex:1;height:2px;min-width:6px;background:var(--line)}
+.lstrip i.d{background:var(--acc)}
+.lsn{width:30px;height:30px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;font:700 12.5px var(--ui);color:var(--mute)}
+.lsn.d{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
+.lsn.d svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lsn.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.lsub{display:flex;justify-content:space-between;margin:6px 0 14px;font:600 11.5px var(--ui);color:var(--mute)}
+.ltagrow{display:flex;align-items:center;gap:8px}
+.lcons .lttl{font:700 21px/1.25 var(--ui);margin:6px 0 4px}
+.lpriv2{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:12px;background:#fdf3d8;color:#6b5410;font:500 13.5px/1.45 var(--ui)}
+.lpriv2.sm{font-size:12.5px;padding:8px 10px}
+.lpriv2 svg{margin-top:2px}
+.lansl{margin-top:14px}
+.lahd{display:flex;align-items:center;gap:6px;margin-bottom:8px;font:600 13px var(--ui);color:var(--mute)}
+.lahd b{font:700 14px var(--ui);color:var(--ink)}
+.lahd .sp{flex:1}
+.lswb{display:inline-flex;align-items:center;gap:8px;min-height:32px;font:600 12.5px var(--ui);color:var(--ink2)}
+.lswb .swt{width:38px;height:22px;border-radius:11px}
+.lswb .swt::after{width:16px;height:16px}
+.lswb[aria-pressed=true] .swt{background:var(--acc)}
+.lswb[aria-pressed=true] .swt::after{transform:translateX(16px)}
+.lan2{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin-bottom:8px;border-radius:14px;background:var(--hover);border:1px solid transparent}
+.lan2.on{background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 35%,transparent)}
+.lanb{flex:1;min-width:0}
+.lanb b{font:700 13px var(--ui);color:var(--ink)}
+.lanb p{margin:2px 0 0;font:14px/1.45 var(--ui);color:var(--ink2)}
+.lhid{font:600 11px var(--ui);color:var(--mute)}
+.ltv{display:inline-flex;align-items:center;gap:5px;flex:none;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:700 12px var(--ui);color:var(--mute);white-space:nowrap}
+.ltv[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+.lnext{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;text-align:left;color:var(--ink)}
+.lnext span{font:700 10.5px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);flex:none}
+.lnext b{flex:1;font:600 13.5px var(--ui);min-width:0}
+.lnext.last{border-style:solid;background:var(--hover)}
+.lbig{display:flex;gap:10px;margin-top:14px}
+.lbig .btn{height:48px;border-radius:24px;font-size:15.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.lbig .lbk{flex:none;padding:0 18px}
+.lbig .lnx{flex:1}
+.lbig .btn:disabled{opacity:.4}
+.lfoot{display:flex;align-items:center;gap:12px;margin-top:12px;font:600 12.5px var(--ui);color:var(--mute)}
+.lfoot .sp{flex:1}
+.lfb{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--acc);font:600 13px var(--ui)}
+.lendx{color:#b3261e}
+/* member answers */
+.lansf2{margin:12px 0 14px}
+.lansf2 textarea{width:100%;min-height:76px;border-radius:16px;font:15px/1.5 var(--ui);resize:vertical}
+.lansr{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.lansr .sp{flex:1}
+.lansr .btn{height:40px;padding:0 18px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.lanonx{font:600 12.5px var(--ui);color:var(--mute)}
+.lwait{margin:4px 0 0}
+/* TV */
+.pres .pcount{margin:18px 0 0!important;font:600 clamp(14px,1.3vw,18px) var(--ui)!important;opacity:.7}
+.pres .pans{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.pres .pan2{padding:14px 18px;border-radius:16px;background:rgba(246,241,228,.08)}
+.pres .pan2 b{display:block;font:700 clamp(13px,1.1vw,16px) var(--ui);opacity:.75;margin-bottom:4px}
+.pres .pan2 span{font:500 clamp(17px,1.6vw,24px)/1.4 var(--ui)}
+.pres footer{height:auto;min-height:72px;padding-top:10px;padding-bottom:10px}
+.pqr svg{display:block;width:76px;height:76px;background:#fff;border-radius:10px;padding:5px}
+.pjoin{display:flex;flex-direction:column;gap:2px}
+.pjoin>b{font-size:17px}
+.pjoin span{opacity:.8}
+@media (max-width:899px){.pqr{display:none}}
+/* library */
+.lnewb{margin-left:auto;margin-right:8px;height:38px;padding:0 16px;border-radius:19px;font-weight:700}
+.ltabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ltabs button{height:34px;padding:0 14px;border-radius:999px;background:var(--hover);font:700 13px var(--ui);color:var(--ink2)}
+.ltabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.lq{width:100%;margin:0 0 12px;height:42px}
+.lli2{padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.lli2.live{border:2px solid var(--acc)}
+.llh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.llh b{font:700 16px var(--ui);color:var(--ink)}
+.llh .sp{flex:1}
+.llp{font:600 13px var(--ui);color:var(--acc)}
+.lst{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;border-radius:999px;background:var(--hover);font:700 11.5px/1.2 var(--ui);color:var(--ink2)}
+.lst.done{background:var(--accbg);color:var(--acc)}
+.lst.live{background:#fdecea;color:#b3261e}
+.llm{margin-top:4px;font:500 13px var(--ui);color:var(--mute)}
+.llb2{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lbtn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:700 13px var(--ui);color:var(--ink);white-space:nowrap}
+.lbtn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.lbtn.ledel{color:#b3261e;border-color:transparent}
+.lgrp{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;text-align:left;color:var(--ink)}
+.lgrp b{flex:1;font:600 15px var(--ui)}
+/* recap */
+.lrh .frow{flex-wrap:wrap;gap:8px}
+.lrh .btn{display:inline-flex;align-items:center;gap:6px}
+.lrh .btn.ghost{background:transparent;color:var(--accink);border:1px solid color-mix(in srgb,var(--accink) 45%,transparent)}
+.lcame{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font:600 13px var(--ui)}
+.lavs{display:flex}
+.lavs .av{box-shadow:0 0 0 1.5px rgba(255,255,255,.5)}
+.lavs{gap:3px}
+.lsent{display:flex;align-items:center;gap:6px;margin:10px 0 0!important;font:600 12.5px var(--ui);opacity:.9}
+.lopenrow{display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px;padding:12px 14px;border-radius:14px;background:var(--accbg);color:var(--acc)}
+.lopenrow>svg{margin-top:2px}
+.lopenrow p{margin:0;font:500 13.5px/1.45 var(--ui)}
+.lopen{margin:10px 0 0;flex-wrap:wrap}
+.lopen button{height:32px;font-size:12.5px;padding:0 11px}
+.llate{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fdf3d8;color:#8a6510;font:700 11px var(--ui)}
+.lrnotes{margin-top:14px}
+.hrecap .hlink{flex-direction:row!important}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612052327" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612061508" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
   <button class="rb2" data-a="groupov" aria-label="Bible study group"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg><span>Group</span></button>
   <button class="rb2" data-a="rnotes" aria-label="Group notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg><span>Notes</span></button>
+  <button class="rb2" data-a="atlas" aria-label="Map and atlas" data-nav="atlas"><svg viewBox="0 0 24 24"><path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span>Map</span></button>
   <button class="rb2" data-a="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><span>Search</span></button>
   <span class="sp"></span>
   <button class="rb2 sm" data-a="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .8c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/></svg><span>Help</span></button>
@@ -1030,8 +1170,8 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612052327" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612052327" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612061508" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612061508" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1050,6 +1190,7 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  <div class="here" id="here" hidden aria-label="Who is here now"></div>
  <div class="tband" id="tband" hidden></div>
  <section class="homev" id="homev" hidden aria-label="Home"></section>
+ <section class="atlasv" id="atlasv" hidden aria-label="Atlas"></section>
  <div class="main">
   <main class="read" id="read" aria-live="polite"></main>
   <div class="vgrip dsk" id="vgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the side panel" tabindex="0"><i></i></div>
@@ -1061,14 +1202,15 @@ body.homeon .main,body.homeon .wk,body.homeon .here,body.homeon .tband{display:n
  <button data-a="tbhome"><i><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></i>Home</button>
  <button data-a="tbread" aria-current="page"><i><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg></i>Read</button>
  <button data-a="tblessons"><i><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></i>Lessons</button>
+ <button data-a="tbmap"><i><svg viewBox="0 0 24 24"><path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></svg></i>Map</button>
  <button data-a="tbgroup"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg></i>Group</button>
 </nav>
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612052327"></script>
-<script src="config.js?v=202612052327"></script>
-<script src="cloud.js?v=202612052327"></script>
+<script src="supabase.js?v=202612061508"></script>
+<script src="config.js?v=202612061508"></script>
+<script src="cloud.js?v=202612061508"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -1162,7 +1304,7 @@ const readEl=$("#read");
 function chapterTitle(){return `${bn(S.b)} ${S.c}`}
 async function render(opts={}){
   const tok=++renderTok,{b,c}=S;
-  farrUpd();
+  farrUpd();if(typeof ATLAS!=="undefined"&&ATLAS&&ATLAS_TAB==="ch"&&ATLAS_H!==`book-${(EPD_CODE[b]||"").toLowerCase()}-${c}`)atlasSync();
   $("#refb").firstChild.nodeValue=window.innerWidth<420&&bn(b).length>9?`${ab(b)} ${c} `:`${chapterTitle()} `;
   $$(".seg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.t?x.dataset.t===S.tr:String(XUSE())));$$(".xbtn .xlab").forEach(x=>x.textContent=XUSE()?xShort(S.xt):"");$$(".trml").forEach(x=>x.textContent=S.tr==="X"?xShort(S.xt):S.tr==="BX"?"BSB+"+xShort(S.xt):S.tr==="BOTH"?"BSB+KJV":S.tr);
   $("[data-a=prev]").disabled=b===0&&c===1;$("[data-a=next]").disabled=b===65&&c===B[65][5];
@@ -1483,7 +1625,7 @@ const TOUR=[
  ["Make it yours","Tap Layout to choose your windows. Leaders can share their layout so everyone stays on the same page.","layout"]];
 let TOURI=0;
 function tourOv(i){TOURI=i=Math.max(0,Math.min(TOUR.length-1,i));const [t,b,k]=TOUR[i],last=i===TOUR.length-1;
-  const art={welcome:`<img src="icon.svg?v=202612052327" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
+  const art={welcome:`<img src="icon.svg?v=202612061508" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
   const html=`<div class="tour"><div class="tart">${art}</div><h3>${esc(t)}</h3><p>${esc(b)}</p>
    <div class="tdots">${TOUR.map((_,j)=>`<i${j===i?' class="on"':""}></i>`).join("")}</div>
    <div class="frow tnav">${i?`<button class="btn ghost" data-a="tourgo" data-i="${i-1}">Back</button>`:`<button class="btn ghost" data-a="tourskip">Skip</button>`}<button class="btn" data-a="${last?"tourdone":"tourgo"}" data-i="${i+1}">${last?"Start reading":"Next"}</button></div>
@@ -1704,7 +1846,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 2.9.2 (Dec 5) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 3.0 (Dec 6) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
@@ -1712,7 +1854,7 @@ function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySid
 
 /* ---------- v2.0: home, resizing, window menu ---------- */
 let HOME=false;
-function showHome(on){HOME=!!on;document.body.classList.toggle("homeon",HOME);const h=$("#homev");if(h){h.hidden=!HOME;if(HOME){h.innerHTML=HOMEHTML=typeof homeView==="function"?homeView():`<div class="hwrap"><div class="hcard"><h3>Welcome to Fellowscript</h3><p>Read, study and talk about the Bible with your group.</p><button class="hbtn p" data-a="readv">Start reading</button></div></div>`;h.scrollTop=0}}
+function showHome(on){if(on&&typeof ATLAS!=="undefined"&&ATLAS)atlasClose();HOME=!!on;document.body.classList.toggle("homeon",HOME);const h=$("#homev");if(h){h.hidden=!HOME;if(HOME){h.innerHTML=HOMEHTML=typeof homeView==="function"?homeView():`<div class="hwrap"><div class="hcard"><h3>Welcome to Fellowscript</h3><p>Read, study and talk about the Bible with your group.</p><button class="hbtn p" data-a="readv">Start reading</button></div></div>`;h.scrollTop=0}}
  $$(".rail [data-nav]").forEach(b=>b.classList.toggle("on",(b.dataset.nav==="home")===HOME));if(HOME&&narrow())closeSheet();tabState();if(typeof renderLessonBar==="function")renderLessonBar()}
 let HOMEHTML="";function homeRefresh(){if(!HOME||typeof homeView!=="function")return;const h=$("#homev"),x=homeView();if(x===HOMEHTML)return;if(h.contains(document.activeElement)&&document.activeElement.matches("input,textarea"))return;HOMEHTML=x;const y=h.scrollTop;h.innerHTML=x;h.scrollTop=y}
 function sideLimits(){const m=$(".main").getBoundingClientRect();return[300,Math.max(320,Math.min(760,m.width-440))]}
@@ -1861,9 +2003,46 @@ async function placeCard(i){
   return `<div class="plcard"><div class="plb"><div class="pllbl">Place</div><h3>${esc(p[2])}</h3><p class="plsub">${today}${esc(p[6]||"place")}${sure} · ${p[9].length} verse${p[9].length===1?"":"s"}</p>
    ${epMap(p[4],p[3])}
    <p class="plcred">Map © OpenStreetMap contributors · Location: OpenBible.info</p>
-   <button class="btn plgo" data-a="epopen" data-s="${esc(p[1])}">Open in Every Place <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></button></div></div>`;
+   <button class="btn plgo" data-a="epopen" data-s="${esc(p[1])}">Show on map <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></button></div></div>`;
 }
 
+
+
+/* ---------- Atlas: Every Place inside Fellowscript ---------- */
+let ATLAS=false,ATLAS_TAB="ch",ATLAS_H="";
+const EP_ORIGIN=(()=>{try{return new URL(EP_URL).origin}catch(e){return""}})();
+const ATABS=[["ch","This chapter"],["places","Places & people"],["journeys","Journeys"],["spread","Gospel spread"]];
+const EPD_CODE={};async function epCode(b){try{const d=await epData();return EPD_CODE[b]=((d.books[b]||[])[0]||"")}catch(e){return""}}
+async function atlasHash(){if(ATLAS_TAB==="ch"){const c=await epCode(S.b);return c?`book-${c.toLowerCase()}-${S.c}`:"places"}return ATLAS_TAB==="x"?ATLAS_H:ATLAS_TAB}
+function atlasTop(){const nw=narrow();
+  const back=`<button class="aback" data-a="atlasx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>${nw?esc(chapterTitle()):"Back to "+esc(chapterTitle())}</span></button>`;
+  const tabs=`<div class="segs atabs" role="group" aria-label="Show">${ATABS.map(([k,l])=>`<button data-a="atab" data-t="${k}" aria-pressed="${ATLAS_TAB===k}">${k==="ch"?esc(chapterTitle()):l}</button>`).join("")}</div>`;
+  const ext=`<a class="chip aext" href="${esc(EP_URL+"#"+ATLAS_H)}" target="_blank" rel="noopener" aria-label="Open Every Place in a new tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg><span>Open Every Place</span></a>`;
+  return nw?`<div class="atop"><div class="ar1">${back}<b>Atlas</b>${ext}</div></div>`:`<div class="atop">${back}<b>Atlas</b><span class="asub">Every Place, opened to ${esc(ATLAS_TAB==="ch"?chapterTitle():"your selection")}</span><span class="sp"></span>${ext}</div>`}
+async function atlasShow(){
+  const el=$("#atlasv");if(!el)return;
+  ATLAS_H=await atlasHash();
+  const src=`${EP_URL}?fs=1#${ATLAS_H}`;
+  let fr=$("iframe",el);
+  el.innerHTML="";el.insertAdjacentHTML("afterbegin",atlasTop());
+  if(!fr){fr=document.createElement("iframe");fr.title="Every Place atlas";fr.setAttribute("allow","fullscreen; geolocation");fr.setAttribute("referrerpolicy","strict-origin-when-cross-origin");fr.loading="eager"}
+  el.append(fr);if(fr.getAttribute("src")!==src)fr.src=src;
+  el.insertAdjacentHTML("beforeend",`<p class="acred">Every Place · map © OpenStreetMap contributors · locations: OpenBible.info</p>`);
+}
+function atlasOpen(tab,hash){if(EPOFF){toast("The atlas couldn’t load. Check your connection.");return}
+  if(typeof HOME!=="undefined"&&HOME)showHome(false);closeSheet();closeOv();
+  ATLAS=true;if(hash){ATLAS_TAB="x";ATLAS_H=hash}else ATLAS_TAB=tab||(ATLAS_TAB==="x"?"ch":ATLAS_TAB);
+  document.body.classList.add("atlason");$("#atlasv").hidden=false;atlasShow();atlasNav()}
+function atlasClose(){ATLAS=false;document.body.classList.remove("atlason");const el=$("#atlasv");if(el)el.hidden=true;atlasNav()}
+function atlasNav(){$$(".rail [data-nav]").forEach(b=>b.classList.toggle("on",ATLAS?b.dataset.nav==="atlas":(b.dataset.nav==="home")===!!(typeof HOME!=="undefined"&&HOME)&&b.dataset.nav!=="atlas"));
+  $$(".tabbar button").forEach(b=>{if(ATLAS){if(b.dataset.a==="tbmap")b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}else if(b.dataset.a==="tbmap")b.removeAttribute("aria-current")});if(!ATLAS&&typeof tabState==="function")tabState()}
+function atlasSync(){if(ATLAS&&ATLAS_TAB==="ch")atlasShow()}
+window.addEventListener("message",async e=>{
+  if(!EP_ORIGIN||e.origin!==EP_ORIGIN)return;const m=e.data;if(!m||m.type!=="everyplace-read")return;
+  let d;try{d=await epData()}catch(_){return}
+  const b=d.books.findIndex(x=>x&&String(x[0]).toLowerCase()===String(m.book).toLowerCase());if(!B[b])return;
+  const c=Math.max(1,+m.c||1),v=Math.max(0,+m.v||0);atlasClose();go(b,c,v||undefined);
+});
 
 /* ---------- people's names, from Every Place + Theographic ---------- */
 let PED=null,PEREF=null,PEOFF=false,PESLUG=null,PEALT={},PESKIP={};
@@ -1899,7 +2078,7 @@ async function personCard(sl){
   return `<div class="plcard pecard"><div class="plb"><div class="pllbl pel">Person</div><h3>${esc(x.n)}</h3><p class="plsub">${also.length?`Also called ${esc(also.join(", "))} · `:""}${x.v} verse${x.v===1?"":"s"}</p>
    ${fam?`<div class="pfams">${fam}</div>`:""}${short?`<p class="pdesc">${esc(short)}</p>`:""}
    <p class="plcred">People: Theographic Bible Metadata (CC BY-SA 4.0) · Description: Easton's Bible Dictionary</p>
-   <button class="btn plgo" data-a="epopen" data-k="person" data-s="${esc(x.s)}">Open in Every Place <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></button></div></div>`;
+   <button class="btn plgo" data-a="epopen" data-k="person" data-s="${esc(x.s)}">See in Every Place <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></button></div></div>`;
 }
 
 /* ---------- utils ---------- */
@@ -1962,17 +2141,20 @@ document.addEventListener("click",async e=>{
     case"layreset":S.lay=fixLay({});layChanged();break;
     case"wcol":$(".wmenu")?.remove();S.wcol[d.w]=!S.wcol[d.w];save();panel();break;
     case"rnotes":if(!S.lay.side){S.lay.side=true;S.side=true;save();applyLook()}if(winOn("group")){const el=$('.win[data-w="group"]');if(el){S.wcol.group=false;save();panel();setTimeout(()=>$('.win[data-w="group"]')?.scrollIntoView({behavior:"smooth",block:"nearest"}),60)}}else{S.tab="mine";S.wcol.study=false;save();panel()}break;
-    case"tbread":showHome(false);closeSheet();break;
+    case"tbread":if(ATLAS)atlasClose();showHome(false);closeSheet();break;
     case"tbhome":case"home":showHome(true);break;
     case"readv":if(HOME)showHome(false);else{const pk=$("[data-a=pick]");if(pk&&pk!==t)pk.click()}break;
-    case"tblessons":showHome(false);if(typeof lessonActive==="function"&&lessonActive()){S.tab="lesson";panel();openSheet()}else if(typeof lessonsOv==="function"&&typeof GID!=="undefined"&&GID)lessonsOv();else{S.tab="mine";save();panel();openSheet();toast("Join a group to use lessons")}break;
+    case"tblessons":if(ATLAS)atlasClose();showHome(false);if(typeof lessonActive==="function"&&lessonActive()){S.tab="lesson";panel();openSheet()}else if(typeof lessonsOv==="function"&&typeof GID!=="undefined"&&GID)lessonsOv();else{S.tab="mine";save();panel();openSheet();toast("Join a group to use lessons")}break;
     case"wmenu":wmenu(t,d.w);break;
-    case"epopen":{const u=`${EP_URL}#${d.k==="person"?"person":"place"}-${encodeURIComponent(d.s)}`;const w=window.open(u,"_blank","noopener");if(!w)location.href=u;break}
+    case"epopen":{atlasOpen(null,`${d.k==="person"?"person":"place"}-${d.s}`);break}
+    case"atlas":case"tbmap":atlasOpen();break;
+    case"atlasx":atlasClose();break;
+    case"atab":ATLAS_TAB=d.t;atlasShow();break;
     case"wmove-1":case"wmove1":{$(".wmenu")?.remove();const o=S.lay.order,i=o.indexOf(d.w),dir=a==="wmove1"?1:-1;let j=i+dir;while(j>=0&&j<o.length&&!(winOn(o[j])||o[j]==="study"))j+=dir;if(i<0||j<0||j>=o.length)break;[o[i],o[j]]=[o[j],o[i]];save();panel();if(typeof cloudMoved==="function")cloudMoved(true);break}
     case"wreset":$(".wmenu")?.remove();if(S.lay.wh)delete S.lay.wh[d.w];save();panel();break;
     case"woff":$(".wmenu")?.remove();if(d.w==="study"){S.lay.on.study=0}else S.lay.on[d.w]=0;save();panel();if(typeof cloudMoved==="function")cloudMoved(true);toast("Window closed. Turn it back on under Layout.");break;
     case"tbstudy":if(S.tab==="mine")S.tab="notes";save();panel();openSheet();break;
-    case"tbgroup":showHome(false);S.tab="mine";save();panel();openSheet();break;
+    case"tbgroup":if(ATLAS)atlasClose();showHome(false);S.tab="mine";save();panel();openSheet();break;
     case"tbcall":{if(typeof CALL!=="undefined"&&CALL){if(typeof callShell==="function"){CALLSIZE="small";callShell()}}else if(typeof weekGroup==="function"&&weekGroup()&&weekGroup().call_url){if(typeof joinCall==="function")joinCall()}else toast(typeof GID!=="undefined"&&GID?"Your group has no video call yet. A leader can add one under Group.":"Join a group to use the video call");break}
     case"mkw":{if(!W)break;const k=wkey();setMark("style",k,S.mk[k]===d.m?"":d.m);panel();break}
     case"sym":{const k=vref();setMark("sym",k,S.sym[k]===d.s?"":d.s);panel();break}

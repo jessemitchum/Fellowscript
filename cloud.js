@@ -203,7 +203,7 @@ async function loadNotifs() {
       SB.from("notes").select("*, " + P).in("group_id", ids).neq("author", ME.id).is("deleted_at", null).gt("created_at", since).order("created_at", { ascending: false }).limit(40),
       SB.from("replies").select("*, notes(author, ref, vend), " + P).in("group_id", ids).neq("author", ME.id).is("deleted_at", null).gt("created_at", since).order("created_at", { ascending: false }).limit(40),
       SB.from("reactions").select("note_id, group_id, user_id, emoji, created_at, notes!inner(author, ref, vend), " + P).in("group_id", ids).neq("user_id", ME.id).eq("notes.author", ME.id).gt("created_at", since).order("created_at", { ascending: false }).limit(40),
-      SB.from("lessons").select("id, group_id, author, title, passage, status, taught_at, updated_at, " + P).in("group_id", ids).neq("author", ME.id).neq("status", "draft").gt("updated_at", since).limit(20),
+      SB.from("lessons").select("*, " + P).in("group_id", ids).neq("author", ME.id).neq("status", "draft").gt("updated_at", since).limit(20),
       SB.from("members").select("group_id, user_id, joined_at, " + P).in("group_id", ids).neq("user_id", ME.id).gt("joined_at", since).limit(40)]);
     const rows = r => (r.status === "fulfilled" && r.value && !r.value.error && r.value.data) || [];
     const where = (ref, vend) => { const p = String(ref || "").split(".").map(Number); return B[p[0]] ? { b: p[0], c: p[1], v: p[2] || 0, label: !p[2] ? refLabel(p[0], p[1], 0) : vend && vend > p[2] ? rangeLabel(p[0], p[1], p[2], vend) : refLabel(p[0], p[1], p[2]) } : null; };
@@ -216,7 +216,7 @@ async function loadNotifs() {
     rows(rx).forEach(x => { const w = x.notes && where(x.notes.ref, x.notes.vend); if (!w) return;
       out.push({ at: x.created_at, gid: x.group_id, who: x.user_id, text: `<b>${esc(notifWho(x.user_id, x.profiles))}</b> reacted ${esc(x.emoji)} to your note on ${esc(w.label)}`, go: { ref: w, nid: x.note_id } }); });
     rows(le).forEach(l => { const live = l.status === "live", at = live ? (l.taught_at || l.updated_at) : l.updated_at; if (!at || at < since) return;
-      out.push({ at, gid: l.group_id, who: l.author, text: live ? `<b>${esc(notifWho(l.author, l.profiles))}</b> is teaching <b>${esc(l.title)}</b>` : `Recap ready: <b>${esc(l.title)}</b>`, go: { lesson: l.id }, live }); });
+      out.push({ at, gid: l.group_id, who: l.author, text: live ? `<b>${esc(notifWho(l.author, l.profiles))}</b> is teaching <b>${esc(l.title)}</b>` : l.meta && l.meta.recap_at ? `<b>${esc(notifWho(l.author, l.profiles))}</b> shared the recap of <b>${esc(l.title)}</b>` : `Recap ready: <b>${esc(l.title)}</b>`, go: { lesson: l.id }, live }); });
     rows(me).forEach(m => { const g = GROUPS.find(x => x.id === m.group_id);
       out.push({ at: m.joined_at, gid: m.group_id, who: m.user_id, text: `<b>${esc(notifWho(m.user_id, m.profiles))}</b> joined ${esc(g ? g.name : "your group")}`, go: { group: 1 } }); });
     GROUPS.forEach(g => { if (g.passage && g.passage_set_at && g.passage_set_at > since && g.role !== "leader") { const x = parsePassage(g.passage);
@@ -566,6 +566,8 @@ function homeView() {
   }
   const tiles = `<div class="hgrid"><div class="hcard"><button class="hlink" data-a="readv"><span class="hico">${HIC.book}</span><span><b>Keep reading</b><small>${esc(refLabel(S.b, S.c, S.v || 1))} · ${esc(S.tr === "X" || S.tr === "BX" ? (S.xt ? xShort(S.xt) : "BSB") : S.tr === "BOTH" ? "BSB + KJV" : S.tr)}</small></span>${HIC.chev}</button></div>`
     + (g ? `<div class="hcard"><button class="hlink" data-a="lessons"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>${isLeader() ? "Prepare a lesson" : "Lessons"}</b><small>${(() => { const n = Object.values(LESSONS).filter(l => l.status === "done").length; return n ? `${n} past lesson${n === 1 ? "" : "s"}` : isLeader() ? "Build one step by step" : "Recaps of past lessons"; })()}</small></span>${HIC.chev}</button></div>` : "") + `</div>`;
+  const rc = g ? Object.values(LESSONS).filter(l => l.status === "done" && lMeta(l).recap_at && Date.now() - Date.parse(lMeta(l).recap_at) < 14 * 864e5).sort((a, b) => String(lMeta(b).recap_at).localeCompare(String(lMeta(a).recap_at)))[0] : null;
+  const recapCard = rc ? `<div class="hcard hrecap"><button class="hlink" data-a="lrecap" data-l="${rc.id}"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>Recap: ${esc(rc.title)}</b><small>${esc(lPassageLabel(rc.passage))} · ${(() => { const k = rc.steps.reduce((n, s) => n + Object.keys(LANS[lAnsKey(rc.id, s.id)] || {}).length, 0); return k ? `${k} answer${k === 1 ? "" : "s"}` : "see what was taught"; })()}${lOpenUntil(rc) > Date.now() || (!lOpenUntil(rc) && rc.steps.some(s => s.kind === "q" && s.collect)) ? " · you can still answer" : ""}</small></span>${HIC.chev}</button></div>` : "";
   let feed = "";
   if (g) {
     const notes = Object.values(NOTES).filter(n => n.group_id === GID && !n.deleted_at && !n.hidden_at && n.body).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, 5);
@@ -576,7 +578,7 @@ function homeView() {
       const meta = `<span class="hm">${IC_RPL}${reps ? `${reps} repl${reps === 1 ? "y" : "ies"}` : "Reply"}</span>` + Object.entries(rx).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([e, k]) => `<span class="hm">${e} ${k}</span>`).join("");
       return `<button class="hnote" data-a="homenote" data-id="${esc(n.id)}">${hAv(n.author, 32)}<span class="hnb"><span class="hnh"><b>${esc(hName(n.author))}</b><em>on <i>${esc(where)}</i> · ${esc(ago(Date.parse(n.created_at)))}</em></span><p>${esc(n.body)}</p><span class="hms">${meta}</span></span>${HIC.chev}</button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
   }
-  h += `<div class="hcols"><div class="hcol">${h.slice(h.indexOf("<!--hmain-->") + 12)}${tiles}</div>${feed ? `<div class="hcol">${feed}</div>` : ""}</div>`;
+  h += `<div class="hcols"><div class="hcol">${h.slice(h.indexOf("<!--hmain-->") + 12)}${recapCard}${tiles}</div>${feed ? `<div class="hcol">${feed}</div>` : ""}</div>`;
   h = h.slice(0, h.indexOf("<!--hmain-->")) + h.slice(h.lastIndexOf('<div class="hcols">'));
   return h + `</div>`;
 }
@@ -1397,7 +1399,7 @@ function lessonRefresh(answersOnly) {
   if (typeof applyLessonPins === "function") applyLessonPins();
   renderLessonBar();
   if (LPRES) renderPresenter();
-  if (answersOnly) { const v = lessonView(); if (v && v.l.steps[v.i]) $$(".lans").forEach(el => { const ae = document.activeElement; if (!(ae && ae.tagName === "TEXTAREA" && el.contains(ae))) el.outerHTML = lAnswersHTML(v.l, v.l.steps[v.i], v.mode); }); return; }
+  if (answersOnly) { const v = lessonView(); if (v && v.l.steps[v.i]) $$(".lans").forEach(el => { const ae = document.activeElement; if (!(ae && ae.tagName === "TEXTAREA" && el.contains(ae))) el.outerHTML = lAnswersHTML(v.l, v.l.steps[v.i], v.mode); }); $$(".lcons .lhere").forEach(el => { el.textContent = lHere().length + " here"; }); return; }
   const ae = document.activeElement; if (ae && ae.closest && ae.closest("[data-lf]")) return;   // don't redraw under someone typing
   if (typeof panel === "function" && cur) panel();
 }
@@ -1415,6 +1417,139 @@ function applyLessonPins() {
     const x = document.createElement("button"); x.className = "lpin" + (i === curI ? " on" : i < curI ? " done" : ""); x.dataset.a = "lpin"; x.dataset.i = i; x.textContent = i + 1; x.setAttribute("aria-label", `Lesson step ${i + 1}: ${s.title || LKINDS[s.kind][0]}`); vn.before(x);
   });
 }
+/* ---------- v3: teaching console, TV, library, recap ---------- */
+let LMETA_OFF = false, LANON_OFF = false, LANON_PREF = false, LLIB = { tab: "all", q: "" };
+const lMeta = l => (l && l.meta && typeof l.meta === "object" && !Array.isArray(l.meta)) ? l.meta : {};
+const lHere = () => Object.keys(PEERS || {}).filter(u => !ME || u !== ME.id);
+const lCame = l => [...new Set([...(lMeta(l).came || []), ...lHere(), ...(ME ? [ME.id] : [])])].slice(0, 300);
+const lShown = (l, s) => { const t = (lMeta(l).tv || {})[s.id]; return t === "all" ? "all" : Array.isArray(t) ? t : []; };
+const lMins = l => { const m = lMeta(l), a = Date.parse(m.started_at || l.taught_at || ""), b = m.ended_at ? Date.parse(m.ended_at) : Date.now(); return a ? Math.max(0, Math.round((b - a) / 60000)) : 0; };
+const lOpenUntil = l => { const u = lMeta(l).open_until; return u ? Date.parse(u) : 0; };
+const lClosed = l => l.status === "done" && lOpenUntil(l) && lOpenUntil(l) < Date.now();
+const lAnsList = (l, s) => Object.values(LANS[lAnsKey(l.id, s.id)] || {}).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+const lNameHidden = (s, a) => !isLeader() && (s.anon || a.anon) && !(ME && a.author === ME.id);
+const LIC = {
+  chk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  clk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  tv: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
+  dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>',
+  grp: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>',
+};
+/* save the lesson's meta (who came, answers on the TV, times). Older databases without the column keep working. */
+async function lSaveMeta(l, patch, extra) {
+  l.meta = { ...lMeta(l), ...patch };
+  const row = { ...(extra || {}) }; if (!LMETA_OFF) row.meta = l.meta;
+  if (!Object.keys(row).length) return false;
+  let { error } = await SB.from("lessons").update(row).eq("id", l.id);
+  if (error && row.meta && /meta/i.test(error.message || "")) { LMETA_OFF = true; delete row.meta; if (Object.keys(row).length) ({ error } = await SB.from("lessons").update(row).eq("id", l.id)); else error = null; }
+  if (error) { toast(error.message); return false; }
+  return true;
+}
+function lConsoleHTML(l, i) {
+  const s = l.steps[i], n = l.steps.length, nx = l.steps[i + 1], here = lHere();
+  const strip = `<div class="lstrip" role="group" aria-label="Lesson steps">${l.steps.map((x, k) => `${k ? `<i class="${k <= i ? "d" : ""}"></i>` : ""}<button class="lsn${k < i ? " d" : k === i ? " on" : ""}" data-a="lpin" data-i="${k}" aria-label="Go to step ${k + 1}: ${esc(x.title || LKINDS[x.kind][0])}"${k === i ? ' aria-current="step"' : ""}>${k < i ? LIC.chk : k + 1}</button>`).join("")}</div>`;
+  const priv = LPRIV[l.id] && LPRIV[l.id][s.id] ? `<div class="lpriv2">${LIC.lock}<span><b>Only you see this:</b> ${esc(LPRIV[l.id][s.id])}</span></div>` : "";
+  const tag = `<div class="ltagrow"><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<button class="lref" data-a="lgo" data-r="${esc(s.ref)}">${esc(lRefLabel(s.ref))}</button>` : ""}</div>`;
+  return `<header class="wh lch"><span class="llive"><i></i>Teaching live</span><span class="ltime">${LIC.clk}${lMins(l)} min</span><span class="sp"></span><span class="lhere">${here.length} here</span></header>
+  <div class="wb lbody lcons"><div class="lct">${esc(l.title)}</div>${strip}<div class="lsub"><span>Step ${i + 1} of ${n}</span><span>Tap a step to jump to it</span></div>
+  ${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s)}${priv}${s.kind === "q" && s.collect ? lLeadAnswersHTML(l, s) : ""}
+  ${nx ? `<button class="lnext" data-a="lstep" data-d="1"><span>Up next</span><b>${esc(nx.title || LKINDS[nx.kind][0])}${nx.ref ? ` · ${esc(lRefLabel(nx.ref))}` : ""}</b>${LIC.chev}</button>` : `<div class="lnext last"><span>Last step</span><b>End the lesson when you’re ready</b></div>`}
+  <div class="lbig"><button class="btn ghost lbk" data-a="lstep" data-d="-1"${i ? "" : " disabled"}>${LIC.back}Back</button>${nx ? `<button class="btn lnx" data-a="lstep" data-d="1">Next step${LIC.chev}</button>` : `<button class="btn lnx" data-a="lend">End lesson</button>`}</div>
+  <div class="lfoot"><button class="lfb" data-a="lpres">${LIC.tv}Open TV view</button>${narrow() ? "" : `<span class="lkeys">← → keys work too</span>`}<span class="sp"></span>${nx ? `<button class="lfb lendx" data-a="lend">End lesson</button>` : ""}</div></div>`;
+}
+function lLeadAnswersHTML(l, s) {
+  const all = lAnsList(l, s), shown = lShown(l, s), allOn = shown === "all", total = Math.max(lHere().length, all.length);
+  return `<div class="lans lansl"><div class="lahd"><b>Answers</b><span>${all.length}${total ? " of " + total : ""}</span><span class="sp"></span><button class="lswb" data-a="lshowall" data-l="${l.id}" data-s="${esc(s.id)}" aria-pressed="${allOn}"><span class="swt" aria-hidden="true"></span>Show all on TV</button></div>
+   ${all.map(a => { const on = allOn || shown.includes(a.author); return `<div class="lan2${on ? " on" : ""}">${av(a.author)}<div class="lanb"><b>${esc(nameOf(a.author))}${a.anon ? ` <span class="lhid">name hidden from group</span>` : ""}</b><p>${esc(a.body)}</p></div><button class="ltv" data-a="lshow" data-l="${l.id}" data-s="${esc(s.id)}" data-u="${esc(a.author)}" aria-pressed="${on}" aria-label="${on ? "Take off the TV" : "Show on the TV"}">${LIC.tv}${on ? "On TV" : "Show"}</button></div>`; }).join("") || `<p class="tip" style="margin:4px 0 0">Answers will appear here as people send them.</p>`}</div>`;
+}
+function lAnswersHTML(l, s, mode) {
+  if (isLeader() && mode === "live" && l.status === "live") return lLeadAnswersHTML(l, s);
+  const all = lAnsList(l, s), mine = ME && (LANS[lAnsKey(l.id, s.id)] || {})[ME.id];
+  const can = l.status !== "draft" && mode !== "preview" && !lClosed(l);
+  const reveal = isLeader() || !!mine || l.status === "done" || mode === "preview";
+  const row = a => `<div class="lan">${lNameHidden(s, a) ? "" : `<b>${esc(nameOf(a.author))}</b>${lBadge(a.author)} `}${esc(a.body)}${ME && a.author !== ME.id && !isLeader() ? `<button class="lrep" data-a="report" data-k="answer" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Report this answer">Report</button>` : ""}${isLeader() && ME && a.author !== ME.id ? `<button class="lrep" data-a="ansdel" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Remove this answer">Remove</button>` : ""}</div>`;
+  const anonSw = s.anon ? `<span class="lanonx">Names are hidden for this question</span>` : LANON_OFF ? "" : `<button class="lswb" data-a="lanon" aria-pressed="${mine ? !!mine.anon : LANON_PREF}"><span class="swt" aria-hidden="true"></span>Hide my name from the group</button>`;
+  const box = can ? `<div class="lansf2"><textarea class="field lansin" rows="3" maxlength="1000" placeholder="${mine ? "Change your answer…" : "Your answer…"}" aria-label="Your answer">${mine ? esc(mine.body) : ""}</textarea><div class="lansr">${anonSw}<span class="sp"></span><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${LIC.send}${mine ? "Update" : "Send"}</button></div></div>` : lClosed(l) ? `<p class="tip">Answers closed on ${esc(new Date(lOpenUntil(l)).toLocaleDateString())}.</p>` : "";
+  return `<div class="lans">${box}<div class="lbl">Answers · ${all.length}${s.anon ? " · names hidden" : ""}</div>
+   ${reveal ? (all.map(row).join("") || `<p class="tip" style="margin:4px 0 0">No answers yet.</p>`) : `<p class="tip lwait">You’ll see everyone’s answers after you send yours.</p>`}</div>`;
+}
+/* ---------- QR code for the TV ---------- */
+function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ""; } }
+/* ---------- library ---------- */
+function lLine(l) {
+  const ans = l.steps.reduce((k, s) => k + Object.keys(LANS[lAnsKey(l.id, s.id)] || {}).length, 0), came = (lMeta(l).came || []).length;
+  if (l.status === "done") return [l.taught_at ? "Taught " + new Date(l.taught_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "Taught", came ? `${came} came` : "", `${l.steps.length} step${l.steps.length === 1 ? "" : "s"}`, ans ? `${ans} answer${ans === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  if (l.status === "live") return `Live now · step ${l.at + 1} of ${l.steps.length}`;
+  return `${l.steps.length} step${l.steps.length === 1 ? "" : "s"} · edited ${ago(Date.parse(l.updated_at || l.created_at || "") || Date.now())}`;
+}
+function lessonListHTML() {
+  const lead = isLeader(), q = LLIB.q.trim().toLowerCase();
+  let all = Object.values(LESSONS).sort((a, b) => (a.status === "live" ? -1 : 0) - (b.status === "live" ? -1 : 0) || String(b.taught_at || b.updated_at || "").localeCompare(String(a.taught_at || a.updated_at || "")));
+  if (LLIB.tab === "draft") all = all.filter(l => l.status === "draft"); else if (LLIB.tab === "done") all = all.filter(l => l.status === "done");
+  if (q) all = all.filter(l => (l.title + " " + lPassageLabel(l.passage)).toLowerCase().includes(q));
+  const others = GROUPS.filter(g => g.id !== GID && g.role === "leader");
+  const b = (a, l, t, ic, p) => `<button class="lbtn${p ? " p" : ""}" data-a="${a}" data-l="${l.id}">${ic || ""}${t}</button>`;
+  return all.map(l => {
+    const st = l.status === "live" ? `<span class="lst live">Live now</span>` : l.status === "draft" ? `<span class="lst">Draft</span>` : `<span class="lst done">Taught</span>`;
+    let btns = "";
+    if (l.status === "live") btns = b("ljoin", l, "Open", LIC.play, true) + (lead ? b("lend", l, "End") : "");
+    else if (l.status === "draft") btns = lead ? b("ledit", l, "Edit", "", true) + b("ldup", l, "Duplicate", LIC.dup) + (others.length ? b("lcopy", l, "Copy to another group", LIC.grp) : "") + `<button class="lbtn ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : "";
+    else btns = b("lrecap", l, "Recap", LIC.eye, true) + (lead ? b("lagain", l, "Teach again", LIC.play) + b("ldup", l, "Duplicate", LIC.dup) + (others.length ? b("lcopy", l, "Copy to another group", LIC.grp) : "") + `<button class="lbtn ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : "");
+    return `<div class="lli2${l.status === "live" ? " live" : ""}"><div class="llh"><b>${esc(l.title)}</b>${st}<span class="sp"></span><span class="llp">${esc(lPassageLabel(l.passage))}</span></div><div class="llm">${esc(lLine(l))}</div><div class="llb2">${btns}</div></div>`;
+  }).join("") || `<p class="tip" style="margin:10px 2px">${q ? "No lessons match." : LLIB.tab === "draft" ? "No drafts yet." : LLIB.tab === "done" ? "Lessons you’ve taught will be kept here, with everyone’s answers." : lead ? "No lessons yet. Start one on the chapter you’re reading." : "Leaders prepare lessons. When one starts, you’ll see it beside the Bible."}</p>`;
+}
+function lessonsOv() {
+  if (!GID) { toast("Join or start a group to use lessons"); return; }
+  if (LESSON_OFF) { openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p>Lessons need the latest database update. In Supabase, open <b>SQL Editor</b>, paste the whole <i>schema.sql</i>, and run it.</p></div>`); return; }
+  const lead = isLeader(), all = Object.values(LESSONS);
+  if (!lead) LLIB.tab = "all";
+  const cnt = { all: all.length, draft: all.filter(l => l.status === "draft").length, done: all.filter(l => l.status === "done").length };
+  const tabs = lead ? `<div class="ltabs" role="group" aria-label="Show">${[["all", "All"], ["draft", "Drafts"], ["done", "Taught"]].map(([k, t]) => `<button data-a="ltab" data-t="${k}" aria-pressed="${LLIB.tab === k}">${t} · ${cnt[k]}</button>`).join("")}</div>` : "";
+  openOv(`<div class="dh"><h3>Lessons</h3>${lead ? `<button class="btn lnewb" data-a="lnew">+ New lesson</button>` : ""}<button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   ${tabs}${all.length > 3 ? `<input class="field lq" id="lq" type="search" placeholder="Search lessons" aria-label="Search lessons" value="${esc(LLIB.q)}">` : ""}
+   ${lead ? `<p class="tip" style="margin:0 0 10px">New lessons start on the chapter you’re reading (${esc(chapterTitle())}).</p>` : ""}
+   <div id="llist">${lessonListHTML()}</div></div>`);
+}
+async function lCopyLesson(l, gid, title) {
+  const { data, error } = await SB.from("lessons").insert({ group_id: gid, title: (title || l.title).slice(0, 120), passage: l.passage, steps: l.steps.map(s => ({ ...s })) }).select().single();
+  if (error) { toast(error.message); return null; }
+  const pr = LPRIV[l.id]; if (pr && Object.keys(pr).length) await SB.from("lesson_private").upsert({ lesson_id: data.id, notes: pr });
+  if (gid === GID) { LESSONS[data.id] = normLesson(data); if (pr) LPRIV[data.id] = { ...pr }; }
+  return data;
+}
+/* ---------- recap ---------- */
+function lClassNotes(l) {
+  const m = lMeta(l), a = Date.parse(m.started_at || l.taught_at || ""); if (!a) return [];
+  const z = m.ended_at ? Date.parse(m.ended_at) : a + 3 * 3600e3, chs = new Set(l.steps.map(s => { const p = lRef(s.ref); return p ? p[0] + "." + p[1] : ""; }).concat([String(l.passage).split(".").slice(0, 2).join(".")]).filter(Boolean));
+  return Object.values(NOTES).filter(n => n.group_id === GID && !n.deleted_at && !n.hidden_at && n.body && chs.has(String(n.ref).split(".").slice(0, 2).join(".")) && (t => t >= a && t <= z + 600e3)(Date.parse(n.created_at || "")));
+}
+function lessonRecapOv(id) {
+  const l = LESSONS[id]; if (!l) return;
+  const g = GROUPS.find(x => x.id === GID) || {}, m = lMeta(l), lead = isLeader(), came = m.came || [];
+  const answerers = new Set(); l.steps.forEach(s => lAnsList(l, s).forEach(a => answerers.add(a.author)));
+  const later = came.length ? [...answerers].filter(u => !came.includes(u)) : [];
+  const ended = Date.parse(m.ended_at || "") || 0, hasQ = l.steps.some(s => s.kind === "q" && s.collect), ou = lOpenUntil(l), notes = lClassNotes(l);
+  const dur = m.started_at && m.ended_at ? ` · ${lMins(l)} minutes` : "";
+  const sun = (() => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7)); d.setHours(23, 59, 0, 0); return d; })();
+  const openTxt = lClosed(l) ? `Answers closed on ${new Date(ou).toLocaleDateString()}.` : ou ? `Questions stay open until <b>${esc(new Date(ou).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }))}</b>, so anyone who missed class can still answer.` : `Questions stay open, so anyone who missed class can still answer.`;
+  const openCtl = lead && hasQ && l.status === "done" && !LMETA_OFF ? `<div class="segs lopen" role="group" aria-label="Keep questions open">${[["close", "Close now"], ["sun", "Until Sunday"], ["week", "For a week"], ["open", "Always"]].map(([k, t]) => `<button data-a="lopenu" data-l="${l.id}" data-v="${k}" aria-pressed="${k === "open" ? !ou : k === "close" ? lClosed(l) : false}">${t}</button>`).join("")}</div>` : "";
+  const sent = m.recap_at ? `Sent ${esc(ago(Date.parse(m.recap_at)))}` : "";
+  openOv(`<div class="dh"><h3>Lesson recap</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db" id="lrecap">
+   <div class="lrh"><small>${esc((g.name || "").toUpperCase())}${l.taught_at ? " · " + esc(new Date(l.taught_at).toLocaleDateString()) : ""}</small><h2>${esc(l.title)}</h2><p>${esc([lPassageLabel(l.passage), "taught by " + nameOf(l.author)].filter(Boolean).join(" · "))}${dur}</p>
+   ${came.length ? `<div class="lcame"><span class="lavs">${came.slice(0, 8).map(u => av(u)).join("")}</span><span>${came.length} came${later.length ? ` · ${later.length} caught up later` : ""}</span></div>` : ""}
+   <div class="frow">${lead && l.status === "done" && !LMETA_OFF ? `<button class="btn wt" data-a="lsendrecap" data-l="${l.id}">${LIC.send}${m.recap_at ? "Send again" : "Send recap to the group"}</button>` : ""}<button class="btn ghost" data-a="lreview" data-l="${l.id}">Go through it again</button><button class="btn ghost" data-a="lprint" data-l="${l.id}">Save as PDF</button>${lead ? `<button class="btn ghost" data-a="lagain" data-l="${l.id}">${LIC.play}Teach again</button>` : ""}</div>${sent ? `<p class="lsent">${LIC.chk}${sent}: it’s on everyone’s Home and in their notifications.</p>` : ""}</div>
+   ${hasQ && l.status === "done" ? `<div class="lopenrow">${LIC.clk}<div><p>${openTxt}</p>${openCtl}</div></div>` : ""}
+   ${l.steps.map((s, i) => { const ans = lAnsList(l, s); return `<div class="lrs"><span class="lnum">${i + 1}</span><div><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<span class="lrr">${esc(lRefLabel(s.ref))}</span>` : ""}<h4>${esc(s.title || "")}</h4>${s.body ? `<p>${esc(s.body)}</p>` : ""}${s.kind === "ref" && s.target ? `<p><b>${esc(lRefLabel(s.target))}</b></p>` : ""}${lead && LPRIV[l.id] && LPRIV[l.id][s.id] ? `<div class="lpriv2 sm">${LIC.lock}<span><b>Your note:</b> ${esc(LPRIV[l.id][s.id])}</span></div>` : ""}${ans.length ? `<div class="lrans"><b>${ans.length} answer${ans.length === 1 ? "" : "s"}</b>${ans.map(a => `<div>${lNameHidden(s, a) ? "" : `<i>${esc(nameOf(a.author))}:</i> `}${esc(a.body)}${ended && Date.parse(a.created_at) > ended ? ` <span class="llate">answered later</span>` : ""}</div>`).join("")}</div>` : ""}${s.kind === "q" && s.collect && !lClosed(l) && !(ME && (LANS[lAnsKey(l.id, s.id)] || {})[ME.id]) && !lead ? `<button class="chip" data-a="lreview" data-l="${l.id}" data-i="${i}">Answer this</button>` : ""}</div></div>`; }).join("")}
+   ${notes.length ? `<button class="nchap lrnotes" data-a="lnotes" data-l="${l.id}">${LIC.doc}<span>${notes.length} note${notes.length === 1 ? "" : "s"} written during class</span>${LIC.chev}</button>` : ""}</div>`);
+}
+
 /* ---------- the lesson window / tab ---------- */
 function lessonWinHTML() {
   if (!lessonActive()) return "";
@@ -1426,6 +1561,7 @@ function lDots(n, i) { return `<span class="ldots" aria-hidden="true">${Array.fr
 function lessonCardHTML(v) {
   const { l, i, mode } = v, s = l.steps[i], n = l.steps.length, lead = isLeader() && mode === "live";
   if (!s) return `<header class="wh"><span class="wi">${lIcon("point")}</span><h3>Lesson</h3><span class="sp"></span></header><div class="wb"><p class="whint">“${esc(l.title)}” has no steps yet.</p></div>`;
+  if (lead) return lConsoleHTML(l, i);
   const tag = `<span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<button class="lref" data-a="lgo" data-r="${esc(s.ref)}">${esc(lRefLabel(s.ref))}</button>` : ""}`;
   const head = `<header class="wh"><span class="wi">${lIcon("point")}</span><h3>Lesson</h3><small>${esc(l.title)}</small><span class="sp"></span>${lDots(n, i)}<span class="lcount">${i + 1} of ${n}</span></header>`;
   const banner = mode === "preview" ? `<div class="lbanner">Preview: this is what your group will see. <button data-a="lprevend">Back to editing</button></div>` : mode === "review" ? `<div class="lbanner">Going through the lesson again. <button data-a="lrevend">Close</button></div>` : "";
@@ -1438,15 +1574,6 @@ function lBodyHTML(s) {
   if (s.kind === "ref" && s.target) h += `<blockquote class="lquote" data-lref="${esc(s.target)}"><b>${esc(lRefLabel(s.target) || s.target)}</b><span>…</span></blockquote>`;
   if (s.kind === "img" && /^https:\/\/\S+$/.test(s.img || "")) h += `<img class="limg" src="${esc(s.img)}" alt="${esc(s.title || "Lesson picture")}" loading="lazy" referrerpolicy="no-referrer">`;
   return h;
-}
-function lAnswersHTML(l, s, mode) {
-  const all = Object.values(LANS[lAnsKey(l.id, s.id)] || {}).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-  const mine = ME && (LANS[lAnsKey(l.id, s.id)] || {})[ME.id];
-  const showNames = !s.anon || isLeader();
-  const can = l.status !== "draft" && mode !== "preview";
-  return `<div class="lans"><div class="lbl">Answers · ${all.length}${s.anon ? " · names hidden" : ""}</div>
-   ${all.map(a => `<div class="lan">${showNames ? `<b>${esc(nameOf(a.author))}</b>${lBadge(a.author)} ` : ""}${esc(a.body)}${ME && a.author !== ME.id && !isLeader() ? `<button class="lrep" data-a="report" data-k="answer" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Report this answer">Report</button>` : ""}${isLeader() && ME && a.author !== ME.id ? `<button class="lrep" data-a="ansdel" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Remove this answer">Remove</button>` : ""}</div>`).join("") || `<p class="tip" style="margin:4px 0 0">No answers yet.</p>`}
-   ${can ? `<div class="frow lansf"><textarea class="field lansin" rows="2" maxlength="1000" placeholder="${mine ? "Change your answer…" : "Your answer…"}" aria-label="Your answer">${mine ? esc(mine.body) : ""}</textarea><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${mine ? "Update" : "Send"}</button></div>` : ""}</div>`;
 }
 async function lessonAfterRender(host) {
   for (const q of $$(".lquote[data-lref]", host || document)) {
@@ -1488,6 +1615,7 @@ async function lessonSaveNow(id) {
   if (LPRIV[id]) { const r = await SB.from("lesson_private").upsert({ lesson_id: id, notes: LPRIV[id], updated_at: new Date().toISOString() }); if (r.error) toast("Couldn't save your private notes."); }
 }
 document.addEventListener("input", e => {
+  if (e.target && e.target.id === "lq") { LLIB.q = e.target.value; const el = $("#llist"); if (el) el.innerHTML = lessonListHTML(); return; }
   const t = e.target; if (!t || !t.dataset || !t.dataset.lf || !LEDIT) return;
   const l = LESSONS[LEDIT]; if (!l) return; const f = t.dataset.lf;
   if (f === "ltitle") { l.title = t.value.trim().slice(0, 120) || "Untitled lesson"; lessonSaveSoon(l); return; }
@@ -1524,34 +1652,18 @@ function renderPresenter() {
   const n = Object.keys(PEERS || {}).length;
   el.innerHTML = `<header><img src="icon.svg" alt="" width="36" height="36"><b>${esc(l.title)}</b><span class="pp">${esc(l.passage ? lPassageLabel(l.passage) : "")}</span><span class="sp"></span>${lDots(l.steps.length, i)}<span class="pcnt">${i + 1} of ${l.steps.length}</span><button class="ib" data-a="lpresx" aria-label="Close presenter view">${IC.x}</button></header>
    <main><section class="pv">${p ? `<div class="pr">${esc(lRefLabel(s.ref).toUpperCase())}</div><p class="pt" data-pv="${esc(s.ref)}">…</p>` : `<div class="pr">${esc(l.title.toUpperCase())}</div>`}</section>
-   <section class="ps"><span class="ltag">${lIcon(s.kind || "point")}${esc((LKINDS[s.kind] || LKINDS.point)[0])}</span><h2>${esc(s.title || "")}</h2>${s.body ? `<p>${esc(s.body).replace(/\n/g, "<br>")}</p>` : ""}${s.kind === "ref" && s.target ? `<h3>${esc(lRefLabel(s.target))}</h3><p class="pq" data-pv="${esc(s.target)}">…</p>` : ""}${s.kind === "img" && /^https:\/\//.test(s.img || "") ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ""}</section></main>
-   <footer><span>Join on your phone:</span><b>${esc(location.host)}</b>${g.code ? `<span>·</span><span>code</span><b>${esc(g.code)}</b>` : ""}<span class="sp"></span><span>${n} here now</span>${ctl && v.mode === "live" ? `<button class="pbn" data-a="lstep" data-d="-1" aria-label="Previous step">${IC.up}</button><button class="pbn" data-a="lstep" data-d="1" aria-label="Next step">${IC.down}</button>` : ""}</footer>`;
+   <section class="ps"><span class="ltag">${lIcon(s.kind || "point")}${esc((LKINDS[s.kind] || LKINDS.point)[0])}</span><h2>${esc(s.title || "")}</h2>${s.body ? `<p>${esc(s.body).replace(/\n/g, "<br>")}</p>` : ""}${s.kind === "ref" && s.target ? `<h3>${esc(lRefLabel(s.target))}</h3><p class="pq" data-pv="${esc(s.target)}">…</p>` : ""}${s.kind === "img" && /^https:\/\//.test(s.img || "") ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ""}${s.kind === "q" && s.collect ? (() => { const all = lAnsList(l, s), sh = lShown(l, s), pick = sh === "all" ? all : all.filter(a => sh.includes(a.author)); return `<p class="pcount">${all.length} ${all.length === 1 ? "person has" : "people have"} answered${pick.length ? (sh === "all" ? ":" : " · answers the leader chose:") : ""}</p>${pick.length ? `<div class="pans">${pick.slice(0, 6).map(a => `<div class="pan2">${s.anon || a.anon ? "" : `<b>${esc(nameOf(a.author))}</b>`}<span>${esc(a.body)}</span></div>`).join("")}</div>` : ""}`; })() : ""}</section></main>
+   <footer>${g.code ? `<span class="pqr">${qrSVG(inviteLink(g.code))}</span><span class="pjoin"><b>Scan to join on your phone</b><span>or go to <b>${esc(location.host)}</b> · code <b>${esc(g.code)}</b></span></span>` : `<span>Join on your phone:</span><b>${esc(location.host)}</b>`}<span class="sp"></span><span>${n} here now</span>${ctl && v.mode === "live" ? `<button class="pbn" data-a="lstep" data-d="-1" aria-label="Previous step">${IC.up}</button><button class="pbn" data-a="lstep" data-d="1" aria-label="Next step">${IC.down}</button>` : ""}</footer>`;
   $$("[data-pv]", el).forEach(async x => { const q = lRef(x.dataset.pv); if (!q) return; try { const K = await book(q[0]); x.textContent = (K.BSB[q[1] - 1] || [])[q[2] - 1] || ""; } catch (e) { x.textContent = ""; } });
 }
 const lPassageLabel = ps => { const p = String(ps).split(".").map(Number); return B[p[0]] ? refLabel(p[0], p[1], 1).replace(/:1$/, "") : ""; };
-document.addEventListener("keydown", e => { if (!LPRES) return; if (e.key === "Escape") { LPRES = false; renderPresenter(); } else if (isLeader() && lessonLive() && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === " ")) { e.preventDefault(); lessonStep(e.key === "ArrowLeft" ? -1 : 1); } });
+document.addEventListener("keydown", e => {
+  const typing = e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+  if (LPRES && e.key === "Escape") { LPRES = false; renderPresenter(); return; }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey || !isLeader() || !lessonLive() || (!LPRES && $("#ov.on"))) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft" || (LPRES && e.key === " ")) { e.preventDefault(); e.stopImmediatePropagation(); lessonStep(e.key === "ArrowLeft" ? -1 : 1); }
+}, true);
 /* ---------- lessons list ---------- */
-function lessonsOv() {
-  if (!GID) { toast("Join or start a group to use lessons"); return; }
-  if (LESSON_OFF) { openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p>Lessons need the latest database update. In Supabase, open <b>SQL Editor</b>, paste the whole <i>schema.sql</i>, and run it.</p></div>`); return; }
-  const all = Object.values(LESSONS).sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
-  const live = all.filter(l => l.status === "live"), drafts = all.filter(l => l.status === "draft"), done = all.filter(l => l.status === "done");
-  const item = (l, btns) => `<div class="lli"><div class="llt"><b>${esc(l.title)}</b><small>${esc([lPassageLabel(l.passage), `${l.steps.length} steps`, l.taught_at ? new Date(l.taught_at).toLocaleDateString() : ""].filter(Boolean).join(" · "))}</small></div><div class="llb">${btns}</div></div>`;
-  openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   ${isLeader() ? `<div class="frow" style="margin:0 0 14px"><button class="btn" data-a="lnew">New lesson on ${esc(chapterTitle())}</button></div>` : ""}
-   ${live.length ? `<div class="lbl">Live now</div>${live.map(l => item(l, `<button class="chip" data-a="ljoin" data-l="${l.id}">Open</button>${isLeader() ? `<button class="chip" data-a="lend">End</button>` : ""}`)).join("")}` : ""}
-   ${isLeader() ? `<div class="lbl">Drafts</div>${drafts.map(l => item(l, `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button><button class="chip" data-a="ldel" data-l="${l.id}">Delete</button>`)).join("") || `<p class="tip">No drafts yet.</p>`}` : ""}
-   <div class="lbl">Past lessons</div>${done.map(l => item(l, `<button class="chip" data-a="lrecap" data-l="${l.id}">Recap</button>${isLeader() ? `<button class="chip" data-a="ledit" data-l="${l.id}">Edit</button><button class="chip ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : ""}`)).join("") || `<p class="tip">Lessons you've taught will be kept here, with everyone's answers.</p>`}
-   ${!isLeader() ? `<p class="tip">Leaders prepare lessons. When one starts, you'll see it beside the Bible.</p>` : ""}</div>`);
-}
-function lessonRecapOv(id) {
-  const l = LESSONS[id]; if (!l) return;
-  const g = GROUPS.find(x => x.id === GID) || {};
-  openOv(`<div class="dh"><h3>Lesson recap</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db" id="lrecap">
-   <div class="lrh"><small>${esc((g.name || "").toUpperCase())}${l.taught_at ? " · " + esc(new Date(l.taught_at).toLocaleDateString()) : ""}</small><h2>${esc(l.title)}</h2><p>${esc([lPassageLabel(l.passage), "taught by " + nameOf(l.author)].filter(Boolean).join(" · "))}</p>
-   <div class="frow"><button class="btn" data-a="lreview" data-l="${l.id}">Go through it again</button><button class="btn ghost" data-a="lprint" data-l="${l.id}">Save as PDF</button></div></div>
-   ${l.steps.map((s, i) => { const ans = Object.values(LANS[lAnsKey(l.id, s.id)] || {}); return `<div class="lrs"><span class="lnum">${i + 1}</span><div><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<span class="lrr">${esc(lRefLabel(s.ref))}</span>` : ""}<h4>${esc(s.title || "")}</h4>${s.body ? `<p>${esc(s.body)}</p>` : ""}${s.kind === "ref" && s.target ? `<p><b>${esc(lRefLabel(s.target))}</b></p>` : ""}${ans.length ? `<div class="lrans"><b>${ans.length} answer${ans.length === 1 ? "" : "s"}</b>${ans.map(a => `<div>${s.anon && !isLeader() ? "" : `<i>${esc(nameOf(a.author))}:</i> `}${esc(a.body)}</div>`).join("")}</div>` : ""}</div></div>`; }).join("")}</div>`);
-}
 async function lessonPrint(id) {
   const l = LESSONS[id]; if (!l) return; const g = GROUPS.find(x => x.id === GID) || {};
   let el = $("#printv"); if (!el) { el = document.createElement("div"); el.id = "printv"; document.body.append(el); }
@@ -1576,7 +1688,10 @@ async function lessonStep(d) {
   const l = lessonLive(); if (!l) return; const at = Math.max(0, Math.min(l.steps.length - 1, l.at + d)); if (at === l.at) return;
   l.at = at; const s = l.steps[at], p = s && lRef(s.ref);
   if (p) go(p[0], p[1], p[2]); else lessonRefresh();
-  const { error } = await SB.from("lessons").update({ at }).eq("id", l.id); if (error) toast("Couldn't move the lesson forward. Check your connection.");
+  const row = { at }; if (!LMETA_OFF) { l.meta = { ...lMeta(l), came: lCame(l) }; row.meta = l.meta; }
+  let { error } = await SB.from("lessons").update(row).eq("id", l.id);
+  if (error && row.meta && /meta/i.test(error.message || "")) { LMETA_OFF = true; ({ error } = await SB.from("lessons").update({ at }).eq("id", l.id)); }
+  if (error) toast("Couldn't move the lesson forward. Check your connection.");
 }
 async function lessonAction(a, d, t) {
   switch (a) {
@@ -1610,7 +1725,7 @@ async function lessonAction(a, d, t) {
     case "ltog": { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s); if (!s) return true; s[d.k] = !s[d.k]; t.setAttribute("aria-pressed", !!s[d.k]); lessonSaveSoon(l); return true; }
     case "lpreview": { const l = LESSONS[LEDIT]; if (!l || !l.steps.length) { toast("Add a step first"); return true; } await lessonSaveNow(l.id); LREV = { id: l.id, i: Math.max(0, l.steps.findIndex(s => s.id === LSEL)), preview: true }; LEDIT = null; panel(); applyLessonPins(); return true; }
     case "lprevend": { const id = LREV && LREV.id; LREV = null; LEDIT = id; panel(); applyLessonPins(); return true; }
-    case "lreview": LREV = { id: d.l, i: 0 }; closeOv(); { const l = LESSONS[d.l], p = l && l.steps[0] && lRef(l.steps[0].ref); if (p) go(p[0], p[1], p[2]); } if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); applyLessonPins(); return true;
+    case "lreview": LREV = { id: d.l, i: +d.i || 0 }; closeOv(); { const l = LESSONS[d.l], p = l && l.steps[LREV.i] && lRef(l.steps[LREV.i].ref); if (p) go(p[0], p[1], p[2]); } if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); applyLessonPins(); return true;
     case "lrevend": LREV = null; if (narrow()) closeSheet(); panel(); applyLessonPins(); return true;
     case "lstep": {
       if (LREV) { const l = LESSONS[LREV.id]; LREV.i = Math.max(0, Math.min(l.steps.length - 1, LREV.i + +d.d)); const p = lRef((l.steps[LREV.i] || {}).ref); if (p) go(p[0], p[1], p[2]); else { panel(); applyLessonPins(); } if (LPRES) renderPresenter(); return true; }
@@ -1621,26 +1736,72 @@ async function lessonAction(a, d, t) {
     case "lstart": {
       const l = LESSONS[d.l]; if (!l || !l.steps.length) return true; await lessonSaveNow(l.id);
       for (const o of Object.values(LESSONS)) if (o.status === "live" && o.id !== l.id) await SB.from("lessons").update({ status: "done" }).eq("id", o.id);
-      const { error } = await SB.from("lessons").update({ status: "live", at: 0 }).eq("id", l.id); if (error) { toast(error.message); return true; }
+      const meta = { ...lMeta(l), started_at: new Date().toISOString(), ended_at: null, came: ME ? [ME.id, ...lHere()] : lHere(), tv: {}, recap_at: null };
+      let { error } = await SB.from("lessons").update(LMETA_OFF ? { status: "live", at: 0 } : { status: "live", at: 0, meta }).eq("id", l.id);
+      if (error && /meta/i.test(error.message || "")) { LMETA_OFF = true; ({ error } = await SB.from("lessons").update({ status: "live", at: 0 }).eq("id", l.id)); }
+      if (error) { toast(error.message); return true; } l.meta = meta;
       l.status = "live"; l.at = 0; l.taught_at = new Date().toISOString(); LEDIT = null; LSEL = null; LREV = null;
       if (!S.teach) { S.teach = true; LTEACH_SET = true; save(); }
       const p = lRef(l.steps[0].ref); if (p) go(p[0], p[1], p[2]); cloudMoved(true); panel(); applyLessonPins(); renderLessonBar(); toast("Your group can now follow the lesson"); return true;
     }
-    case "lend": { const l = lessonLive(); if (!l) return true; const { error } = await SB.from("lessons").update({ status: "done" }).eq("id", l.id); if (error) { toast(error.message); return true; } l.status = "done"; if (LTEACH_SET) { S.teach = false; LTEACH_SET = false; save(); cloudMoved(true); } LPRES = false; renderPresenter(); panel(); applyLessonPins(); renderLessonBar(); toast("Lesson ended. The recap is under Lessons."); if (t.closest("#dlg")) lessonsOv(); return true; }
+    case "lend": { const l = lessonLive(); if (!l) return true; if (!t.closest("#dlg") && !confirmDel(t, "Tap again to end")) return true;
+      const meta = { ...lMeta(l), ended_at: new Date().toISOString(), came: lCame(l) };
+      let { error } = await SB.from("lessons").update(LMETA_OFF ? { status: "done" } : { status: "done", meta }).eq("id", l.id);
+      if (error && /meta/i.test(error.message || "")) { LMETA_OFF = true; ({ error } = await SB.from("lessons").update({ status: "done" }).eq("id", l.id)); }
+      if (error) { toast(error.message); return true; } l.meta = meta; l.status = "done"; if (LTEACH_SET) { S.teach = false; LTEACH_SET = false; save(); cloudMoved(true); } LPRES = false; renderPresenter(); panel(); applyLessonPins(); renderLessonBar(); toast("Lesson ended. The recap is ready."); if (t.closest("#dlg")) lessonsOv(); else lessonRecapOv(l.id); return true; }
     case "ljoin": closeOv(); LREV = null; OWNVIEW = false; { const l = LESSONS[d.l]; if (l) lessonFollow(l, false); } if (narrow()) { S.tab = "lesson"; openSheet(); } panel(); return true;
     case "lopen": S.tab = "lesson"; panel(); openSheet(); return true;
     case "lpres": LPRES = true; renderPresenter(); return true;
     case "lpresx": LPRES = false; renderPresenter(); return true;
     case "lrecap": lessonRecapOv(d.l); return true;
+    case "ltab": LLIB.tab = d.t; lessonsOv(); return true;
+    case "lanon": { const on = t.getAttribute("aria-pressed") !== "true"; t.setAttribute("aria-pressed", on); LANON_PREF = on; return true; }
+    case "lshow": case "lshowall": {
+      const l = LESSONS[d.l], s = l && l.steps.find(x => x.id === d.s); if (!l || !s) return true;
+      const tv = { ...(lMeta(l).tv || {}) }, cur = lShown(l, s);
+      if (a === "lshowall") tv[s.id] = cur === "all" ? [] : "all";
+      else { let list = cur === "all" ? lAnsList(l, s).map(x => x.author) : [...cur]; list = list.includes(d.u) ? list.filter(u => u !== d.u) : [...list, d.u]; tv[s.id] = list; }
+      if (LMETA_OFF) { toast("Run the latest schema.sql in Supabase to show answers on the TV"); return true; }
+      await lSaveMeta(l, { tv }); lessonRefresh(true); if (LPRES) renderPresenter(); return true;
+    }
+    case "ldup": case "lagain": {
+      const l = LESSONS[d.l]; if (!l) return true;
+      const n = await lCopyLesson(l, GID, a === "ldup" ? l.title + " (copy)" : l.title); if (!n) return true;
+      if (a === "lagain") { toast("A fresh copy is ready. Change anything you like, then start it."); return lessonAction("ledit", { l: n.id }, t); }
+      toast("Duplicated as a draft"); lessonsOv(); return true;
+    }
+    case "lcopy": {
+      const l = LESSONS[d.l]; if (!l) return true; const others = GROUPS.filter(g => g.id !== GID && g.role === "leader");
+      openOv(`<div class="dh"><h3>Copy “${esc(l.title)}”</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip" style="margin-top:0">The copy arrives as a draft in the group you pick, without anyone’s answers.</p>${others.map(g => `<button class="lgrp" data-a="lcopyto" data-l="${l.id}" data-g="${esc(g.id)}">${LIC.grp}<b>${esc(g.name)}</b>${LIC.chev}</button>`).join("")}<div class="frow"><button class="btn ghost" data-a="lessons">Back to lessons</button></div></div>`);
+      return true;
+    }
+    case "lcopyto": { const l = LESSONS[d.l], g = GROUPS.find(x => x.id === d.g); if (!l || !g) return true; const n = await lCopyLesson(l, g.id); if (n) { toast(`Copied to ${g.name} as a draft`); lessonsOv(); } return true; }
+    case "lsendrecap": { const l = LESSONS[d.l]; if (!l) return true; if (await lSaveMeta(l, { recap_at: new Date().toISOString() })) toast("Recap sent to the group"); lessonRecapOv(l.id); return true; }
+    case "lopenu": {
+      const l = LESSONS[d.l]; if (!l) return true; let v = null; const now = new Date();
+      if (d.v === "close") v = now.toISOString();
+      else if (d.v === "sun") { const x = new Date(); x.setDate(x.getDate() + ((7 - x.getDay()) % 7 || 7)); x.setHours(23, 59, 0, 0); v = x.toISOString(); }
+      else if (d.v === "week") v = new Date(Date.now() + 7 * 864e5).toISOString();
+      await lSaveMeta(l, { open_until: v }); lessonRecapOv(l.id); return true;
+    }
+    case "lnotes": { const l = LESSONS[d.l], n = l && lClassNotes(l)[0]; if (!n) return true; closeOv(); const p = String(n.ref).split(".").map(Number); S.mscope = "chapter"; S.tab = "mine"; save(); go(p[0], p[1], p[2] || 1); if (narrow()) openSheet(); return true; }
     case "lprint": lessonPrint(d.l); return true;
     case "lanswer": {
       const box = t.closest(".lans") && $(".lansin", t.closest(".lans")), body = (box && box.value || "").trim().slice(0, 1000); if (!body) { box && box.focus(); return true; }
-      t.disabled = true; const { error } = await SB.from("lesson_answers").upsert({ lesson_id: d.l, step_id: d.s, body }); t.disabled = false;
+      const sw = t.closest(".lans") && $('[data-a="lanon"]', t.closest(".lans")), anon = !!(sw && sw.getAttribute("aria-pressed") === "true");
+      t.disabled = true; let row = { lesson_id: d.l, step_id: d.s, body }; if (!LANON_OFF) row.anon = anon;
+      let { error } = await SB.from("lesson_answers").upsert(row);
+      if (error && "anon" in row && /anon/i.test(error.message || "")) { LANON_OFF = true; delete row.anon; ({ error } = await SB.from("lesson_answers").upsert(row)); }
+      t.disabled = false;
       if (error) { toast(error.message); return true; }
-      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, body, created_at: new Date().toISOString() };
+      const old = (LANS[lAnsKey(d.l, d.s)] || {})[ME.id];
+      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, body, anon: !!row.anon, created_at: old ? old.created_at : new Date().toISOString() };
       box.blur(); lessonRefresh(true); toast("Answer sent"); return true;
     }
   }
   return false;
 }
 function confirmDel(t, msg) { if (t.dataset.sure) return true; const was = t.textContent; t.dataset.sure = "1"; t.textContent = msg || "Tap again to delete"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = was; } }, 4000); return false; }
+
+/* QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license (https://github.com/kazuhikoarase/qrcode-generator). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
