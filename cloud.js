@@ -1166,7 +1166,7 @@ function groupOv() {
      <p class="tip" style="margin:0 0 10px">This removes ${esc(g.name)} for everyone: its members list, shared notes, replies and reactions. Nobody loses their writing. Each person's notes and replies are copied back to them as private notes, labeled “${esc(g.name)}”. Shared highlights and markup become private. This can't be undone.</p>
      <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div></details>` : ""}
    </div>`);
-  const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", e => { closeOv(); selectGroup(e.target.value); });
+  const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", async e => { s2.disabled = true; await selectGroup(e.target.value); groupOv(); toast("Switched to " + groupName()); });
   if (L) callPrivCheck(g);
 }
 async function showTrash() {
