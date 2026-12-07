@@ -20,6 +20,74 @@ const pcolor = uid => { let h = 0; for (const ch of String(uid)) h = (h * 31 + c
 const fullName = p => p && p.first_name ? `${String(p.first_name).trim()} ${String(p.last_initial || "").toUpperCase()}.` : "";
 const nameOf = uid => (ME && uid === ME.id) ? "You" : (PNAMES[uid] || "Someone");
 const isLeader = () => ROLE === "leader";
+/* ---------- privacy notice, age and a parent's permission ---------- */
+// Change PRIVACY_NOTICE when privacy.html changes in a way people should agree to again.
+const PRIVACY_NOTICE = "2026-12-07";
+let PRIV = null, MINORS = {};
+const privOn = () => !!(PRIV && !PRIV.legacy);                     // false until the latest schema.sql is in Supabase
+const needsConsent = () => privOn() && PRIV.consent_version !== PRIVACY_NOTICE;
+const canWrite = () => !privOn() || !!PRIV.can_write;
+const waitingParent = () => privOn() && !!PRIV.minor && !PRIV.parent_ok;
+const noFn = e => /function|schema cache|does not exist/i.test(String((e && e.message) || ""));
+async function loadPrivacy() {
+  try { const { data, error } = await SB.rpc("my_privacy"); if (error) throw error; PRIV = data || {}; }
+  catch (e) { PRIV = noFn(e) ? { legacy: true } : (PRIV || { legacy: true }); }
+}
+async function giveConsent(c) {
+  const args = { notice: PRIVACY_NOTICE };
+  if (c && c.by) { args.birth_year = c.by; args.birth_month = c.bm; }
+  const { data, error } = await SB.rpc("give_consent", args);
+  if (error) { if (noFn(error)) { PRIV = { legacy: true }; return null; } throw error; }
+  PRIV = data; return data;
+}
+async function loadMinors() {
+  MINORS = {};
+  if (!GID || !isLeader() || !privOn()) return;
+  try { const { data, error } = await SB.rpc("group_minors", { g: GID }); if (!error) for (const r of data || []) MINORS[r.user_id] = r; } catch (e) {}
+}
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// The age question doesn't say which answer lets you in, as children's privacy rules ask.
+function consentFieldsHTML(withAge, px) {
+  const y = new Date().getFullYear();
+  const age = withAge ? `<p class="tip" style="margin:12px 0 4px">When were you born?</p>
+   <div class="frow"><select class="field" id="${px}bm" aria-label="Birth month"><option value="">Month</option>${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")}</select><select class="field" id="${px}by" aria-label="Birth year" style="width:auto"><option value="">Year</option>${Array.from({ length: 101 }, (_, i) => y - i).map(v => `<option>${v}</option>`).join("")}</select></div>
+   <p class="tip" style="margin-top:2px">Fellowscript keeps only whether you're old enough to agree for yourself, not your birthday.</p>` : "";
+  return age + `<label class="consent"><input type="checkbox" id="${px}ok"><span>I agree that Fellowscript keeps my name and what I write, which may show what I believe, and shares with my group only what I choose to share. <a href="privacy.html" target="_blank" rel="noopener">Read the privacy notice</a></span></label>`;
+}
+function readConsent(host, px, withAge) {
+  const by = +((($(`#${px}by`, host) || {}).value) || 0), bm = +((($(`#${px}bm`, host) || {}).value) || 0), ok = !!($(`#${px}ok`, host) || {}).checked;
+  if (withAge && !bm) return { err: "Choose the month you were born", el: px + "bm" };
+  if (withAge && !by) return { err: "Choose the year you were born", el: px + "by" };
+  if (!ok) return { err: "Tick the box to agree to the privacy notice", el: px + "ok" };
+  return withAge ? { by, bm } : {};
+}
+function consentView() {
+  const first = !PRIV.consent_version;
+  return `<div class="card"><h4>${first ? "Before you go on" : "The privacy notice has changed"}</h4>
+   <p class="tip">${first ? "Fellowscript now asks everyone to agree to how notes are kept and shared. Nothing about your notes changes." : "Please read what changed, then agree to keep using your account."}</p>
+   ${consentFieldsHTML(first, "c")}
+   <div class="frow"><button class="btn" data-a="consentsave">Continue</button><button class="btn ghost" data-a="acctdel">Delete my account instead</button></div></div>`;
+}
+function parentWaitHTML() {
+  if (!waitingParent()) return "";
+  return `<div class="card pwait"><h4>Ask a parent or guardian</h4>
+   <p class="tip">Because you're under ${+PRIV.consent_age || 16}, a parent or guardian needs to say yes before your notes, highlights and answers are saved to your account or shared with your group. Until then, notes you write stay on this device only.</p>
+   <p class="tip">Show them the <a href="parent-permission.html" target="_blank" rel="noopener">permission form</a>. They fill it in and give it to your group leader.</p></div>`;
+}
+function parentOv(uid) {
+  const m = MINORS[uid]; if (!m) return;
+  const who = esc(nameOf(uid)), when = m.parent_ok_at ? new Date(m.parent_ok_at).toLocaleDateString() : "";
+  openOv(`<div class="dh"><h3>A parent's permission for ${who}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   ${m.parent_ok_at ? `<p style="margin-top:0">✓ Recorded on ${esc(when)}: ${esc(m.parent_ok_note || "")}</p>`
+     : `<p style="margin-top:0">${who} is under ${+(PRIV && PRIV.consent_age) || 16}. Nothing they write is saved to their account or shared until a parent or guardian says yes.</p>`}
+   <ol class="tip" style="padding-left:20px"><li>Give a parent or guardian the <a href="parent-permission.html" target="_blank" rel="noopener">permission form</a>: print it, or send them the link.</li>
+   <li>When it comes back signed, keep it with your church's records.</li><li>Record it here, saying where it's kept.</li></ol>
+   ${m.parent_ok_at ? `<div class="frow"><button class="btn ghost" data-a="pmoff" data-u="${esc(uid)}">The parent took permission back</button></div>`
+     : `<div class="frow"><input class="field" id="pmnote" maxlength="200" placeholder="e.g. Signed form in the church office, 7 Dec" aria-label="How permission was given"><button class="btn" data-a="pmset" data-u="${esc(uid)}">Record permission</button></div>`}
+   <div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">A parent asked to delete this account</div>
+   <p class="tip" style="margin:0 0 10px">This permanently deletes ${who}'s name and everything they wrote. It can't be undone.</p>
+   <div class="frow"><input class="field" id="pmdelc" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" aria-label="Type DELETE to confirm"><button class="btn bad" data-a="pmdel" data-u="${esc(uid)}">Delete</button></div></div></div>`);
+}
 const groupName = () => (GROUPS.find(g => g.id === GID) || {}).name || "";
 
 /* ---------- start / auth ---------- */
@@ -39,6 +107,7 @@ async function startCloud() {
       if (j && ME && hasGoogle()) toast(j === "link" ? "Your account is saved with Google. Sign in with Google on any device." : "Signed in with Google"); }
     addEventListener("online", flushOutbox);
     setInterval(flushOutbox, 30000);
+    setInterval(() => { if (document.visibilityState === "visible" && GID && !isLeader() && typeof lessonLive === "function" && lessonLive()) loadHiddenAnswers().then(() => lessonRefresh(true)); }, 20000);
   } catch (e) { cloudMsg = "Couldn't reach the notes server. Your notes are kept on this device for now."; refreshMine(); }
 }
 async function handleInvite() {
@@ -55,11 +124,11 @@ async function handleInvite() {
 }
 async function afterAuth() {
   const tok = ++authTok;
-  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null;
+  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null; PRIV = null; MINORS = {};
   NOTIFS = []; if (typeof notifBadge === "function") notifBadge();
   if (!ME) { renderAll(); return; }
   try {
-    const { data: p } = await SB.from("profiles").select("*").eq("id", ME.id).maybeSingle();
+    const [{ data: p }] = await Promise.all([SB.from("profiles").select("*").eq("id", ME.id).maybeSingle(), loadPrivacy()]);
     if (tok !== authTok) return;
     PROF = p || null;
     if (!PROF && PENDING_JOIN) {
@@ -67,7 +136,8 @@ async function afterAuth() {
       const { data: np, error: pe } = await SB.from("profiles").upsert({ id: ME.id, first_name: j.first, last_initial: j.last }).select().single();
       if (pe) throw pe;
       PROF = np;
-      if (j.code) { const { data: jd, error: je0 } = await SB.rpc("join_group", { group_code: j.code }); const je = je0 || (jd ? null : { message: "No group" }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
+      if (j.consent) { try { await giveConsent(j.consent); } catch (ce) { JOINMSG = ce.message; } }
+      if (j.code && !needsConsent()) { const { data: jd, error: je0 } = await SB.rpc("join_group", { group_code: j.code }); const je = je0 || (jd ? null : { message: "No group" }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
       PENDING_JOIN = null;
     }
     if (PROF) { PNAMES[ME.id] = fullName(PROF); await afterProfile(tok); }
@@ -75,6 +145,7 @@ async function afterAuth() {
   renderAll();
 }
 async function afterProfile(tok) {
+  if (!PRIV) await loadPrivacy();
   await loadGroups();
   if (tok !== authTok) return;
   await migrateLocal();
@@ -119,6 +190,7 @@ async function selectGroup(gid) {
     hls.forEach(h => { GHL[hlKey(h)] = h; });
     MEMBERS = mem.map(m => ({ id: m.user_id, role: m.role, name: fullName(m.profiles) }));
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
+    await loadMinors();
     cloudMsg = "";
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
   await loadLessons(); await loadReports();
@@ -181,6 +253,7 @@ async function reloadMembers() {
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
     if (!MEMBERS.some(m => m.id === ME.id)) { const gone = groupName(); await loadGroups(); await selectGroup((GROUPS[0] || {}).id); if (gone) toast(`You're no longer in ${gone}. Your notes from it are kept as private notes.`); return; }
     ROLE = (MEMBERS.find(m => m.id === ME.id) || {}).role || ROLE;
+    await loadMinors();
   } catch (e) {}
   refreshMine();
 }
@@ -282,6 +355,7 @@ async function resumeApp(why) {
   RESUMING = true;
   try {
     loadNotifs();
+    if (waitingParent()) { await loadPrivacy(); if (canWrite()) { await migrateLocal(); toast("A parent said yes. Your notes now save to your account."); } }
     if (GID) {
       const [notes, reps, rx, mem] = await Promise.all([
         fetchAll(() => SB.from("notes").select("*").eq("group_id", GID)),
@@ -555,7 +629,7 @@ function homeView() {
       h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), nameOf(live.author) + (live.author === (ME && ME.id) ? " (you)" : "") + " is teaching", `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
         <div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
       if (st.kind === "q") { const ans = Object.values(LANS[lAnsKey(live.id, st.id)] || {}); const mine = ME && ans.some(a => a.author === ME.id);
-        h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
+        h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.filter(a => !a.hidden).slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
     } else if (parsePassages(g.passage).length) {
       const list = parsePassages(g.passage), many = list.length > 1;
       const here = peers.length ? `<span class="hhere">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hlive"><i></i>${peers.length} here now</span></span>` : "";
@@ -681,6 +755,7 @@ function callService(u) { u = String(u || ""); if (!/^https:\/\/[^\s"'<>]{1,400}
 const callLabel = g => { const c = g && callService(g.call_url); return !c ? "Video call" : c.inside ? "Video call" : "Join on " + c.name; };
 async function joinCall() {
   const g = weekGroup(); if (!g || !g.call_url) return;
+  if (!canWrite()) { toast(waitingParent() ? "A parent or guardian needs to give permission before you join video calls. Your group leader can record it." : "Agree to the privacy notice first"); return; }
   if (CALL) { CALLSIZE = CALLSIZE === "min" ? "small" : CALLSIZE; callShell(); return; }
   const svc = callService(g.call_url); if (!svc) { toast("This group's call link isn't one Fellowscript can open"); return; }
   if (!svc.inside) { const w = window.open(g.call_url, "_blank", "noopener"); if (!w) location.href = g.call_url; toast(`Opening ${svc.name}… Come back to this tab to follow along.`); return; }
@@ -836,6 +911,8 @@ function mineView(b, c, v, inWin) {
   if (!CLOUD_ON) return localView(b, c, v, inWin);
   if (!ME) return signInView();
   if (!PROF) return nameView();
+  if (needsConsent()) return consentView();
+  if (waitingParent()) return parentWaitHTML() + `<div class="lbl">Notes on this device</div>` + localView(b, c, v, inWin, true);
   const g = GROUPS.find(x => x.id === GID);
   let h = inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "";
   if (GROUPS.length > 1) h += `<div class="ngsel"><span>Group</span><select id="gsel" aria-label="Group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`;
@@ -947,6 +1024,7 @@ function joinView() {
    <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial"></div>
    ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
    <div class="frow"><input class="field" id="jcode" maxlength="12" value="${esc(INVITE || "")}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2XM" aria-label="Group code"></div>
+   ${consentFieldsHTML(true, "j")}
    <div class="frow"><button class="btn" data-a="anonjoin">Join</button></div>
    ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>`}
    <p class="tip">${GOOGLE_ON ? "Joining with just your name keeps you signed in on this phone or computer only. You can save your account with Google later, in Group › Account." : "You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group."}</p>
@@ -960,6 +1038,7 @@ function nameView() {
   const gf = String(md.given_name || parts[0] || "").slice(0, 40), gl = String(md.family_name || (parts.length > 1 ? parts[parts.length - 1] : "") || "").replace(/[^A-Za-z]/g, "").slice(0, 1).toUpperCase();
   return `<div class="card"><h4>${hasGoogle() ? "Signed in with Google" : "What should the group call you?"}</h4><p class="tip">${hasGoogle() ? "Check how your name will appear to your group. " : ""}Your first name and last initial appear on your notes, like “Jesse M.”${hasGoogle() ? " Your email is never shown." : ""}</p>${INVITE ? `<p class="tip">Next, you'll join the group with the code <b>${esc(INVITE)}</b>.</p>` : ""}
    <div class="frow"><input class="field" id="pfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name" value="${esc(gf)}"><input class="field" id="plast" maxlength="1" style="width:76px;text-align:center;text-transform:uppercase" placeholder="M" aria-label="Last initial" value="${esc(gl)}"></div>
+   ${privOn() && !PRIV.consent_version ? consentFieldsHTML(true, "p") : ""}
    <div class="frow"><button class="btn" data-a="saveprof">Continue</button><button class="btn ghost" data-a="signout">Sign out</button></div></div>`;
 }
 
@@ -978,7 +1057,7 @@ async function flushOutbox() {
 }
 async function migrateLocal() {
   const loc = Object.values(S.notes || {});
-  if (!loc.length) return;
+  if (!loc.length || !canWrite()) return;
   try {
     const { error } = await SB.from("notes").insert(loc.map(n => ({ ref: n.r, body: n.t, group_id: null })));
     if (!error) { S.notes = {}; save(); toast(`Added ${loc.length} note${loc.length === 1 ? "" : "s"} from this device to your account`); }
@@ -1041,7 +1120,7 @@ function groupOv() {
      ${isLeader() ? callPrivHTML(g) : ""}
      ${isLeader() ? reportsHTML() : ""}
      <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
-     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button><button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
+     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}${isLeader() && MINORS[m.id] ? ` <button class="linkb" data-a="pmok" data-u="${esc(m.id)}">${MINORS[m.id].parent_ok_at ? "✓ parent's permission" : "needs a parent's permission"}</button>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `${MINORS[m.id] && m.role !== "leader" ? "" : `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">`}${MINORS[m.id] && m.role !== "leader" ? "" : `${m.role === "leader" ? "Make member" : "Make leader"}</button>`}<button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
      <div class="lbl" style="margin-top:22px">Highlights</div>
      <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
      <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
@@ -1073,10 +1152,14 @@ async function showTrash() {
 }
 
 /* ---------- actions (called from the main click handler) ---------- */
+function privMsg(e) {
+  if (!/row-level security|privacy notice/i.test(String((e && e.message) || "")) || canWrite()) return "";
+  return waitingParent() ? "A parent or guardian needs to give permission first. Your group leader can record it." : "Agree to the privacy notice first";
+}
 async function cloudAction(a, d, t) {
   if (typeof lessonAction === "function" && await lessonAction(a, d, t)) return true;
   const host = panelHost();
-  const fail = (e, msg) => { toast(msg || (e && e.message) || "Something went wrong"); };
+  const fail = (e, msg) => { toast(msg || privMsg(e) || (e && e.message) || "Something went wrong"); };
   switch (a) {
     case "signin": {
       const em = ($("#email", host) || {}).value || ""; if (!/^\S+@\S+\.\S+$/.test(em.trim())) { toast("Enter your email address"); return true; }
@@ -1105,8 +1188,9 @@ async function cloudAction(a, d, t) {
       if (!f) { toast("Enter your first name"); $("#jfirst", host).focus(); return true; }
       if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", host).focus(); return true; }
       if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(code)) { toast("Codes look like WED-7KQ2XM"); $("#jcode", host).focus(); return true; }
-      t.disabled = true; t.textContent = "Joining…"; cloudMsg = "";
-      PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code }; INVITE = null;
+      const consent = readConsent(host, "j", true); if (consent.err) { toast(consent.err); ($("#" + consent.el, host) || {}).focus?.(); return true; }
+      t.disabled = true; t.textContent = "Joining…"; cloudMsg = ""; JOINMSG = "";
+      PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code, consent }; INVITE = null;
       let opts;
       if (tsNeeded()) { const tk = await tsToken(); if (!tk) { PENDING_JOIN = null; t.disabled = false; t.textContent = "Join"; toast("Please finish the quick safety check, then tap Join"); return true; } opts = { options: { captchaToken: tk } }; }
       const { error } = await SB.auth.signInAnonymously(opts);
@@ -1137,13 +1221,16 @@ async function cloudAction(a, d, t) {
       const f = (($("#pfirst", host) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#plast", host) || {}).value || "").trim();
       if (!f) { toast("Enter your first name"); $("#pfirst", host).focus(); return true; }
       if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#plast", host).focus(); return true; }
+      const askC = privOn() && !PRIV.consent_version, consent = askC ? readConsent(host, "p", true) : null;
+      if (consent && consent.err) { toast(consent.err); ($("#" + consent.el, host) || {}).focus?.(); return true; }
       const { data, error } = await SB.from("profiles").upsert({ id: ME.id, first_name: f.slice(0, 40), last_initial: l.toUpperCase() }).select().single();
       if (error) { fail(error); return true; }
+      if (consent) { try { await giveConsent(consent); } catch (e) { fail(e); return true; } }
       PROF = data; PNAMES[ME.id] = fullName(PROF); await afterProfile(authTok); renderAll(); await handleInvite(); return true;
     }
     case "nsave": {
       const ta = $("#ntext", host), body = (ta && ta.value || "").trim(); if (!body) { ta && ta.focus(); return true; }
-      if (!CLOUD_ON || !ME || !PROF) return false;
+      if (!CLOUD_ON || !ME || !PROF || !canWrite()) return false;
       const ck = $("#nshare", host), toGroup = (ck ? ck.checked : ($("#nvis", host) || {}).value === "g") && GID; if (GID) S.lastVis = toGroup ? "g" : "me"; save();
       const editId = ta.dataset.edit;
       if (editId) {
@@ -1261,7 +1348,7 @@ async function cloudAction(a, d, t) {
         let res;
         if (r.kind === "note") res = await SB.from("notes").update({ deleted_at: new Date().toISOString() }).eq("id", r.target).select().single();
         else if (r.kind === "reply") res = await SB.from("replies").update({ deleted_at: new Date().toISOString() }).eq("id", r.target).select().single();
-        else { const [l, st, au] = r.target.split("|"); res = await SB.from("lesson_answers").delete().match({ lesson_id: l, step_id: st, author: au }); if (!res.error && LANS[`${l}|${st}`]) delete LANS[`${l}|${st}`][au]; }
+        else { const [l, st, x] = r.target.split("|"), f = ansFind(l, st, x), au = f ? f.author : x; res = await SB.from("lesson_answers").delete().match({ lesson_id: l, step_id: st, author: au }); if (!res.error && LANS[`${l}|${st}`]) delete LANS[`${l}|${st}`][au]; }
         if (res && res.error) { fail(res.error); return true; }
         if (res && res.data && r.kind === "note") NOTES[res.data.id] = res.data; if (res && res.data && r.kind === "reply") REPLIES[res.data.id] = res.data;
       }
@@ -1287,6 +1374,24 @@ async function cloudAction(a, d, t) {
       if (error) { fail(error, /function|schema cache/i.test(error.message) ? "Account deletion needs the latest schema.sql in Supabase." : null); return true; }
       closeOv(); try { await SB.auth.signOut(); } catch (e) {} S.outbox = []; save(); toast("Your account and everything you wrote were deleted."); return true; }
     case "privacy": closeOv(); window.open("privacy.html", "_blank", "noopener"); return true;
+    case "consentsave": {
+      const first = !PRIV.consent_version, c = readConsent(host, "c", first);
+      if (c.err) { toast(c.err); ($("#" + c.el, host) || {}).focus?.(); return true; }
+      t.disabled = true; try { await giveConsent(c); } catch (e) { t.disabled = false; fail(e); return true; }
+      await migrateLocal(); renderAll(); toast(waitingParent() ? "Thanks. Next, a parent or guardian needs to say yes." : "Thanks"); return true; }
+    case "pmok": parentOv(d.u); return true;
+    case "pmset": case "pmoff": {
+      const note = a === "pmset" ? (($("#pmnote") || {}).value || "").trim() : null;
+      if (a === "pmset" && note.length < 3) { toast("Say how the parent gave permission and where the form is kept"); $("#pmnote")?.focus(); return true; }
+      const { error } = await SB.rpc("set_parent_ok", { g: GID, member: d.u, ok: a === "pmset", note });
+      if (error) { fail(error); return true; }
+      await loadMinors(); closeOv(); groupOv(); toast(a === "pmset" ? `Recorded. ${nameOf(d.u)} can now save and share.` : "Permission removed"); return true; }
+    case "pmdel": {
+      if ((($("#pmdelc") || {}).value || "").trim().toUpperCase() !== "DELETE") { toast("Type DELETE to confirm"); return true; }
+      const who = nameOf(d.u); t.disabled = true;
+      const { error } = await SB.rpc("delete_child_account", { g: GID, member: d.u }); t.disabled = false;
+      if (error) { fail(error); return true; }
+      MEMBERS = MEMBERS.filter(m => m.id !== d.u); delete MINORS[d.u]; closeOv(); groupOv(); toast(`${who}'s account and everything they wrote were deleted.`); return true; }
     case "callmode": $(".cmenu")?.remove(); CALLSIZE = d.m; callShell(); return true;
     case "calllay": callLayMenu(t); return true;
     case "homefollow": { if (typeof showHome === "function") showHome(false); const l = lessonLive(); if (l) { OWNVIEW = false; lessonFollow(l, false); if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } else panel(); } return true; }
@@ -1372,6 +1477,7 @@ async function loadLessons() {
     for (const l of rows) if (isLeader() || l.status !== "draft") LESSONS[l.id] = normLesson(l);
     const ans = await fetchAll(() => SB.from("lesson_answers").select("*").eq("group_id", GID));
     for (const a of ans) if (LESSONS[a.lesson_id]) (LANS[lAnsKey(a.lesson_id, a.step_id)] ||= {})[a.author] = a;
+    await loadHiddenAnswers();
     if (isLeader()) { const pr = await fetchAll(() => SB.from("lesson_private").select("*")); for (const p of pr) if (LESSONS[p.lesson_id]) LPRIV[p.lesson_id] = p.notes || {}; }
   } catch (e) { lessonsFail(e); }
   if (LEDIT && !LESSONS[LEDIT]) LEDIT = null;
@@ -1394,10 +1500,29 @@ function onLessonEvent(p) {
   }
   lessonRefresh();
 }
+// Members get answers whose writer is hidden from hidden_answers(), with a random "handle" in place of the writer.
+async function loadHiddenAnswers() {
+  if (!GID || LESSON_OFF || isLeader()) return;
+  try {
+    const { data, error } = await SB.rpc("hidden_answers", { g: GID }); if (error) return;
+    const gone = new Set((data || []).map(a => a.handle));
+    for (const [k, byWho] of Object.entries(LANS)) {
+      const [lid, sid] = k.split("|"), st = LESSONS[lid] && LESSONS[lid].steps.find(x => x.id === sid);
+      for (const [who, a] of Object.entries(byWho)) if (a.hidden || gone.has(a.handle) || (st && st.anon && !(ME && who === ME.id))) delete byWho[who];
+    }
+    for (const a of data || []) if (LESSONS[a.lesson_id]) (LANS[lAnsKey(a.lesson_id, a.step_id)] ||= {})[a.author] = { ...a, hidden: true };
+  } catch (e) {}
+}
+const ansFind = (l, st, who) => Object.values(LANS[lAnsKey(l, st)] || {}).find(a => a.author === who || a.handle === who);
 function onAnswerEvent(p) {
-  const r = p.eventType === "DELETE" ? p.old : p.new; if (!r || !r.lesson_id) return;
-  const k = lAnsKey(r.lesson_id, r.step_id);
-  if (p.eventType === "DELETE") { if (LANS[k]) delete LANS[k][r.author]; } else (LANS[k] ||= {})[r.author] = r;
+  if (p.eventType === "DELETE") {
+    const o = p.old || {};   // with the latest schema only the handle comes through
+    for (const [k, byWho] of Object.entries(LANS)) for (const [who, a] of Object.entries(byWho))
+      if ((o.handle && a.handle === o.handle) || (o.author && who === o.author && o.lesson_id && k === lAnsKey(o.lesson_id, o.step_id))) delete byWho[who];
+    lessonRefresh(true); return;
+  }
+  const r = p.new; if (!r || !r.lesson_id) return;
+  (LANS[lAnsKey(r.lesson_id, r.step_id)] ||= {})[r.author] = r;
   lessonRefresh(true);
 }
 function lessonFollow(l, started) {
@@ -1808,12 +1933,13 @@ async function lessonAction(a, d, t) {
       const box = t.closest(".lans") && $(".lansin", t.closest(".lans")), body = (box && box.value || "").trim().slice(0, 1000); if (!body) { box && box.focus(); return true; }
       const sw = t.closest(".lans") && $('[data-a="lanon"]', t.closest(".lans")), anon = !!(sw && sw.getAttribute("aria-pressed") === "true");
       t.disabled = true; let row = { lesson_id: d.l, step_id: d.s, body }; if (!LANON_OFF) row.anon = anon;
-      let { error } = await SB.from("lesson_answers").upsert(row);
-      if (error && "anon" in row && /anon/i.test(error.message || "")) { LANON_OFF = true; delete row.anon; ({ error } = await SB.from("lesson_answers").upsert(row)); }
+      const one = { onConflict: "lesson_id,step_id,author" };
+      let { error } = await SB.from("lesson_answers").upsert(row, one);
+      if (error && "anon" in row && /anon/i.test(error.message || "")) { LANON_OFF = true; delete row.anon; ({ error } = await SB.from("lesson_answers").upsert(row, one)); }
       t.disabled = false;
-      if (error) { toast(error.message); return true; }
+      if (error) { toast(privMsg(error) || error.message); return true; }
       const old = (LANS[lAnsKey(d.l, d.s)] || {})[ME.id];
-      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, body, anon: !!row.anon, created_at: old ? old.created_at : new Date().toISOString() };
+      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, handle: old && old.handle, body, anon: !!row.anon, created_at: old ? old.created_at : new Date().toISOString() };
       box.blur(); lessonRefresh(true); toast("Answer sent"); return true;
     }
   }

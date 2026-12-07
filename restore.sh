@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Restore a mimétés backup into a Supabase project.
 #   1. Download the backup from GitHub: Actions → Nightly backup → pick a run → Artifacts.
-#   2. Run:  bash supabase/restore.sh mimetes-backup-2026-12-01.tgz.gpg "<Session pooler connection string>"
+#   2. Run:  bash restore.sh mimetes-backup-2026-12-01.tgz.gpg "<Session pooler connection string>"
 # Use a NEW, empty Supabase project (restoring over a live one would clash with existing rows).
 # You need: gpg and psql (PostgreSQL 17 client). You'll be asked for your BACKUP_PASSPHRASE.
 set -euo pipefail

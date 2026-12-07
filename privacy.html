@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy · Fellowscript</title>
 <meta name="description" content="What Fellowscript stores, who can see it, and how to delete it.">
@@ -38,53 +39,89 @@ footer{border-top:1px solid var(--line);padding:26px 20px;text-align:center;colo
 <main>
 <h1>Privacy</h1>
 <p class="lead">Fellowscript is a free, open-source Bible study app made by Jesse Mitchum for churches. It has no ads, no tracking, and nothing for sale, including your information.</p>
-<p class="date">Last updated December 3, 2026</p>
+<p class="date">Last updated December 7, 2026</p>
 
 <div class="short"><h2>The short version</h2><ul>
-<li>You join with a first name and last initial. No email or password is needed.</li>
+<li>You join with a first name and last initial. No email or password is needed. You're asked the month and year you were born, and to agree to this notice.</li>
+<li>What you write about Scripture can show what you believe, so nothing is saved to your account until you agree.</li>
+<li>If you're under 16, a parent or guardian gives permission first, through your group leader.</li>
 <li>Your private notes are only for you. Shared notes, replies and answers are seen by your group.</li>
 <li>Fellowscript doesn't sell, rent or share your information for advertising, and doesn't use analytics or tracking cookies.</li>
 <li>You can download your notes, leave a group, or delete your account and everything you wrote, at any time.</li>
 </ul></div>
 
+<h2>Who is responsible</h2>
+<p>Jesse Mitchum runs Fellowscript and decides how the information in it is used (in European law, the "data controller"). For questions or requests, use <b>Send feedback</b> in the app's Settings. We answer within one month.</p>
+
 <h2>What Fellowscript stores</h2>
 <table><thead><tr><th>What</th><th>Who can see it</th></tr></thead><tbody>
 <tr><td>Your first name and last initial</td><td>People in the groups you join</td></tr>
+<tr><td>Whether you're old enough to agree for yourself, and until when. Not your birthday.</td><td>Nobody in your group. If you're young, your group's leaders see that you need a parent's permission.</td></tr>
+<tr><td>When you agreed to this notice, and, for young people, that a parent gave permission and where the form is kept</td><td>Only you (and leaders, for a parent's permission)</td></tr>
 <tr><td>Notes marked <b>Only me</b>, your highlights and markup (unless you share them)</td><td>Only you</td></tr>
 <tr><td>Shared notes, replies, reactions, lesson answers, shared highlights and markup</td><td>Your group. Leaders can hide shared notes and replies, and remove answers.</td></tr>
+<tr><td>Answers where you hide your name</td><td>The words are seen by your group; your name only by the leaders.</td></tr>
 <tr><td>Lessons, including a leader's private notes</td><td>Leaders. Members see a lesson only when it's taught, and never the private notes.</td></tr>
 <tr><td>Reports you send about a note, reply or answer</td><td>Your group's leaders only. The writer isn't told who reported it.</td></tr>
 <tr><td>Which groups you're in, and your role</td><td>People in that group</td></tr>
 <tr><td>Where you're reading right now</td><td>People in your group, while you're both online. It isn't saved.</td></tr>
+<tr><td>Wrong invite codes, with your device's internet address</td><td>Nobody. Kept for one day, only to stop people guessing codes.</td></tr>
 <tr><td>Feedback you send</td><td>The person who runs Fellowscript</td></tr>
 <tr><td>If you choose <b>Save my account with Google</b>: your Google email address</td><td>Only kept by the sign-in service so you can sign back in. It's never shown to your group.</td></tr>
 </tbody></table>
 <p>Your settings (text size, layout, Scripture font, and notes made without joining a group) are saved only on your own device.</p>
 
+<h2>Why Fellowscript may use it</h2>
+<ul>
+<li><b>Your agreement.</b> Notes, answers and the rest can reveal religious beliefs, which European law (GDPR article 9) protects specially. Fellowscript keeps them only because you agreed, and you can take that back at any time by deleting your account. For young people, a parent or guardian agrees too.</li>
+<li><b>Keeping the service safe.</b> Limiting wrong invite codes and keeping encrypted backups protect everyone's notes.</li>
+</ul>
+
+<h2>Children and young people</h2>
+<p>Under 16, a parent or guardian must give permission before anything is saved to the account or shared. (16 is the highest age any European country sets; it also covers the under-13 rules in the United States and the UK.)</p>
+<ul>
+<li>When a young person joins, Fellowscript asks their birth month and year without saying which answer is needed. Until a parent says yes, their notes stay on their own device and the app won't open the group's video call for them.</li>
+<li>The parent fills in a <a href="parent-permission.html">permission form</a> and gives it to the group leader, who keeps it with the church's records and records it in the app.</li>
+<li>Young people can't start groups or become leaders.</li>
+<li>A parent can see what their child wrote (on the child's device, <b>Group › Keep a copy</b>, or by asking the leader), take permission back, or have the account deleted. The group leader can delete it at the parent's request.</li>
+</ul>
+
 <h2>Services Fellowscript uses</h2>
 <p>Fellowscript runs on a few outside services. Each one handles only what it needs to:</p>
 <ul>
 <li><b>Supabase</b> stores accounts, groups, notes and lessons, and handles sign-in.</li>
-<li><b>Cloudflare</b> delivers the website. If the group's setup uses <b>Cloudflare Turnstile</b>, it does a quick check that you're a person, not a bot, when you join.</li>
+<li><b>GitHub</b> delivers the website and keeps the encrypted nightly backups.</li>
+<li><b>Cloudflare</b> delivers parts of the app. If the group's setup uses <b>Cloudflare Turnstile</b>, it does a quick check that you're a person, not a bot, when you join.</li>
 <li><b>Daily</b> runs video calls when your group uses them. Calls are not recorded by Fellowscript.</li>
 <li><b>Google</b> handles sign-in only if you choose to save your account with Google. The app's fonts come from Google Fonts.</li>
 <li><b>Free Use Bible API</b> provides other translations when you choose one. It sees which chapter is requested, not who you are.</li>
+<li><b>OpenStreetMap</b> and <b>Wikimedia Commons</b> provide maps and photos of Bible places when you open one.</li>
 </ul>
-<p>Like any website, these services see your device's internet address when your device connects to them.</p>
+<p>Like any website, these services see your device's internet address when your device connects to them. Some of them are in the United States, so your information may be handled there. They protect it with the safeguards European law asks for: the EU's standard contractual clauses or the EU–US Data Privacy Framework.</p>
 
-<h2>Your choices</h2>
-<h3>Keep a copy</h3><p>In <b>Group › Keep a copy</b>, download your notes as text, or everything as a data file.</p>
-<h3>Leave a group</h3><p>In <b>Group</b>, tap <b>Leave</b>. Leaders can also remove members and change the invite code.</p>
-<h3>Delete your account</h3><p>In <b>Group › Account</b>, tap <b>Delete my account</b>. This permanently deletes your name and everything you wrote: notes, replies, reactions, answers, highlights and markup. Groups you lead pass to another member; groups where you're the only member are deleted. Notes made on a device without joining a group stay on that device until you clear your browser's data.</p>
+<h2>How long it's kept</h2>
+<ul>
+<li>Your name, notes and the rest: until you delete them or your account.</li>
+<li>Deleted notes and replies stay in <b>Recently deleted</b>, so they can be brought back, until you delete your account.</li>
+<li>Encrypted backups: 90 days. After you delete your account, your information can stay in a backup for up to 90 days, and is then gone. Backups are only used to repair the app after a failure.</li>
+<li>Wrong invite codes: one day.</li>
+</ul>
 
-<h2>Children</h2>
-<p>Fellowscript isn't made for children under 13 to use on their own. A child under 13 should only use it with a parent or guardian's permission, for example in a family or a youth group whose leaders follow their church's child-safety policy. If you believe a child under 13 joined without permission, a parent or leader can delete the account from the child's device (Group › Account › Delete my account), or send a request with <b>Send feedback</b> in the app's Settings.</p>
+<h2>Your rights</h2>
+<p>Wherever you live, you can:</p>
+<ul>
+<li><b>Get a copy</b> of your information: <b>Group › Keep a copy</b>, or ask us.</li>
+<li><b>Correct</b> it: change your name in <b>Group › Account</b>, and edit your notes.</li>
+<li><b>Delete</b> it: in <b>Group › Account</b>, tap <b>Delete my account</b>. This permanently deletes your name and everything you wrote: notes, replies, reactions, answers, highlights and markup. Groups you lead pass to another member; groups where you're the only member are deleted. Notes made on a device without joining a group stay on that device until you clear your browser's data.</li>
+<li><b>Take back your agreement</b> by deleting your account, or leave a group in <b>Group › Leave</b>.</li>
+<li><b>Complain</b> to the data protection authority where you live (for example, the ICO in the UK, or your country's authority in the EU), though we'd be glad to help first.</li>
+</ul>
 
 <h2>Safety</h2>
 <p>Data travels over encrypted connections. Database rules make sure people only see their own private notes and the groups they belong to. Repeated wrong invite codes are paused, so nobody can guess their way into a group. Groups can make their video room private, so only members can join a call.</p>
 
 <h2>Changes and questions</h2>
-<p>If this page changes, the date at the top changes too. For questions or requests, use <b>Send feedback</b> in the app's Settings. Fellowscript's code is open source, so anyone can check how it works.</p>
+<p>If this page changes, the date at the top changes too. If the change matters, the app asks you to agree again. For questions or requests, use <b>Send feedback</b> in the app's Settings. Fellowscript's code is open source, so anyone can check how it works.</p>
 </main>
 <footer><a href="about.html">About Fellowscript</a> · <a href="./">Open the app</a></footer>
 </body>
