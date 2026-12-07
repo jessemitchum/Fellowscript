@@ -552,7 +552,7 @@ function reportTarget(r) {
 function reportsHTML() {
   if (REPORTS_OFF) return "";
   const list = REPORTS.filter(r => !r.resolved);
-  return `<div class="lbl" style="margin-top:22px">Reports${list.length ? ` · <span class="rcount">${list.length}</span>` : ""}</div>` + (list.length ? list.map(r => { const t = reportTarget(r) || { body: "", gone: true };
+  return `<div class="gsub">Reports${list.length ? ` · <span class="rcount">${list.length}</span>` : ""}</div>` + (list.length ? list.map(r => { const t = reportTarget(r) || { body: "", gone: true };
     return `<div class="rpt"><div class="rpth"><b>${esc(nameOf(r.reporter))}</b> reported ${r.kind === "answer" ? "an answer" : "a " + r.kind}${t.who ? ` by <b>${esc(nameOf(t.who))}</b>` : ""} · ${esc(ago(Date.parse(r.created_at)))}</div><p class="rptr">“${esc(r.reason)}”</p>${t.body ? `<p class="rptb">${esc(t.body.slice(0, 240))}</p>` : `<p class="tip" style="margin:2px 0 6px">${t.gone ? "Already removed." : "Not loaded."}</p>`}
      <div class="frow" style="margin:0">${!t.gone && t.body ? `<button class="btn bad" data-a="rpthide" data-id="${esc(r.id)}">Hide it</button>` : ""}<button class="btn ghost" data-a="rptok" data-id="${esc(r.id)}">Dismiss</button></div></div>`; }).join("") : `<p class="tip">No reports. Members can tap <b>Report</b> on a note, reply or answer, and only leaders see it here.</p>`);
 }
@@ -1121,41 +1121,53 @@ function groupOv() {
   if (!ME || !PROF) { JOIN_OPEN = true; if (typeof showHome === "function" && HOME) showHome(false); if (!S.lay.side && !narrow()) { S.lay.side = true; S.side = true; save(); applyLook(); } S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
   const g = GROUPS.find(x => x.id === GID);
   const members = MEMBERS.slice().sort((a, b) => (a.role === "leader" ? 0 : 1) - (b.role === "leader" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""));
-  openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
-     <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${isLeader() ? `<button class="btn ghost" data-a="gnewcode">New invite code</button>` : ""}${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
-     <div class="lbl" style="margin-top:22px">Lessons</div>
-     <div class="frow"><button class="btn ghost" data-a="lessons">${isLeader() ? "Prepare or teach a lesson" : "Lessons"}</button>${typeof lessonLive === "function" && lessonLive() ? `<span class="tip" style="margin:0"><b>${esc(lessonLive().title)}</b> is live now</span>` : ""}</div>
-     <div class="lbl" style="margin-top:22px">This week's reading</div>
-     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div id="wked">${wkEdHTML()}</div>
-       <p class="tip">Everyone in the group sees it at the top of the app and on Home, and their app opens to the first passage the next time they visit.</p>`
-     : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
-     <div class="lbl" style="margin-top:22px">Video call <button class="linkb" data-a="help" data-s="video" style="margin:0 0 0 8px;letter-spacing:0;text-transform:none">How to set this up</button></div>
-     ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="Paste a Zoom, Google Meet, Teams, Jitsi, Whereby, Webex or Daily link" value="${esc(g.call_url || "")}" aria-label="Video call link" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
-       <p class="tip">${(() => { const c = callService(g.call_url); return c ? `Using <b>${esc(c.name)}</b>. ` : ""; })()}Use whichever service your group already has. Everyone gets a button at the top, beside this week's reading. <b>Daily</b> calls run inside Fellowscript as a small window over the Bible. Zoom, Google Meet, Teams and the others open in their own app or tab, and people switch back to Fellowscript to follow along.</p>`
-     : `<p class="tip">${g.call_url ? `Tap <b>${esc(callLabel(g))}</b> at the top of the app to join.` : "Your leader hasn't set up a video call yet."}</p>`}
-     ${isLeader() ? callPrivHTML(g) : ""}
-     ${isLeader() ? reportsHTML() : ""}
-     <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
-     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}${isLeader() && MINORS[m.id] ? ` <button class="linkb" data-a="pmok" data-u="${esc(m.id)}">${MINORS[m.id].parent_ok_at ? "✓ parent's permission" : "needs a parent's permission"}</button>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `${MINORS[m.id] && m.role !== "leader" ? "" : `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">`}${MINORS[m.id] && m.role !== "leader" ? "" : `${m.role === "leader" ? "Make member" : "Make leader"}</button>`}<button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
-     <div class="lbl" style="margin-top:22px">Highlights</div>
-     <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
-     <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
-     <div class="lbl" style="margin-top:22px">Keep a copy</div>
-     <div class="frow"><button class="chip" data-a="exp" data-f="txt">Download notes (.txt)</button><button class="chip" data-a="exp" data-f="json">Download everything (.json)</button></div>
-     <div class="frow"><button class="chip" data-a="trash">Recently deleted</button></div>
-     <div id="trash"></div>` : `<p class="tip" style="margin-top:0">Share notes, replies and highlights with your Bible study, and see where everyone is reading.</p>`}
-   <div class="lbl" style="margin-top:22px">Start a group</div><div class="frow"><input class="field" id="gname" placeholder="Group name, e.g. Wednesday Bible Study" maxlength="60"><button class="btn${g ? " ghost" : ""}" data-a="gcreate">Start</button></div>
-   <div class="lbl">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2XM" autocapitalize="characters" maxlength="12"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>
-   <div class="lbl" style="margin-top:22px">Account</div>${acctCardHTML()}${accountSaveHTML()}
-   ${g ? `<div class="frow"><button class="chip" data-a="gleave">Leave ${esc(g.name)}</button></div>` : ""}
-   <div class="frow"><button class="chip" data-a="privacy">Privacy</button><button class="chip ledel" data-a="acctdel">Delete my account</button></div>
-   ${g && isLeader() ? `<div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">Delete this group</div>
+  const L = isLeader(), live = typeof lessonLive === "function" && lessonLive(), svc = g && callService(g.call_url);
+  const startJoin = `<div class="gsub">Start a group</div><div class="frow"><input class="field" id="gname" placeholder="Group name, e.g. Wednesday Bible Study" maxlength="60" aria-label="Group name"><button class="btn${g ? " ghost" : ""}" data-a="gcreate">Start</button></div>
+   <div class="gsub">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2XM" autocapitalize="characters" maxlength="12" aria-label="Invite code"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>`;
+  openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db gset">
+   ${g ? `${GROUPS.length > 1 ? `<div class="gswitch"><span class="tip" style="margin:0">Group</span><select class="field" id="gsel2" aria-label="Switch group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>` : ""}
+     <div class="ginv"><div class="ginvt"><small>Invite code</small><span class="code">${esc(g.code)}</span></div><button class="btn" data-a="gcopy">Copy invite</button>${L ? `<button class="linkb" data-a="gnewcode" style="margin:0">New code</button>` : ""}
+       <p class="tip">Text the invite to someone. The link fills in the code for them.</p></div>
+
+     <section class="gs"><div class="lbl">This week</div>
+       <div class="gsub">Reading</div>
+       ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${L ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>`
+       : L ? `<div id="wked">${wkEdHTML()}</div><p class="tip">Everyone sees it at the top of the app and on Home.</p>`
+       : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
+       <div class="gsub">Video call${L ? ` <button class="linkb" data-a="help" data-s="video">How to set this up</button>` : ""}</div>
+       ${L ? `<div class="frow"><input class="field" id="callurl" placeholder="Paste a Zoom, Meet, Teams, Jitsi, Whereby, Webex or Daily link" value="${esc(g.call_url || "")}" aria-label="Video call link" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
+         <p class="tip">${svc ? `Using <b>${esc(svc.name)}</b>. ` : "Use whichever service your group already has. "}Everyone gets a join button at the top of the app.${svc && svc.inside ? " Daily calls open in a small window over the Bible." : ""}</p>${callPrivHTML(g)}`
+       : `<p class="tip">${g.call_url ? `Tap <b>${esc(callLabel(g))}</b> at the top of the app to join.` : "Your leader hasn't set up a video call yet."}</p>`}
+       <div class="gsub">Lessons</div>
+       <div class="frow"><button class="btn ghost" data-a="lessons">${L ? "Prepare or teach a lesson" : "Open lessons"}</button>${live ? `<span class="tip" style="margin:0;align-self:center"><b>${esc(live.title)}</b> is live now</span>` : ""}</div>
+     </section>
+
+     <section class="gs"><div class="lbl">Members · ${members.length}</div>
+     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${m.role === "leader" ? ` <span class="grl">Leader</span>` : ""}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}${L && MINORS[m.id] ? `<br><button class="linkb" data-a="pmok" data-u="${esc(m.id)}" style="margin:2px 0 0">${MINORS[m.id].parent_ok_at ? "✓ parent's permission" : "Needs a parent's permission"}</button>` : ""}</span>${L && m.id !== ME.id ? `${MINORS[m.id] && m.role !== "leader" ? "" : `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>`}<button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
+     ${L ? reportsHTML() : ""}
+     </section>
+
+     <section class="gs"><div class="lbl">Highlights</div>
+       <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
+       <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
+     </section>
+
+     <section class="gs"><div class="lbl">More</div>
+       <details class="gdet"><summary>Keep a copy of my notes</summary><div class="gdb">
+         <div class="frow" style="flex-wrap:wrap"><button class="chip" data-a="exp" data-f="txt">Download notes (.txt)</button><button class="chip" data-a="exp" data-f="json">Download everything (.json)</button><button class="chip" data-a="trash">Recently deleted</button></div>
+         <div id="trash"></div></div></details>
+       <details class="gdet"><summary>Start or join another group</summary><div class="gdb">${startJoin}</div></details>
+     </section>` : `<p class="tip" style="margin-top:0">Share notes, replies and highlights with your Bible study, and see where everyone is reading.</p>${startJoin}`}
+
+   <section class="gs"><div class="lbl">Account</div>${acctCardHTML()}${accountSaveHTML()}
+     <div class="frow" style="flex-wrap:wrap">${g ? `<button class="chip" data-a="gleave">Leave ${esc(g.name)}</button>` : ""}<button class="chip" data-a="privacy">Privacy</button><button class="chip ledel" data-a="acctdel">Delete my account</button></div>
+   </section>
+   ${g && L ? `<details class="gdet danger"><summary>Delete this group</summary><div class="gdb">
      <p class="tip" style="margin:0 0 10px">This removes ${esc(g.name)} for everyone: its members list, shared notes, replies and reactions. Nobody loses their writing. Each person's notes and replies are copied back to them as private notes, labeled “${esc(g.name)}”. Shared highlights and markup become private. This can't be undone.</p>
-     <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div>` : ""}
+     <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div></details>` : ""}
    </div>`);
   const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", e => { closeOv(); selectGroup(e.target.value); });
-  if (isLeader()) callPrivCheck(g);
+  if (L) callPrivCheck(g);
 }
 async function showTrash() {
   const box = $("#trash", dlg); if (!box) return;
