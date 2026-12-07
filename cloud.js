@@ -1235,7 +1235,14 @@ const IC_RXADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a
 const moreMenu = (label, items) => items ? `<span class="nmw"><button class="nmb" data-a="nmenu" aria-label="${esc(label)}" aria-haspopup="menu" aria-expanded="false" title="More">${IC_MORE}</button><span class="nmenu" role="menu" hidden>${items}</span></span>` : "";
 const mItem = (a, id, label, extra = "") => `<button role="menuitem" data-a="${a}" data-id="${esc(id)}"${extra}${a === "ndel" || a === "rdel" ? ' class="bad"' : ""}>${label}</button>`;
 function closeMenus(except) { $$(".nmenu:not([hidden]),.rxmore:not([hidden])").forEach(m => { if (m === except) return; m.hidden = true; const b = m.previousElementSibling; if (b) b.setAttribute("aria-expanded", "false"); }); }
-document.addEventListener("click", e => { if (!e.target.closest(".nmb,.rbadd,.rxmore")) closeMenus(); }, true);
+// A Delete or Hide in a menu asks for a second tap, so the menu stays open until it's confirmed.
+const MENU_CONFIRM = ["ndel", "nhide", "rdel", "rhide"];
+document.addEventListener("click", e => {
+  if (e.target.closest(".nmb,.rbadd,.rxmore")) return;
+  const it = e.target.closest(".nmenu [data-a]");
+  if (it && MENU_CONFIRM.includes(it.dataset.a) && it.dataset.arm !== "1") return;
+  closeMenus();
+}, true);
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector(".nmenu:not([hidden]),.rxmore:not([hidden])"); if (!m) return; const b = m.previousElementSibling; closeMenus(); if (b) b.focus(); e.stopPropagation(); }, true);
 function localView(b, c, v, inWin, flat) {
   let h = (inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
