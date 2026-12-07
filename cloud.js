@@ -880,9 +880,196 @@ function obWelcome() {
   S.obWel[g.id] = 1; save();
   const p = String(n.ref).split(".").map(Number), where = p[2] ? refLabel(p[0], p[1], p[2]) : refLabel(p[0], p[1], 0);
   const w = document.createElement("div"); w.id = "obwel"; w.className = "obwel";
-  w.innerHTML = `<div class="obwh">${hAv(n.author, 28)}<b>${esc(nameOf(n.author))}</b><span class="obldr">Leader</span><em>on ${esc(where)}</em><button class="ib" data-a="obwelx" aria-label="Close">${OBI.x}</button></div><p>${esc(n.body.length > 220 ? n.body.slice(0, 220) + "…" : n.body)}</p><button class="obwr" data-a="obwelgo" data-id="${esc(n.id)}">${IC_RPL}Reply</button>`;
+  w.innerHTML = `<div class="obwh">${hAv(n.author, 28)}<b>${esc(nameOf(n.author))}</b><span class="obldr">Leader</span><em>on ${esc(where)}</em><button class="ib" data-a="obwelx" aria-label="Close">${OBI.x}</button></div><p>${esc((b => b.length > 220 ? b.slice(0, 220) + "…" : b)(plainNote(n.body)))}</p><button class="obwr" data-a="obwelgo" data-id="${esc(n.id)}">${IC_RPL}Reply</button>`;
   document.body.append(w);
 }
+
+/* ---------- note formatting: **bold**, *italic*, ==highlight==, # heading, - list, 1. list, > quote ---------- */
+// Notes are stored as plain text with these simple marks, so they still read well anywhere (copies, old app versions).
+function fmtInline(x) {
+  return x.replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "<b>$1</b>")
+    .replace(/==(?=\S)([^\n]*?\S)==/g, "<mark>$1</mark>")
+    .replace(/(^|[^\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, "$1<i>$2</i>")
+    .replace(/(^|[^\w*])\*([^\s*])\*(?![\w*])/g, "$1<i>$2</i>")
+    .replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, "$1<i>$2</i>");
+}
+function fmtNote(s) {
+  const L = esc(String(s || "")).split(/\r?\n/); let h = "", list = null, para = [], quote = [];
+  const fP = () => { if (para.length) { h += `<p>${para.map(fmtInline).join("<br>")}</p>`; para = []; } };
+  const fL = () => { if (list) { h += `<${list.t}${list.t === "ol" && list.s > 1 ? ` start="${list.s}"` : ""}>${list.i.map(x => `<li>${fmtInline(x)}</li>`).join("")}</${list.t}>`; list = null; } };
+  const fQ = () => { if (quote.length) { h += `<blockquote>${quote.map(fmtInline).join("<br>")}</blockquote>`; quote = []; } };
+  const all = () => { fP(); fL(); fQ(); };
+  for (const ln of L) {
+    let m;
+    if (!ln.trim()) { all(); continue; }
+    if ((m = ln.match(/^\s*#{1,3}\s+(.*)$/))) { all(); h += `<h4>${fmtInline(m[1])}</h4>`; continue; }
+    if ((m = ln.match(/^\s*[-*•]\s+(.*)$/))) { fP(); fQ(); if (!list || list.t !== "ul") { fL(); list = { t: "ul", i: [] }; } list.i.push(m[1]); continue; }
+    if ((m = ln.match(/^\s*(\d+)[.)]\s+(.*)$/))) { fP(); fQ(); if (!list || list.t !== "ol") { fL(); list = { t: "ol", i: [], s: +m[1] }; } list.i.push(m[2]); continue; }
+    if ((m = ln.match(/^\s*&gt;\s?(.*)$/))) { fP(); fL(); quote.push(m[1]); continue; }
+    fL(); fQ(); para.push(ln);
+  }
+  all();
+  return `<div class="fmt">${h}</div>`;
+}
+// For one-line previews: drop the marks.
+const plainNote = s => String(s || "").replace(/\*\*|==|^\s*#{1,3}\s+|^\s*&gt;\s?|^\s*>\s?/gm, "").replace(/(^|[^\w*])\*([^*\n]+)\*/g, "$1$2").replace(/(^|\W)_([^_\n]+)_/g, "$1$2").replace(/^\s*[-*•]\s+/gm, "• ");
+const NFMT = [["b", "Bold", '<b>B</b>'], ["i", "Italic", '<i>I</i>'], ["hl", "Highlight", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14"/><path d="M8 15l7.5-9.5 3 2.4L11 17.4H8z"/></svg>'],
+  ["h", "Heading", '<b>H</b>'], ["ul", "Bulleted list", '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9.5 7H20M9.5 12H20M9.5 17H20"/></svg>'],
+  ["ol", "Numbered list", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7H20M9.5 12H20M9.5 17H20"/><path d="M4 5.5h1.4V9M4 9h2.8M4 14.6c.3-.6.9-.9 1.5-.9.8 0 1.3.5 1.3 1.1 0 1-2.8 1.8-2.8 3.2h2.8"/></svg>'],
+  ["q", "Quote", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17c-1.2-1-1.7-2.4-1.7-4 0-3 1.8-5.2 4.4-6.2l.6 1.2C7.6 8.7 6.8 9.9 6.7 11.3c1.6 0 2.8 1.1 2.8 2.7S8.3 17 6 17zM15.4 17c-1.2-1-1.7-2.4-1.7-4 0-3 1.8-5.2 4.4-6.2l.6 1.2c-1.7.7-2.5 1.9-2.6 3.3 1.6 0 2.8 1.1 2.8 2.7S17.7 17 15.4 17z"/></svg>']];
+const nfmtBar = () => `<div class="ntb" role="toolbar" aria-label="Formatting">${NFMT.map(([f, l, ic]) => `<button type="button" data-a="nfmt" data-f="${f}" aria-label="${l}" title="${l}">${ic}</button>`).join("")}</div>`;
+function nfmtApply(ta, f) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, sel = v.slice(s, e);
+  const wrap = (m, ph) => {
+    if (sel.startsWith(m) && sel.endsWith(m) && sel.length >= 2 * m.length) { ta.setRangeText(sel.slice(m.length, sel.length - m.length), s, e, "select"); return; }
+    if (v.slice(s - m.length, s) === m && v.slice(e, e + m.length) === m) { ta.setRangeText(sel, s - m.length, e + m.length, "select"); return; }
+    const t = sel || ph; ta.setRangeText(m + t + m, s, e, "end"); ta.setSelectionRange(s + m.length, s + m.length + t.length);
+  };
+  if (f === "b") wrap("**", "bold text"); else if (f === "i") wrap("*", "italic text"); else if (f === "hl") wrap("==", "highlighted text");
+  else {
+    const a = v.lastIndexOf("\n", s - 1) + 1, zEnd = v.indexOf("\n", Math.max(e - (e > s && v[e - 1] === "\n" ? 1 : 0), s)), z = zEnd < 0 ? v.length : zEnd;
+    const lines = v.slice(a, z).split("\n"), pre = { h: "## ", ul: "- ", q: "> " }[f];
+    const rx = { h: /^#{1,3}\s+/, ul: /^[-*•]\s+/, ol: /^\d+[.)]\s+/, q: /^>\s?/ }[f];
+    const on = lines.every(l => !l.trim() || rx.test(l));
+    let k = 0; const out = lines.map(l => { if (!l.trim()) return l; const bare = l.replace(/^(#{1,3}\s+|[-*•]\s+|\d+[.)]\s+|>\s?)/, ""); return on ? bare : (f === "ol" ? `${++k}. ` : pre) + bare; }).join("\n");
+    ta.setRangeText(out, a, z, "end"); if (!sel) ta.setSelectionRange(a + out.length, a + out.length);
+  }
+  ta.focus(); ta.dispatchEvent(new Event("input", { bubbles: true }));
+}
+// The note box grows as you write, so longer study notes are comfortable.
+document.addEventListener("input", e => { const ta = e.target; if (!ta || ta.id !== "ntext") return; ta.style.height = "auto"; ta.style.height = Math.max(104, Math.min(ta.scrollHeight + 2, Math.round(innerHeight * .5))) + "px"; });
+document.addEventListener("focusin", e => { if (e.target && e.target.id === "ntext") { const c = e.target.closest(".ncomp"); if (c) c.classList.add("on"); } });
+document.addEventListener("mousedown", e => { if (e.target.closest && e.target.closest(".ntb button")) e.preventDefault(); }, true);
+// Keyboard: Ctrl/Cmd+B, I in the note box.
+document.addEventListener("keydown", e => { const ta = e.target; if (!ta || ta.id !== "ntext" || !(e.metaKey || e.ctrlKey) || e.altKey) return; const k = e.key.toLowerCase(); if (k === "b" || k === "i") { e.preventDefault(); nfmtApply(ta, k); } });
+
+/* ---------- print or save your notes ---------- */
+let PR = null;
+const PRI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>';
+function prChapters(passage) {
+  const out = [];
+  for (const x of parsePassages(passage)) { const n = B[x.b] && B[x.b][5]; if (!n || x.c > n) continue; out.push({ b: x.b, c: x.c, v1: x.v || 0, v2: x.v2 || x.v || 0 }); }
+  return out;
+}
+function prPassage() {
+  if (PR.scope === "wk") { const g = typeof weekGroup === "function" && weekGroup(); return g && g.passage || ""; }
+  if (PR.scope === "x") return passageFromText(PR.custom || "") || "";
+  if (PR.scope === "bk") { const n = B[S.b][5]; return Array.from({ length: Math.min(n, 150) }, (_, i) => `${S.b}.${i + 1}`).join(","); }
+  return `${S.b}.${S.c}`;
+}
+function prNotes(chs) {
+  const inCh = (ref, vend) => { const p = String(ref).split(".").map(Number); const ch = chs.find(c => c.b === p[0] && c.c === p[1]); if (!ch) return null; if (ch.v1 && p[2] && ((vend || p[2]) < ch.v1 || p[2] > ch.v2)) return null; return { b: p[0], c: p[1], v: p[2] || 0, vend: vend || 0 }; };
+  const out = [];
+  if (CLOUD_ON && ME) {
+    for (const n of Object.values(NOTES)) {
+      if (n.deleted_at || n.hidden_at || !n.body) continue;
+      const mine = n.author === ME.id; if (mine ? !PR.mine : !(PR.group && GID && n.group_id === GID)) continue;
+      if (!mine && n.group_id !== GID) continue;
+      const w = inCh(n.ref, n.vend); if (w) out.push({ ...w, body: n.body, mine, who: mine ? "" : nameOf(n.author), at: Date.parse(n.created_at) || 0 });
+    }
+  }
+  if (PR.mine) for (const [id, n] of Object.entries(S.notes || {})) { if (!n || !n.t) continue; const w = inCh(n.r); if (w) out.push({ ...w, body: n.t, mine: true, who: "", at: n.at || 0 }); }
+  return out.sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v || (a.mine === b.mine ? a.at - b.at : a.mine ? -1 : 1));
+}
+function printOv() {
+  PR = PR || { scope: "ch", custom: "", mine: true, group: false, text: true, size: "m", space: false };
+  { const x = $("#prx", dlg); if (x) PR.custom = x.value; }
+  const g = CLOUD_ON && ME && typeof weekGroup === "function" ? weekGroup() : null;
+  if (PR.scope === "wk" && !(g && g.passage)) PR.scope = "ch";
+  const ch = refLabel(S.b, S.c, 0), pass = prPassage(), chs = prChapters(pass), notes = chs.length ? prNotes(chs) : [];
+  const seg = (k, l) => `<button data-a="prset" data-k="scope" data-v="${k}" aria-pressed="${PR.scope === k}">${esc(l)}</button>`;
+  const opt = (k, v, l, s) => `<button class="obopt${PR[k] === v ? " on" : ""}" role="radio" aria-checked="${PR[k] === v}" data-a="prset" data-k="${k}" data-v="${v}"><i></i><span><b>${esc(l)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></button>`;
+  const ck = (k, l, s) => `<label class="prck"><input type="checkbox" data-a="prck" data-k="${k}"${PR[k] ? " checked" : ""}><span><b>${esc(l)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></label>`;
+  openOv(`<div class="prov"><h2>Print or save your notes</h2>
+    <div class="prsec"><div class="prlbl">Which passage</div><div class="segs prsegs" role="group" aria-label="Which passage">${seg("ch", ch)}${g && g.passage ? seg("wk", "This week") : ""}${seg("bk", bn(S.b))}${seg("x", "Other…")}</div>
+      ${PR.scope === "x" ? `<input class="field" id="prx" placeholder="e.g. Romans 8, or John 3-4" value="${esc(PR.custom)}" autocomplete="off" aria-label="Passage"><p class="tip">${pass ? esc(passageLabel(pass)) : "Type a book and chapter, then tap outside the box."}</p>` : PR.scope === "wk" ? `<p class="tip">${esc(passageLabel(pass))}</p>` : ""}</div>
+    <div class="prsec"><div class="prlbl">Include</div>${ck("mine", "My notes", "Private and shared")}${g ? ck("group", `Notes from ${g.name}`, "Shows who wrote each one") : ""}</div>
+    <div class="prsec"><div class="prlbl">Layout</div><div class="obopts" role="radiogroup" aria-label="Layout">${opt("text", true, "Bible text with notes", "Each note sits under its verse")}${opt("text", false, "Notes only", "A shorter page for teaching")}</div></div>
+    <div class="prsec prrow"><div class="segs" role="group" aria-label="Text size"><button data-a="prset" data-k="size" data-v="m" aria-pressed="${PR.size === "m"}">Regular text</button><button data-a="prset" data-k="size" data-v="l" aria-pressed="${PR.size === "l"}">Large text</button></div>${ck("space", "Room to write", "")}</div>
+    <p class="prcount">${!chs.length ? "Choose a passage." : notes.length ? `${notes.length} note${notes.length === 1 ? "" : "s"} on ${esc(passageLabel(pass))}` : `No notes on ${esc(passageLabel(pass))} yet.${PR.text ? " You can still print the text with room to write." : ""}`}</p>
+    <div class="row prbtns"><button class="btn" data-a="prgo"${!chs.length || (!notes.length && !PR.text) ? " disabled" : ""}>${PRI}Print or save as PDF</button><button class="btn ghost" data-a="prcopy"${!notes.length ? " disabled" : ""}>Copy as text</button></div>
+    <button class="btn ghost prclose" data-a="closeov">Close</button></div>`);
+  ov.classList.add("prov-ov");
+}
+const prDate = () => new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+async function prBuild() {
+  const pass = prPassage(), chs = prChapters(pass), notes = prNotes(chs);
+  const tr = S.tr === "KJV" ? "KJV" : "BSB", trName = tr === "KJV" ? "King James Version" : "Berean Standard Bible";
+  const who = CLOUD_ON && ME && PROF ? fullName(PROF) : "";
+  const byCh = {}; for (const n of notes) (byCh[`${n.b}.${n.c}`] = byCh[`${n.b}.${n.c}`] || []).push(n);
+  const noteHTML = n => `<div class="prn${n.mine ? "" : " grp"}">${n.who ? `<div class="prw">${esc(n.who)}</div>` : ""}${fmtNote(n.body)}</div>`;
+  const lines = k => PR.space ? `<div class="prlines" style="height:${k * 2}em"></div>` : "";
+  let h = "";
+  for (const ch of chs) {
+    const key = `${ch.b}.${ch.c}`, ns = byCh[key] || [];
+    if (!PR.text && !ns.length) continue;
+    const label = ch.v1 ? refLabel(ch.b, ch.c, ch.v1, ch.v2 > ch.v1 ? ch.v2 : 0) : refLabel(ch.b, ch.c, 0);
+    h += `<section class="prch"><h2>${esc(label)}</h2>`;
+    const whole = ns.filter(n => !n.v);
+    if (whole.length) h += `<div class="prwhole"><div class="prtag">On the whole chapter</div>${whole.map(noteHTML).join("")}</div>`;
+    if (PR.text) {
+      let K; try { K = await book(ch.b); } catch (e) { K = null; }
+      const vs = K && K[tr] && K[tr][ch.c - 1] || [];
+      const from = ch.v1 || 1, to = ch.v1 ? Math.min(ch.v2 || ch.v1, vs.length) : vs.length;
+      // Verses run together as normal text; the paragraph breaks only where a note sits.
+      let run = [];
+      const flush = () => { if (run.length) { h += `<p class="prv">${run.join(" ")}</p>`; run = []; } };
+      for (let v = from; v <= to; v++) {
+        const vn = ns.filter(n => n.v === v);
+        run.push(`<sup>${v}</sup>${esc(String(vs[v - 1] || "").replace(/<[^>]*>/g, "").replace(/[¶]/g, "").trim())}`);
+        if (vn.length) { flush(); h += `<div class="prvn">${vn.map(noteHTML).join("")}</div>${lines(2)}`; }
+      }
+      flush(); if (PR.space && !ns.some(n => n.v)) h += lines(4);
+    } else {
+      let lastRef = "";
+      for (const n of ns.filter(n => n.v)) {
+        const r = n.vend > n.v ? rangeLabel(n.b, n.c, n.v, n.vend) : refLabel(n.b, n.c, n.v);
+        if (r !== lastRef) { if (lastRef) h += lines(3); h += `<div class="prref">${esc(r)}</div>`; lastRef = r; }
+        h += noteHTML(n);
+      }
+      if (lastRef) h += lines(3);
+    }
+    h += `</section>`;
+  }
+  const title = `Notes on ${passageLabel(pass)}`;
+  return `<div class="prdoc${PR.size === "l" ? " lg" : ""}"><header><div class="prbrand"><img src="icon.svg" alt="" width="22" height="22">Fellowscript</div><h1>${esc(title)}</h1><p>${esc([who, prDate(), PR.text ? trName : ""].filter(Boolean).join(" · "))}</p></header>${h}
+    <footer>${PR.text ? `Scripture: ${esc(trName)}. ` : ""}Printed from fellowscript.org</footer></div>`;
+}
+function prText() {
+  const pass = prPassage(), chs = prChapters(pass), notes = prNotes(chs);
+  let t = `Notes on ${passageLabel(pass)}\n`, last = "";
+  for (const n of notes) {
+    const k = `${n.b}.${n.c}`; if (k !== last) { t += `\n${refLabel(n.b, n.c, 0)}\n`; last = k; }
+    const at = !n.v ? "Whole chapter" : n.vend > n.v ? rangeLabel(n.b, n.c, n.v, n.vend) : refLabel(n.b, n.c, n.v);
+    t += `\n${at}${n.who ? ` (${n.who})` : ""}\n${n.body.trim()}\n`;
+  }
+  return t.trim() + "\n";
+}
+async function prGo(t) {
+  t.disabled = true; const old = t.innerHTML; t.textContent = "Getting it ready…";
+  let html; try { html = await prBuild(); } catch (e) { t.disabled = false; t.innerHTML = old; toast("Couldn't load the Bible text. Check your connection."); return; }
+  let box = $("#printv"); if (!box) { box = document.createElement("div"); box.id = "printv"; document.body.append(box); }
+  box.innerHTML = html; closeOv();
+  document.body.classList.add("printing");
+  const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  await new Promise(r => setTimeout(r, 120));
+  try { window.print(); } catch (e) { toast("Printing isn't available here. Try Copy as text."); }
+  setTimeout(() => { if (!matchMedia("print").matches) done(); }, 1500);
+}
+async function prAction(a, d, t) {
+  switch (a) {
+    case "nprint": printOv(); return true;
+    case "prset": { const x = $("#prx", dlg); if (x) PR.custom = x.value; PR[d.k] = d.v === "true" ? true : d.v === "false" ? false : d.v; printOv(); if (d.v === "x") setTimeout(() => { const i = $("#prx", dlg); if (i) i.focus(); }, 40); return true; }
+    case "prck": PR[d.k] = t.checked; if (!PR.mine && !PR.group) { PR.mine = true; } printOv(); return true;
+    case "prgo": { const x = $("#prx", dlg); if (x) PR.custom = x.value; await prGo(t); return true; }
+    case "prcopy": copy(prText(), "Notes copied"); return true;
+    case "nfmt": { const ta = t.closest(".ncomp") && $("#ntext", t.closest(".ncomp")) || $("#ntext", panelHost()); if (ta) nfmtApply(ta, d.f); return true; }
+  }
+  return false;
+}
+let PR_BUSY = false;
+document.addEventListener("change", e => { if (!e.target || e.target.id !== "prx" || !PR || PR_BUSY || e.target.value === PR.custom) return; PR.custom = e.target.value; PR_BUSY = true; try { printOv(); } finally { PR_BUSY = false; } });
 
 /* ---------- home ---------- */
 const HIC = { book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg>', chev: '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>', lesson: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>', users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>' };
@@ -929,7 +1116,7 @@ function homeView() {
       const rx = {}; for (const x of REACTS[n.id] || []) rx[x.emoji] = (rx[x.emoji] || 0) + 1;
       const where = B[p[0]] ? (!p[2] ? refLabel(p[0], p[1], 0) + " (whole chapter)" : n.vend ? rangeLabel(p[0], p[1], p[2], n.vend) : refLabel(p[0], p[1], p[2])) : "";
       const meta = `<span class="hm">${IC_RPL}${reps ? `${reps} repl${reps === 1 ? "y" : "ies"}` : "Reply"}</span>` + Object.entries(rx).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([e, k]) => `<span class="hm">${e} ${k}</span>`).join("");
-      return `<button class="hnote" data-a="homenote" data-id="${esc(n.id)}">${hAv(n.author, 32)}<span class="hnb"><span class="hnh"><b>${esc(hName(n.author))}</b><em>on <i>${esc(where)}</i> · ${esc(ago(Date.parse(n.created_at)))}</em></span><p>${esc(n.body)}</p><span class="hms">${meta}</span></span>${HIC.chev}</button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
+      return `<button class="hnote" data-a="homenote" data-id="${esc(n.id)}">${hAv(n.author, 32)}<span class="hnb"><span class="hnh"><b>${esc(hName(n.author))}</b><em>on <i>${esc(where)}</i> · ${esc(ago(Date.parse(n.created_at)))}</em></span><p>${esc(plainNote(n.body))}</p><span class="hms">${meta}</span></span>${HIC.chev}</button>`; }).join("") : `<p class="tip" style="margin:6px 0 0">Shared notes from your group will show up here.</p>`}</div>`;
   }
   h += `<div class="hcols"><div class="hcol">${h.slice(h.indexOf("<!--hmain-->") + 12)}${recapCard}${tiles}</div>${feed ? `<div class="hcol">${feed}</div>` : ""}</div>`;
   h = h.slice(0, h.indexOf("<!--hmain-->")) + h.slice(h.lastIndexOf('<div class="hcols">'));
@@ -1174,7 +1361,7 @@ function composerHTML(b, c, v, g) {
   const whole = S.mscope === "chapter", rg = !whole && nrangeOn(b, c, v);
   const on = whole ? `all of ${refLabel(b, c, 0)}` : rg ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v);
   const sw = g ? `<label class="nsw"><input type="checkbox" id="nshare" ${S.lastVis !== "me" ? "checked" : ""}><span class="swt" aria-hidden="true"></span><span class="nswl"><b>Share with my group</b><small class="y">${esc(g.name)} can see and reply</small><small class="n">Only you can see this note</small></span></label>` : `<span class="nswl"><small>Only you can see this note</small></span>`;
-  return `<div class="comp ncomp">${whole ? "" : nrangeBar(b, c, v)}<textarea id="ntext" rows="2" placeholder="Add a note on ${esc(on)}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb">${sw}<button class="btn" data-a="nsave">Save</button></div></div>`;
+  return `<div class="comp ncomp">${whole ? "" : nrangeBar(b, c, v)}${nfmtBar()}<textarea id="ntext" rows="2" placeholder="Add a note on ${esc(on)}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb">${sw}<button class="btn" data-a="nsave">Save</button></div></div>`;
 }
 function notesBody(b, c, v, card) {
   const whole = S.mscope === "chapter";
@@ -1208,7 +1395,7 @@ function noteCard(n, showRef, c) {
   const rx = REACTS[n.id] || [];
   let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? (n.mine ? "" : lBadge(n.author)) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
   h += moreMenu("Note options", n.mine && !n.pending ? mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
-  h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div>`;
+  h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div>`;
   if (n.group && !n.pending) {
     const rb = e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; };
     const used = EMOJI.filter(e => rx.some(x => x.emoji === e)), rest = EMOJI.filter(e => !used.includes(e));
@@ -1246,7 +1433,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector(".nmenu:not([hidden]),.rxmore:not([hidden])"); if (!m) return; const b = m.previousElementSibling; closeMenus(); if (b) b.focus(); e.stopPropagation(); }, true);
 function localView(b, c, v, inWin, flat) {
   let h = (inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
-  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span>${moreMenu("Note options", mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete"))}</div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
+  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span>${moreMenu("Note options", mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete"))}</div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div></div>`);
   return h + composerHTML(b, c, v, null).replace('class="comp ncomp"', flat ? 'class="comp ncomp flat"' : 'class="comp ncomp"');
 }
 let PENDING_JOIN = null, EMAIL_MODE = false, JOINMSG = "";
@@ -1501,6 +1688,7 @@ function privMsg(e) {
 }
 async function cloudAction(a, d, t) {
   if (await obAction(a, d, t)) return true;
+  if (await prAction(a, d, t)) return true;
   if (typeof lessonAction === "function" && await lessonAction(a, d, t)) return true;
   const host = panelHost();
   const fail = (e, msg) => { toast(msg || privMsg(e) || (e && e.message) || "Something went wrong"); };
