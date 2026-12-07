@@ -285,8 +285,8 @@ async function loadNotifs() {
     const out = [];
     rows(no).forEach(n => { if (n.hidden_at || !n.body) return; const w = where(n.ref, n.vend); if (!w) return;
       out.push({ at: n.created_at, gid: n.group_id, who: n.author, text: `<b>${esc(notifWho(n.author, n.profiles))}</b> shared a note on ${esc(w.label)}`, snip: snip(n.body), go: { ref: w, nid: n.id } }); });
-    rows(re).forEach(r => { if (r.hidden_at || !r.notes) return; const w = where(r.notes.ref, r.notes.vend); if (!w) return; const mine = r.notes.author === ME.id;
-      out.push({ at: r.created_at, gid: r.group_id, who: r.author, text: `<b>${esc(notifWho(r.author, r.profiles))}</b> replied to ${mine ? "your note" : "a note"} on ${esc(w.label)}`, snip: snip(r.body), go: { ref: w, nid: r.note_id, rid: r.id } }); });
+    rows(re).forEach(r => { if (r.hidden_at || !r.notes) return; const w = where(r.notes.ref, r.notes.vend); if (!w) return; const mine = r.notes.author === ME.id, toMe = r.reply_to && REPLIES[r.reply_to] && REPLIES[r.reply_to].author === ME.id;
+      out.push({ at: r.created_at, gid: r.group_id, who: r.author, text: `<b>${esc(notifWho(r.author, r.profiles))}</b> ${toMe ? "answered your reply" : `replied to ${mine ? "your note" : "a note"}`} on ${esc(w.label)}`, snip: snip(r.body), go: { ref: w, nid: r.note_id, rid: r.id } }); });
     rows(rx).forEach(x => { const w = x.notes && where(x.notes.ref, x.notes.vend); if (!w) return;
       out.push({ at: x.created_at, gid: x.group_id, who: x.user_id, text: `<b>${esc(notifWho(x.user_id, x.profiles))}</b> reacted ${esc(x.emoji)} to your note on ${esc(w.label)}`, go: { ref: w, nid: x.note_id } }); });
     rows(le).forEach(l => { const live = l.status === "live", at = live ? (l.taught_at || l.updated_at) : l.updated_at; if (!at || at < since) return;
@@ -928,24 +928,40 @@ const noteWhere = (n, c) => isWhole(n) ? `<span class="nwhole">Whole chapter</sp
 function noteCard(n, showRef, c) {
   const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const rx = REACTS[n.id] || [];
-  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? lBadge(n.author) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
-  if (n.mine && !n.pending) h += `<button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button>`;
-  else if (!n.mine && isLeader()) h += `<button data-a="nhide" data-id="${esc(n.id)}">Hide</button>`;
-  else if (!n.mine && n.group && !n.pending) h += `<button data-a="report" data-k="note" data-id="${esc(n.id)}">Report</button>`;
+  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? (n.mine ? "" : lBadge(n.author)) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
+  h += moreMenu("Note options", n.mine && !n.pending ? mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
   h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div>`;
   if (n.group && !n.pending) {
-    h += `<div class="rx">${EMOJI.map(e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; }).join("")}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">${IC_RPL}Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
+    const rb = e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; };
+    const used = EMOJI.filter(e => rx.some(x => x.emoji === e)), rest = EMOJI.filter(e => !used.includes(e));
+    h += `<div class="rx">${used.map(rb).join("")}${rest.length ? `<span class="rxw"><button class="rbadd" data-a="rxpick" aria-label="Add a reaction" aria-expanded="false" title="Add a reaction">${IC_RXADD}</button><span class="rxmore" hidden>${rest.map(rb).join("")}</span></span>` : ""}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">${IC_RPL}Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
     if (reps.length || OPEN.has(n.id)) {
-      h += `<div class="thread">${reps.map(r => `<div class="rp" data-rid="${esc(r.id)}"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${lBadge(r.author)}<span class="when">${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${r.author === ME.id ? `<button data-a="rdel" data-id="${esc(r.id)}">Delete</button>` : isLeader() ? `<button data-a="rhide" data-id="${esc(r.id)}">Hide</button>` : `<button data-a="report" data-k="reply" data-id="${esc(r.id)}">Report</button>`}</div><div class="t">${esc(r.body)}</div></div>`).join("")}
-       ${OPEN.has(n.id) ? `<div class="rcomp"><textarea class="rtext" data-id="${esc(n.id)}" placeholder="Reply to ${esc(n.mine ? "your note" : nameOf(n.author))}…" maxlength="2000" rows="2" aria-label="Reply"></textarea><button class="btn" data-a="rsend" data-id="${esc(n.id)}">Send</button></div>` : ""}</div>`;
+      /* replies to replies sit under the reply they answer (one step in), oldest first */
+      const ids = new Set(reps.map(r => r.id)), kids = {}, top = [];
+      reps.forEach(r => { if (r.reply_to && ids.has(r.reply_to)) (kids[r.reply_to] = kids[r.reply_to] || []).push(r); else top.push(r); });
+      const order = [], walk = (r, dep) => { order.push([r, dep]); (kids[r.id] || []).forEach(k => walk(k, dep + 1)); }; top.forEach(r => walk(r, 0));
+      const to = OPEN.has(n.id) && RTO[n.id] && ids.has(RTO[n.id]) ? RTO[n.id] : null, toR = to && REPLIES[to];
+      let at = order.length; if (to) { const k = order.findIndex(x => x[0].id === to); at = k + 1; while (at < order.length && order[at][1] > order[k][1]) at++; }
+      const comp = OPEN.has(n.id) ? `<div class="rcomp${to ? " sub" : ""}">${to ? `<div class="rtoc">${IC_RPL}<span>Answering <b>${esc(toR.author === ME.id ? "yourself" : nameOf(toR.author))}</b></span><button data-a="rtoclear" data-id="${esc(n.id)}" aria-label="Answer the note instead">${IC.x}</button></div>` : ""}<textarea class="rtext" data-id="${esc(n.id)}" placeholder="${to ? `Reply to ${esc(toR.author === ME.id ? "yourself" : nameOf(toR.author))}` : `Reply to ${esc(n.mine ? "your note" : nameOf(n.author))}`}…" maxlength="2000" rows="2" aria-label="Reply"></textarea><button class="btn" data-a="rsend" data-id="${esc(n.id)}">Send</button></div>` : "";
+      const row = ([r, d]) => { const dep = d > 0, par = r.reply_to && REPLIES[r.reply_to]; return `<div class="rp${dep ? " sub" : ""}" data-rid="${esc(r.id)}"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${par ? `<span class="rto" title="Answering ${esc(nameOf(par.author))}">${IC_RPL}${esc(par.author === ME.id ? "you" : nameOf(par.author))}</span>` : ""}${r.author === ME.id ? "" : lBadge(r.author)}<span class="when">${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${moreMenu("Reply options", r.author === ME.id ? mItem("rdel", r.id, "Delete") : isLeader() ? mItem("rhide", r.id, "Hide from the group") + mItem("report", r.id, "Report", ' data-k="reply"') : mItem("report", r.id, "Report", ' data-k="reply"'))}</div><div class="t">${esc(r.body)}</div><button class="rrb" data-a="rreply" data-id="${esc(n.id)}" data-rid="${esc(r.id)}">Reply</button></div>`; };
+      h += `<div class="thread">${order.slice(0, at).map(row).join("")}${comp}${order.slice(at).map(row).join("")}</div>`;
     }
   }
   return h + `</div>`;
 }
-const OPEN = new Set();
+const OPEN = new Set(), RTO = {}; // RTO: note id -> the reply being answered
+let REPLYTO_OFF = false;
+/* the "more" button on a note or reply: Edit, Delete, Hide, Report fold away behind it */
+const IC_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>';
+const IC_RXADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 11-8.5-8.5"/><path d="M8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01M19 2.5v5M16.5 5h5"/></svg>';
+const moreMenu = (label, items) => items ? `<span class="nmw"><button class="nmb" data-a="nmenu" aria-label="${esc(label)}" aria-haspopup="menu" aria-expanded="false" title="More">${IC_MORE}</button><span class="nmenu" role="menu" hidden>${items}</span></span>` : "";
+const mItem = (a, id, label, extra = "") => `<button role="menuitem" data-a="${a}" data-id="${esc(id)}"${extra}${a === "ndel" || a === "rdel" ? ' class="bad"' : ""}>${label}</button>`;
+function closeMenus(except) { $$(".nmenu:not([hidden]),.rxmore:not([hidden])").forEach(m => { if (m === except) return; m.hidden = true; const b = m.previousElementSibling; if (b) b.setAttribute("aria-expanded", "false"); }); }
+document.addEventListener("click", e => { if (!e.target.closest(".nmb,.rbadd,.rxmore")) closeMenus(); }, true);
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector(".nmenu:not([hidden]),.rxmore:not([hidden])"); if (!m) return; const b = m.previousElementSibling; closeMenus(); if (b) b.focus(); e.stopPropagation(); }, true);
 function localView(b, c, v, inWin, flat) {
   let h = (inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
-  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span><button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button></div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
+  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span>${moreMenu("Note options", mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete"))}</div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
   return h + composerHTML(b, c, v, null).replace('class="comp ncomp"', flat ? 'class="comp ncomp flat"' : 'class="comp ncomp"');
 }
 let PENDING_JOIN = null, EMAIL_MODE = false, JOINMSG = "";
@@ -1061,13 +1077,23 @@ function nameView() {
 
 /* ---------- offline outbox ---------- */
 const netErr = e => !e || /fetch|network|Failed to|Load failed|timeout/i.test(String(e.message || e));
+/* send a reply; to = the reply it answers. If the database hasn't been updated for answers yet, send it as a plain reply */
+async function sendReply(noteId, body, to) {
+  if (to && !REPLYTO_OFF) {
+    const { data, error } = await SB.from("replies").insert({ note_id: noteId, body, reply_to: to }).select().single();
+    if (!error) return data;
+    if (!/reply_to|schema cache|column/i.test(error.message || "")) throw error;
+    REPLYTO_OFF = true; toast(isLeader() ? "Sent as a regular reply. To answer replies, run the latest schema.sql in Supabase." : "Sent as a regular reply. Your leader needs to finish an update before replies can be answered.");
+  }
+  const { data, error } = await SB.from("replies").insert({ note_id: noteId, body }).select().single(); if (error) throw error; return data;
+}
 async function flushOutbox() {
   if (!SB || !ME || !PROF || !(S.outbox || []).length || !navigator.onLine) return;
   const left = [];
   for (const o of S.outbox) {
     try {
       if (o.kind === "note") { const { data, error } = await SB.from("notes").insert(Object.assign({ ref: o.ref, body: o.body, group_id: o.group_id }, o.vend ? { vend: o.vend } : {})).select().single(); if (error) throw error; NOTES[data.id] = data; }
-      else if (o.kind === "reply") { const { data, error } = await SB.from("replies").insert({ note_id: o.note_id, body: o.body }).select().single(); if (error) throw error; REPLIES[data.id] = data; }
+      else if (o.kind === "reply") { const data = await sendReply(o.note_id, o.body, o.reply_to || null); REPLIES[data.id] = data; }
     } catch (e) { if (netErr(e)) left.push(o); else cloudMsg = "One note couldn't be sent: " + (e.message || "unknown error"); }
   }
   S.outbox = left; save(); refreshMine();
@@ -1309,12 +1335,20 @@ async function cloudAction(a, d, t) {
       else { addReact({ note_id: d.id, user_id: ME.id, emoji: d.e }); panel(); const { error } = await SB.from("reactions").insert({ note_id: d.id, emoji: d.e }); if (error && !/duplicate/i.test(error.message)) { dropReact({ note_id: d.id, user_id: ME.id, emoji: d.e }); panel(); fail(error); } }
       return true;
     }
-    case "rtoggle": if (OPEN.has(d.id)) OPEN.delete(d.id); else OPEN.add(d.id); panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
+    case "nmenu": case "rxpick": {
+      const m = t.nextElementSibling; if (!m) return true; const open = m.hidden; closeMenus(m); m.hidden = !open; t.setAttribute("aria-expanded", String(open));
+      if (open && a === "nmenu") { const f = m.querySelector("button"); if (f) f.focus(); }
+      return true;
+    }
+    case "rreply": OPEN.add(d.id); RTO[d.id] = d.rid; panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
+    case "rtoclear": delete RTO[d.id]; panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
+    case "rtoggle": delete RTO[d.id]; if (OPEN.has(d.id)) OPEN.delete(d.id); else OPEN.add(d.id); panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
     case "rsend": {
       const ta = $(`.rtext[data-id="${d.id}"]`, host), body = (ta && ta.value || "").trim(); if (!body) { ta && ta.focus(); return true; }
-      try { const { data, error } = await SB.from("replies").insert({ note_id: d.id, body: body.slice(0, 2000) }).select().single(); if (error) throw error; REPLIES[data.id] = data; }
-      catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ kind: "reply", note_id: d.id, body, at: Date.now() }); save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
-      OPEN.delete(d.id); pendingRefresh = false; panel(); return true;
+      const to = RTO[d.id] && REPLIES[RTO[d.id]] ? RTO[d.id] : null;
+      try { const data = await sendReply(d.id, body.slice(0, 2000), to); REPLIES[data.id] = data; }
+      catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ kind: "reply", note_id: d.id, body, reply_to: to, at: Date.now() }); save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
+      OPEN.delete(d.id); delete RTO[d.id]; pendingRefresh = false; panel(); return true;
     }
     case "rdel": case "rhide": {
       if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Tap to confirm"; return true; }

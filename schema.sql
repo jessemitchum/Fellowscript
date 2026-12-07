@@ -65,6 +65,8 @@ create table if not exists public.replies (
   deleted_at timestamptz,
   deleted_by uuid
 );
+-- a reply can answer another reply on the same note
+alter table public.replies add column if not exists reply_to uuid references public.replies (id) on delete set null;
 create index if not exists replies_note on public.replies (note_id);
 create index if not exists replies_group on public.replies (group_id);
 
@@ -272,6 +274,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   new.id := old.id; new.author := old.author; new.note_id := old.note_id;
   new.group_id := old.group_id; new.created_at := old.created_at;
+  if new.reply_to is not null then new.reply_to := old.reply_to; end if; -- can only be cleared (when the reply it answered is removed)
   if auth.uid() is distinct from old.author then new.body := old.body; end if;
   if new.body is distinct from old.body then
     insert into reply_history (reply_id, body, changed_by) values (old.id, old.body, auth.uid());
@@ -290,6 +293,8 @@ language plpgsql security definer set search_path = public as $$
 begin
   select group_id into new.group_id from notes where id = new.note_id;
   if new.group_id is null then raise exception 'Private notes have no replies'; end if;
+  -- an answer to a reply must be on the same note
+  if new.reply_to is not null and not exists (select 1 from replies r where r.id = new.reply_to and r.note_id = new.note_id) then new.reply_to := null; end if;
   return new;
 end $$;
 drop trigger if exists replies_group on public.replies;
