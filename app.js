@@ -928,7 +928,7 @@ document.addEventListener("click",async e=>{
     case"laydel":delete S.lays[d.n];save();layoutOv();break;
     case"layreset":S.lay=fixLay({});layChanged();break;
     case"wcol":$(".wmenu")?.remove();S.wcol[d.w]=!S.wcol[d.w];save();panel();break;
-    case"rnotes":if(!S.lay.side){S.lay.side=true;S.side=true;save();applyLook()}if(winOn("group")){const el=$('.win[data-w="group"]');if(el){S.wcol.group=false;save();panel();setTimeout(()=>$('.win[data-w="group"]')?.scrollIntoView({behavior:"smooth",block:"nearest"}),60)}}else{S.tab="mine";S.wcol.study=false;save();panel()}break;
+    case"rnotes":if(HOME)showHome(false);if(!S.lay.side){S.lay.side=true;S.side=true;save();applyLook()}if(winOn("group")){const el=$('.win[data-w="group"]');if(el){S.wcol.group=false;save();panel();setTimeout(()=>$('.win[data-w="group"]')?.scrollIntoView({behavior:"smooth",block:"nearest"}),60)}}else{S.tab="mine";S.wcol.study=false;save();panel()}break;
     case"tbread":if(ATLAS)atlasClose();showHome(false);closeSheet();break;
     case"tbhome":case"home":showHome(true);break;
     case"readv":if(HOME)showHome(false);else{const pk=$("[data-a=pick]");if(pk&&pk!==t)pk.click()}break;
