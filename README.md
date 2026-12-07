@@ -158,6 +158,7 @@ If your church comes to depend on it, Supabase Pro adds daily backups, kept for 
 - Code: MIT license (see `LICENSE`)
 - Berean Standard Bible: public domain
 - King James Version: public domain
+- BSB section headings, paragraphs and poetry lines (`layout-BSB.txt`): taken from the [Free Use Bible API](https://bible.helloao.org) copy of the BSB (public domain) by `tools/build-layout.js`
 - Tyndale Open Study Notes: © Tyndale House Publishers, CC BY-SA 4.0
 - Greek and Hebrew text, glosses, grammar and lexicons (Abbott-Smith, Brown-Driver-Briggs): STEPBible.org (Tyndale House, Cambridge), CC BY 4.0
 - English to Greek/Hebrew word alignment: Clear Bible, CC BY 4.0
@@ -170,6 +171,8 @@ If your church comes to depend on it, Supabase Pro adds daily backups, kept for 
 - `cloud.js`: sign-in, groups, notes, replies, reactions, shared highlights and live cursors
 - `config.js`: your Supabase URL and anon key
 - `data/text/`: BSB and KJV, a few books per file
+- `layout-BSB.txt`: where the BSB's section headings, paragraphs and poetry lines go, chapter by chapter (the reader still works if it's missing)
+- `tools/build-layout.js`: rebuilds `layout-BSB.txt` from the Free Use Bible API's chapter files
 - `data/study/`: Tyndale notes, cross-references and Greek/Hebrew, one file per book
 - other files in `data/`: lexicons, grammar, and the whole Bible for search
 - `schema.sql`: tables, security rules, history and realtime setup (safe to re-run)

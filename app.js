@@ -36,6 +36,8 @@ const TGROUP=[0, 2, 5, 9, 12, 17, 19, 23, 25, 37, 41, 43, 53];
 const tgroup=b=>{let g=0;for(let i=0;i<TGROUP.length;i++)if(b>=TGROUP[i])g=i;return g+1};
 const book=b=>getJSON(`text-${tgroup(b)}.txt`).then(G=>{const K=G[CODES[b]];if(!K)throw new Error("missing");return K});
 const study=b=>getJSON(`study-${CODES[b]}.txt`);
+/* BSB section headings, paragraph starts and poetry lines, per chapter [H,P,Q] (the reader still works without it) */
+const layout=b=>getJSON("layout-BSB.txt").then(L=>L[CODES[b]]||null,()=>null);
 const orig=study;
 const lex=he=>getJSON(`lex-${he?"H":"G"}.txt`);
 const morph=()=>getJSON("morph.txt");
@@ -72,11 +74,16 @@ const WRX=/[\p{L}\p{M}\p{N}]+(?:[’'\-][\p{L}\p{M}\p{N}]+)*/gu;
 /* LORD and GOD stand for God's name in the Hebrew: printed Bibles set them in small capitals */
 const SCAP=/^(LORD|GOD)(?=$|[’'])/;
 const scap=w=>{const m=SCAP.exec(w);if(!m)return esc(w);const n=m[1].length;return esc(w[0])+`<span class="sc">${esc(w.slice(1,n))}</span>`+esc(w.slice(n))};
-function wordsHTML(text,tr,b,c,v){
-  let i=0,out="",last=0;const t=String(text||"");
-  for(const m of t.matchAll(WRX)){out+=esc(t.slice(last,m.index));const k=`${tr}|${b}.${c}.${v}.${i}`,h=S.whl[k];
+const scapT=t=>{t=String(t);let o="",l=0;for(const m of t.matchAll(WRX)){o+=esc(t.slice(l,m.index))+scap(m[0]);l=m.index+m[0].length}return o+esc(t.slice(l))};
+/* q: poetry lines [[first word, level]...] (level 0 a psalm title, 1-3 indents, 9 prose); pre goes at the start of the first line */
+function wordsHTML(text,tr,b,c,v,q,pre){
+  let i=0,out="",last=0,li=1;const t=String(text||"");
+  if(q)out=`<span class="pl pl${q[0][1]}">`+(pre||"");
+  for(const m of t.matchAll(WRX)){let gap=t.slice(last,m.index);
+    if(q&&li<q.length&&q[li][0]===i){const s=gap.search(/\s\S*$/);out+=esc(s<0?gap:gap.slice(0,s))+`</span><span class="pl pl${q[li][1]}">`;gap=s<0?"":gap.slice(s).trimStart();li++}
+    out+=esc(gap);const k=`${tr}|${b}.${c}.${v}.${i}`,h=S.whl[k];
     out+=`<span class="w${h?" hl"+h:""}" data-i="${i}">${scap(m[0])}</span>`;last=m.index+m[0].length;i++}
-  return out+esc(t.slice(last));
+  return out+esc(t.slice(last))+(q?"</span>":"");
 }
 const wordList=t=>[...String(t||"").matchAll(WRX)].map(m=>m[0]);
 /* map BSB plain-word index -> alignment source indexes */
@@ -102,7 +109,7 @@ async function render(opts={}){
   $("[data-a=prev]").disabled=b===0&&c===1;$("[data-a=next]").disabled=b===65&&c===B[65][5];
   document.title=`${chapterTitle()} · Fellowscript`;
   if(!cur||cur.b!==b)readEl.innerHTML=`<div class="col"><div class="load">Loading ${esc(bn(b))}…</div></div>`;
-  let K;try{K=await book(b)}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload <b>all</b> the files from the Fellowscript folder to your GitHub repository (select them all at once), wait a minute, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
+  let K,LY=null;try{[K,LY]=await Promise.all([book(b),layout(b)])}catch(e){if(tok===renderTok)readEl.innerHTML=e&&e.message==="missing"?`<div class="col"><p class="load">This website is missing the file <code>${esc(e.file||"")}</code>. Upload <b>all</b> the files from the Fellowscript folder to your GitHub repository (select them all at once), wait a minute, then reload. (README → Put it on GitHub Pages)</p>`:e&&e.message==="offline"?`<div class="col"><p class="load">You seem to be offline. Check your connection and <button class="chip" data-a="retry">try again</button></p>`:`<div class="col"><p class="load">Couldn't load ${esc(e&&e.file||"this book")} (${esc(e&&e.message||"error")}). <button class="chip" data-a="retry">Try again</button></p></div>`;return}
   if(tok!==renderTok)return;
   if((S.tr==="X"||S.tr==="BX")&&!S.xt)S.tr="BSB";
   let xv=null,xerr=false;
@@ -110,6 +117,10 @@ async function render(opts={}){
   cur={b,c,K,X:xv};
   const bs=K.BSB[c-1]||[],kj=K.KJV[c-1]||[],n=Math.max(bs.length,kj.length);
   const vcls=v=>{const h=S.hl[`${b}.${c}.${v}`];return `v${h?" hl"+h:""}`};
+  const [LH,LP,LQ]=(LY&&LY[c-1])||[{},[],{}],PS=new Set(LP);
+  const shd=v=>LH[v]?`<h3 class="sh">${scapT(LH[v])}</h3>`:"";
+  /* a BSB verse: number and words, set out in lines where it is poetry */
+  const bsv=(v,cls,attr="")=>{const q=LQ[v],n=`<sup class="vn">${v}</sup>`;return `<span class="${cls}${q?" pv":""}" data-v="${v}" data-tr="BSB"${attr}>${q?"":n}${wordsHTML(bs[v-1],"BSB",b,c,v,q,n)}</span>`};
   let body="";
   const XT=S.xt,xdir=XT&&XT.dir==="rtl"?' dir="rtl"':' dir="auto"',xmsg=()=>xerr?`<p class="load">Couldn't load ${esc(XT.name)}. Check your connection and <button class="chip" data-a="retry">try again</button>, or <button class="chip" data-a="tr" data-t="BSB">read the BSB</button>.</p>`:`<p class="load">${esc(XT.name)} doesn't include ${esc(chapterTitle())}. <button class="chip" data-a="tr" data-t="BSB">Read it in the BSB</button></p>`;
   if(S.tr==="X"){
@@ -117,17 +128,20 @@ async function render(opts={}){
     else{body=`<div class="${S.lines?"lines":""}">`;for(let v=1;v<=xv.length;v++){if(xv[v-1]==null)continue;body+=`<span class="${vcls(v)} xv" data-v="${v}" data-tr="X"${xdir}><sup class="vn">${v}</sup>${esc(xv[v-1])}</span> `}body+=`</div>`}
   }else if(S.tr==="BX"&&window.innerWidth>=600){
     body=`<div class="phead"><div>Berean Standard Bible</div><div dir="auto">${esc(XT.name)}</div></div>`+(xv&&xv.length?"":`<div class="prow"><span></span><span class="xv">${xmsg()}</span></div>`);
-    for(let v=1;v<=bs.length;v++)body+=`<div class="prow"><span class="${vcls(v)}" data-v="${v}" data-tr="BSB"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span><span class="${vcls(v)} xv" data-v="${v}" data-tr="X"${xdir}>${xv&&xv[v-1]!=null?`<sup class="vn">${v}</sup>${esc(xv[v-1])}`:""}</span></div>`;
+    for(let v=1;v<=bs.length;v++)body+=(LH[v]?`<div class="prow">${shd(v)}<span></span></div>`:"")+`<div class="prow">${bsv(v,vcls(v))}<span class="${vcls(v)} xv" data-v="${v}" data-tr="X"${xdir}>${xv&&xv[v-1]!=null?`<sup class="vn">${v}</sup>${esc(xv[v-1])}`:""}</span></div>`;
   }else if(S.tr==="BX"){
-    body=`<div class="stack">`+(xv&&xv.length?"":xmsg());for(let v=1;v<=bs.length;v++){body+=`<span class="${vcls(v)}" data-v="${v}" data-tr="BSB" style="display:block"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span>`;if(xv&&xv[v-1]!=null)body+=`<span class="kjl xv ${vcls(v)}" data-v="${v}" data-tr="X"${xdir}><b style="font:600 10px var(--ui);letter-spacing:.06em;margin-right:6px">${esc(xShort(XT))}</b>${esc(xv[v-1])}</span>`}body+=`</div>`;
+    body=`<div class="stack">`+(xv&&xv.length?"":xmsg());for(let v=1;v<=bs.length;v++){body+=shd(v)+bsv(v,vcls(v),' style="display:block"');if(xv&&xv[v-1]!=null)body+=`<span class="kjl xv ${vcls(v)}" data-v="${v}" data-tr="X"${xdir}><b style="font:600 10px var(--ui);letter-spacing:.06em;margin-right:6px">${esc(xShort(XT))}</b>${esc(xv[v-1])}</span>`}body+=`</div>`;
   }else if(S.tr==="BOTH"&&window.innerWidth>=600){
     body=`<div class="phead"><div>Berean Standard Bible</div><div>King James Version</div></div>`;
-    for(let v=1;v<=n;v++)body+=`<div class="prow"><span class="${vcls(v)}" data-v="${v}" data-tr="BSB"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span><span class="${vcls(v)} kj" data-v="${v}" data-tr="KJV"><sup class="vn">${v}</sup>${wordsHTML(kj[v-1],"KJV",b,c,v)}</span></div>`;
+    for(let v=1;v<=n;v++)body+=(LH[v]?`<div class="prow">${shd(v)}<span></span></div>`:"")+`<div class="prow">${bsv(v,vcls(v))}<span class="${vcls(v)} kj" data-v="${v}" data-tr="KJV"><sup class="vn">${v}</sup>${wordsHTML(kj[v-1],"KJV",b,c,v)}</span></div>`;
   }else if(S.tr==="BOTH"){
-    body=`<div class="stack">`;for(let v=1;v<=n;v++)body+=`<span class="${vcls(v)}" data-v="${v}" data-tr="BSB" style="display:block"><sup class="vn">${v}</sup>${wordsHTML(bs[v-1],"BSB",b,c,v)}</span><span class="kjl ${vcls(v)}" data-v="${v}" data-tr="KJV"><b style="font:600 10px var(--ui);letter-spacing:.06em;margin-right:6px">KJV</b>${wordsHTML(kj[v-1],"KJV",b,c,v)}</span>`;body+=`</div>`;
+    body=`<div class="stack">`;for(let v=1;v<=n;v++)body+=shd(v)+bsv(v,vcls(v),' style="display:block"')+`<span class="kjl ${vcls(v)}" data-v="${v}" data-tr="KJV"><b style="font:600 10px var(--ui);letter-spacing:.06em;margin-right:6px">KJV</b>${wordsHTML(kj[v-1],"KJV",b,c,v)}</span>`;body+=`</div>`;
   }else{
-    const src=S.tr==="KJV"?kj:bs;body=`<div class="${S.lines?"lines":""}">`;
-    for(let v=1;v<=src.length;v++)body+=`<span class="${vcls(v)}" data-v="${v}" data-tr="${S.tr}"><sup class="vn">${v}</sup>${wordsHTML(src[v-1],S.tr,b,c,v)}</span> `;body+=`</div>`;
+    const src=S.tr==="KJV"?kj:bs;
+    if(S.tr==="KJV"||!LY){body=`<div class="${S.lines?"lines":""}">`;for(let v=1;v<=src.length;v++)body+=`<span class="${vcls(v)}" data-v="${v}" data-tr="${S.tr}"><sup class="vn">${v}</sup>${wordsHTML(src[v-1],S.tr,b,c,v)}</span> `;body+=`</div>`}
+    else if(S.lines){body=`<div class="lines">`;for(let v=1;v<=bs.length;v++)body+=shd(v)+bsv(v,vcls(v))+" ";body+=`</div>`}
+    /* BSB as a printed Bible sets it: section headings, paragraphs, and poetry in lines */
+    else{body="";let open=false;for(let v=1;v<=bs.length;v++){if(v===1||LH[v]||PS.has(v)){if(open)body+=`</div>`;body+=shd(v)+`<div class="pg${LQ[v]?" pq":""}">`;open=true}body+=bsv(v,vcls(v))+" "}if(open)body+=`</div>`}
   }
   const prev=c>1||b>0,next=!(b===65&&c===B[65][5]);
   readEl.innerHTML=`<div class="col"><div class="chh"><h1>${esc(chapterTitle())}</h1><small dir="auto">${S.tr==="X"?esc(S.xt.name):S.tr==="BX"?"BSB · "+esc(xShort(S.xt)):S.tr==="BOTH"?"BSB · KJV":S.tr==="KJV"?"King James Version":"Berean Standard Bible"}</small></div><div class="txt">${body}</div>
