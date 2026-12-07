@@ -5,10 +5,10 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612061559" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612061559" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612061559">
-<link rel="manifest" href="manifest.webmanifest?v=202612061559">
+<link rel="icon" href="favicon.ico?v=202612061608" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612061608" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612061608">
+<link rel="manifest" href="manifest.webmanifest?v=202612061608">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1155,7 +1155,7 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612061559" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612061608" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1170,8 +1170,8 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612061559" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612061559" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612061608" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612061608" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1208,9 +1208,9 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612061559"></script>
-<script src="config.js?v=202612061559"></script>
-<script src="cloud.js?v=202612061559"></script>
+<script src="supabase.js?v=202612061608"></script>
+<script src="config.js?v=202612061608"></script>
+<script src="cloud.js?v=202612061608"></script>
 <script>
 "use strict";
 const START_HOME=!location.hash.replace('#','')&&!/[?&]join=/.test(location.search);
@@ -1625,7 +1625,7 @@ const TOUR=[
  ["Make it yours","Tap Layout to choose your windows. Leaders can share their layout so everyone stays on the same page.","layout"]];
 let TOURI=0;
 function tourOv(i){TOURI=i=Math.max(0,Math.min(TOUR.length-1,i));const [t,b,k]=TOUR[i],last=i===TOUR.length-1;
-  const art={welcome:`<img src="icon.svg?v=202612061559" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
+  const art={welcome:`<img src="icon.svg?v=202612061608" alt="" width="84" height="84" style="border-radius:20px">`,verse:`<p class="tv"><sup>16</sup>For God so loved the world…</p>`,word:`<p class="tv">For God so <span class="tw">loved</span> the world</p><p class="tgk">ἠγάπησεν · <i>loved</i></p>`,group:`<div class="tpe">${["JM","MG","TR","AB"].map((x,j)=>`<span style="background:${["#2e6b5e","#c4553a","#3b6fd8","#8a4fbf"][j]}">${x}</span>`).join("")}</div>`,layout:`<div class="tly"><b></b><b></b><b></b></div>`}[k];
   const html=`<div class="tour"><div class="tart">${art}</div><h3>${esc(t)}</h3><p>${esc(b)}</p>
    <div class="tdots">${TOUR.map((_,j)=>`<i${j===i?' class="on"':""}></i>`).join("")}</div>
    <div class="frow tnav">${i?`<button class="btn ghost" data-a="tourgo" data-i="${i-1}">Back</button>`:`<button class="btn ghost" data-a="tourskip">Skip</button>`}<button class="btn" data-a="${last?"tourdone":"tourgo"}" data-i="${i+1}">${last?"Start reading":"Next"}</button></div>
@@ -1846,7 +1846,7 @@ function menuOv(){
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
    <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 3.0.1 (Dec 6) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 3.0.2 (Dec 6) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
   (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
@@ -1855,7 +1855,7 @@ function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySid
 /* ---------- v2.0: home, resizing, window menu ---------- */
 let HOME=false;
 function showHome(on){if(on&&typeof ATLAS!=="undefined"&&ATLAS)atlasClose();HOME=!!on;document.body.classList.toggle("homeon",HOME);const h=$("#homev");if(h){h.hidden=!HOME;if(HOME){h.innerHTML=HOMEHTML=typeof homeView==="function"?homeView():`<div class="hwrap"><div class="hcard"><h3>Welcome to Fellowscript</h3><p>Read, study and talk about the Bible with your group.</p><button class="hbtn p" data-a="readv">Start reading</button></div></div>`;h.scrollTop=0}}
- $$(".rail [data-nav]").forEach(b=>b.classList.toggle("on",(b.dataset.nav==="home")===HOME));if(HOME&&narrow())closeSheet();tabState();if(typeof renderLessonBar==="function")renderLessonBar()}
+ $$(".rail [data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav==="atlas"?!!(typeof ATLAS!=="undefined"&&ATLAS):(b.dataset.nav==="home")===HOME&&!(typeof ATLAS!=="undefined"&&ATLAS)));if(HOME&&narrow())closeSheet();tabState();if(typeof renderLessonBar==="function")renderLessonBar()}
 let HOMEHTML="";function homeRefresh(){if(!HOME||typeof homeView!=="function")return;const h=$("#homev"),x=homeView();if(x===HOMEHTML)return;if(h.contains(document.activeElement)&&document.activeElement.matches("input,textarea"))return;HOMEHTML=x;const y=h.scrollTop;h.innerHTML=x;h.scrollTop=y}
 function sideLimits(){const m=$(".main").getBoundingClientRect();return[300,Math.max(320,Math.min(760,m.width-440))]}
 function applySideW(){const L=LAY(),w=L.sideW;if(w&&!narrow()){const[a,b]=sideLimits();document.body.style.setProperty("--sidew",Math.max(a,Math.min(b,w))+"px")}else document.body.style.removeProperty("--sidew")}
