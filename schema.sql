@@ -403,11 +403,15 @@ begin
 end $$;
 
 -- ───────────────────────── v3: group video call link ─────────────────────────
--- a Daily room link (https://<team>.daily.co/<room>) set by a leader; only members can read it
+-- a meeting link set by a leader; only members can read it.
+-- Daily rooms (https://<team>.daily.co/<room>) run inside Fellowscript; Zoom, Google Meet, Teams, Jitsi,
+-- Whereby and Webex links open in their own app.
 alter table public.groups add column if not exists call_url text;
 alter table public.groups drop constraint if exists groups_call_ok;
 alter table public.groups add constraint groups_call_ok check (
-  call_url is null or call_url ~ '^https://[a-z0-9-]+\.daily\.co/[A-Za-z0-9_-]{1,64}$');
+  call_url is null or (char_length(call_url) <= 420 and (
+    call_url ~ '^https://[a-z0-9-]+\.daily\.co/[A-Za-z0-9_-]{1,64}$'
+    or call_url ~ '^https://(([a-z0-9-]+\.)?zoom\.(us|com)|meet\.google\.com|teams\.(microsoft|live)\.com|meet\.jit\.si|8x8\.vc|whereby\.com|[a-z0-9-]+\.webex\.com)/[^[:space:]"''<>]+$')));
 
 -- ───────────────────────── v4: markup (underline, circle, box, symbols, tags, links) ─────────────────────────
 create table if not exists public.marks (

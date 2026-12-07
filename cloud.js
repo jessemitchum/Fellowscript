@@ -454,7 +454,7 @@ function renderWeek() {
   el.innerHTML = (okP ? `<span class="wkl">This week</span><b>${esc(list.map(pLabel).join(" · "))}</b>${g.passage_note ? `<span class="wkn">${esc(g.passage_note)}</span>` : ""}` : `<span class="wkl">${esc(g.name)}</span>`)
     + `<span class="sp"></span>`
     + (okP ? (here ? (nx >= 0 ? `<button class="wkb" data-a="wkgo" data-i="${nx}">Next: ${esc(pLabel(list[nx]))}</button>` : `<span class="wkh">You're reading it</span>`) : `<button class="wkb" data-a="wkgo" data-i="0">Open</button>`) : "")
-    + (hasCall ? (CALL ? `<button class="wkc on" data-a="callshow">${IC_CAM}<span>In call</span></button>` : `<button class="wkc${inCall ? " live" : ""}" data-a="calljoin">${IC_CAM}<span>${inCall ? `Join call · ${inCall}` : "Video call"}</span></button>`) : "");
+    + (hasCall ? (CALL ? `<button class="wkc on" data-a="callshow">${IC_CAM}<span>In call</span></button>` : `<button class="wkc${inCall ? " live" : ""}" data-a="calljoin">${IC_CAM}<span>${inCall ? `Join call · ${inCall}` : esc(callLabel(g))}</span></button>`) : "");
   for (const x of list) if (x.b === S.b && x.c === S.c && x.v) $$(".v", readEl).forEach(v => { const n = +v.dataset.v; if (n >= x.v && n <= (x.v2 || x.v)) v.classList.add("wkv"); });
 }
 
@@ -491,13 +491,13 @@ function reportOv(kind, id) {
 }
 let CALLMODE = null;
 function callPrivHTML(g) {
-  if (!g || !g.call_url) return "";
+  if (!g || !g.call_url || !(callService(g.call_url) || {}).inside) return "";
   return `<div class="cpriv" id="cpriv"><div class="cprivh"><b>Private room</b><span id="cprivs" class="tip" style="margin:0">Checking…</span></div>
    <p class="tip" style="margin:4px 0 8px">With a private room, only people in this group can join the call, even if the room link gets shared. <button class="linkb" data-a="help" data-s="video">How to set it up</button></p>
    <div class="frow" style="margin:0"><input class="field" id="callkey" type="password" autocomplete="off" placeholder="Your Daily API key (optional)" aria-label="Daily API key"><button class="btn ghost" data-a="callkeyset">Save key</button></div></div>`;
 }
 async function callPrivCheck(g) {
-  const el = () => $("#cprivs", dlg); if (!g || !g.call_url || !el()) return;
+  const el = () => $("#cprivs", dlg); if (!g || !g.call_url || !(callService(g.call_url) || {}).inside || !el()) return;
   let mode = "none";
   try { const { data, error } = await SB.functions.invoke("daily-token", { body: { group_id: g.id, check: true } }); if (error) throw error; mode = data && data.mode || "none"; }
   catch (e) { mode = "nofunc"; }
@@ -549,7 +549,7 @@ function homeView() {
     const live = typeof lessonLive === "function" ? lessonLive() : null, peers = Object.keys(PEERS || {});
     const avs = peers.slice(0, 6).map(u => hAv(u, 30)).join("");
     const inCall = Object.values(PEERS).filter(p => p.call).length + (CALL ? 1 : 0);
-    const callBtn = g.call_url ? (CALL ? `<button class="hbtn g" data-a="callshow">In call</button>` : `<button class="hbtn g" data-a="calljoin">${inCall ? `Join call · ${inCall}` : "Video call"}</button>`) : "";
+    const callBtn = g.call_url ? (CALL ? `<button class="hbtn g" data-a="callshow">In call</button>` : `<button class="hbtn g" data-a="calljoin">${inCall ? `Join call · ${inCall}` : esc(callLabel(g))}</button>`) : "";
     if (live) {
       const st = live.steps[live.at] || {};
       h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), nameOf(live.author) + (live.author === (ME && ME.id) ? " (you)" : "") + " is teaching", `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
@@ -667,10 +667,23 @@ function callDrag(w) {
   const g = $(".cgrip", w);
   g.addEventListener("pointerdown", e => { e.preventDefault(); g.setPointerCapture(e.pointerId); const mv = ev => { const h = Math.max(150, Math.min(innerHeight * 0.7, ev.clientY)); document.body.style.setProperty("--striph", h + "px"); }; const upg = () => { g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", upg); }; g.addEventListener("pointermove", mv); g.addEventListener("pointerup", upg); });
 }
+/* ---------- video call: Daily runs inside Fellowscript; other services open in their own app ---------- */
+const CALL_SERVICES = [
+  [/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/, "Daily", true],
+  [/^https:\/\/([a-z0-9-]+\.)?zoom\.(us|com)\//, "Zoom"],
+  [/^https:\/\/meet\.google\.com\//, "Google Meet"],
+  [/^https:\/\/teams\.(microsoft|live)\.com\//, "Microsoft Teams"],
+  [/^https:\/\/(meet\.jit\.si|8x8\.vc)\//, "Jitsi"],
+  [/^https:\/\/whereby\.com\//, "Whereby"],
+  [/^https:\/\/[a-z0-9-]+\.webex\.com\//, "Webex"],
+];
+function callService(u) { u = String(u || ""); if (!/^https:\/\/[^\s"'<>]{1,400}$/.test(u)) return null; for (const [re, name, inside] of CALL_SERVICES) if (re.test(u)) return { name, inside: !!inside }; return null; }
+const callLabel = g => { const c = g && callService(g.call_url); return !c ? "Video call" : c.inside ? "Video call" : "Join on " + c.name; };
 async function joinCall() {
   const g = weekGroup(); if (!g || !g.call_url) return;
   if (CALL) { CALLSIZE = CALLSIZE === "min" ? "small" : CALLSIZE; callShell(); return; }
-  if (!/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/.test(g.call_url)) { toast("This group's call link isn't a Daily room link"); return; }
+  const svc = callService(g.call_url); if (!svc) { toast("This group's call link isn't one Fellowscript can open"); return; }
+  if (!svc.inside) { const w = window.open(g.call_url, "_blank", "noopener"); if (!w) location.href = g.call_url; toast(`Opening ${svc.name}… Come back to this tab to follow along.`); return; }
   CALLSIZE = narrow() ? "bubble" : "small"; LASTMODE = ""; SPEAKER = "";
   const w = callShell(), box = $("#callf", w); box.innerHTML = `<div class="cload">Connecting…</div>`;
   const name = fullName(PROF) || "Guest";
@@ -1022,9 +1035,9 @@ function groupOv() {
        <p class="tip">Everyone in the group sees it at the top of the app and on Home, and their app opens to the first passage the next time they visit.</p>`
      : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
      <div class="lbl" style="margin-top:22px">Video call <button class="linkb" data-a="help" data-s="video" style="margin:0 0 0 8px;letter-spacing:0;text-transform:none">How to set this up</button></div>
-     ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="https://yourchurch.daily.co/wednesday-study" value="${esc(g.call_url || "")}" aria-label="Daily room link" autocapitalize="off" spellcheck="false"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
-       <p class="tip">Paste a Daily room link (README → Video calls). Everyone in the group gets a Video call button at the top, beside this week's passage. When you're in the call, members who join follow you through the passage.</p>`
-     : `<p class="tip">${g.call_url ? "Tap <b>Video call</b> at the top of the app to join." : "Your leader hasn't set up a video call yet."}</p>`}
+     ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="Paste a Zoom, Google Meet, Teams, Jitsi, Whereby, Webex or Daily link" value="${esc(g.call_url || "")}" aria-label="Video call link" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
+       <p class="tip">${(() => { const c = callService(g.call_url); return c ? `Using <b>${esc(c.name)}</b>. ` : ""; })()}Use whichever service your group already has. Everyone gets a button at the top, beside this week's reading. <b>Daily</b> calls run inside Fellowscript as a small window over the Bible. Zoom, Google Meet, Teams and the others open in their own app or tab, and people switch back to Fellowscript to follow along.</p>`
+     : `<p class="tip">${g.call_url ? `Tap <b>${esc(callLabel(g))}</b> at the top of the app to join.` : "Your leader hasn't set up a video call yet."}</p>`}
      ${isLeader() ? callPrivHTML(g) : ""}
      ${isLeader() ? reportsHTML() : ""}
      <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
@@ -1285,9 +1298,9 @@ async function cloudAction(a, d, t) {
     case "callretry": endCall(false); setTimeout(joinCall, 300); return true;
     case "callset": {
       const raw = (($("#callurl", dlg) || {}).value || "").trim(), url = raw.replace(/\/+$/, "") || null;
-      if (url && !/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]{1,64}$/.test(url)) { toast("Paste a Daily room link, like https://yourchurch.daily.co/wednesday"); return true; }
+      if (url && !callService(url)) { toast("Paste a meeting link from Zoom, Google Meet, Teams, Jitsi, Whereby, Webex or Daily"); return true; }
       const { data, error } = await SB.from("groups").update({ call_url: url }).eq("id", GID).select().single();
-      if (error) { fail(error); return true; }
+      if (error) { if (url && !(callService(url) || {}).inside && /call|check|constraint/i.test(error.message || "")) { toast("Run the latest schema.sql in Supabase to use Zoom, Meet and other links"); return true; } fail(error); return true; }
       weekGroup().call_url = data.call_url || null; renderWeek(); groupOv(); toast(url ? "Video call link saved" : "Video call removed"); return true;
     }
     case "wkgo": { const x = parsePassages((weekGroup() || {}).passage)[+d.i || 0]; if (x) { if (HOME && typeof showHome === "function") showHome(false); go(x.b, x.c, x.v || 0); } return true; }
