@@ -124,6 +124,65 @@ language sql stable security definer set search_path = public as $$
     where a.user_id = auth.uid() and b.user_id = other);
 $$;
 
+-- ───────────────────────── privacy: consent, age and a parent's permission ─────────────────────────
+-- One row per person, written only by the functions further down (give_consent, set_parent_ok).
+-- Nobody can read it directly, not even the person's group: leaders only see who needs a parent's permission.
+create table if not exists public.privacy (
+  user_id         uuid primary key references public.profiles (id) on delete cascade,
+  consent_version text not null check (consent_version ~ '^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$'),
+  consent_at      timestamptz not null default now(),
+  minor_until     date,          -- the day the person is old enough to agree for themselves; null = already old enough
+  parent_ok_at    timestamptz,   -- when a leader recorded a parent's or guardian's permission
+  parent_ok_by    uuid references public.profiles (id) on delete set null,
+  parent_ok_note  text check (parent_ok_note is null or char_length(parent_ok_note) <= 200)
+);
+alter table public.privacy enable row level security;   -- no policies on purpose: only the functions below use it
+revoke all on public.privacy from anon, authenticated;
+
+-- Below this age a parent or guardian must give permission before anything is saved or shared.
+-- 16 is the highest age any EU country sets (GDPR article 8); it also covers under-13s in the US (COPPA)
+-- and the UK. Change the number to suit where your church is; it applies to people who join afterwards.
+create or replace function public.consent_age() returns int language sql immutable as $$ select 16 $$;
+
+-- True when the signed-in person has agreed to the privacy notice and, if they're young,
+-- a parent has given permission. Every rule that saves or shares something checks this.
+create or replace function public.can_write() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from privacy p where p.user_id = auth.uid()
+    and (p.minor_until is null or p.minor_until <= current_date or p.parent_ok_at is not null));
+$$;
+
+-- True for someone still under consent_age().
+create or replace function public.is_minor(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from privacy where user_id = u and minor_until > current_date);
+$$;
+
+-- Invite codes: letters and digits that are easy to read aloud, from a secure random source.
+create or replace function public.random_code(n int) returns text
+language plpgsql volatile set search_path = public as $$
+declare
+  alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  b bytea := uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid());
+  c text := ''; i int;
+begin
+  -- skip the version and variant bytes of each UUID, which aren't random
+  for i in 0..n - 1 loop
+    c := c || substr(alphabet, 1 + get_byte(b, (array[0,1,2,3,4,5,7,9,10,11,12,13,14,15,16,17,18,19,20,21,23,25,26,27,28,29,30,31])[i + 1]) % length(alphabet), 1);
+  end loop;
+  return c;
+end $$;
+
+-- The device's internet address as Supabase sees it, used only to slow down code guessing.
+create or replace function public.client_ip() returns text
+language plpgsql stable set search_path = public as $$
+declare h json;
+begin
+  h := nullif(current_setting('request.headers', true), '')::json;
+  return nullif(btrim(split_part(coalesce(h->>'cf-connecting-ip', h->>'x-forwarded-for', ''), ',', 1)), '');
+exception when others then return null;
+end $$;
+
 -- Start a group: the person who starts it becomes its leader.
 create or replace function public.create_group(group_name text) returns public.groups
 language plpgsql security definer set search_path = public as $$
@@ -136,12 +195,11 @@ declare
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
   if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Add your name first'; end if;
+  if is_minor(auth.uid()) then raise exception 'Groups are started by an adult leader. Ask your leader for an invite code.'; end if;
+  if not can_write() then raise exception 'Agree to the privacy notice first'; end if;
   if prefix = '' then prefix := 'GRP'; end if;
   loop
-    c := prefix || '-';
-    for i in 1..6 loop
-      c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
-    end loop;
+    c := prefix || '-' || random_code(6);
     exit when not exists (select 1 from groups where code = c);
   end loop;
   insert into groups (name, code, created_by) values (btrim(group_name), c, auth.uid()) returning * into g;
@@ -155,19 +213,23 @@ create table if not exists public.join_attempts (
   at      timestamptz not null default now()
 );
 create index if not exists join_attempts_user on public.join_attempts (user_id, at);
+alter table public.join_attempts add column if not exists ip text;   -- kept one day, only to slow down guessing
+create index if not exists join_attempts_ip on public.join_attempts (ip, at);
 alter table public.join_attempts enable row level security;   -- no policies: only the functions below use it
 
 create or replace function public.join_group(group_code text) returns public.groups
 language plpgsql security definer set search_path = public as $$
-declare g groups; misses int;
+declare g groups; misses int; ipm int; addr text := client_ip();
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
   if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Add your name first'; end if;
+  if not exists (select 1 from privacy where user_id = auth.uid()) then raise exception 'Agree to the privacy notice first'; end if;
   select count(*) into misses from join_attempts where user_id = auth.uid() and at > now() - interval '1 hour';
-  if misses >= 10 then raise exception 'Too many wrong codes. Please wait an hour, or ask your leader for a new invite link.'; end if;
+  select count(*) into ipm from join_attempts where addr is not null and ip = addr and at > now() - interval '1 hour';
+  if misses >= 10 or ipm >= 30 then raise exception 'Too many wrong codes. Please wait an hour, or ask your leader for a new invite link.'; end if;
   select * into g from groups where code = upper(btrim(group_code));
   if not found then
-    insert into join_attempts (user_id) values (auth.uid());
+    insert into join_attempts (user_id, ip) values (auth.uid(), addr);
     delete from join_attempts where at < now() - interval '1 day';
     return null;                      -- the app says "No group with that code"
   end if;
@@ -181,6 +243,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_leader(g) then raise exception 'Only a leader can do that'; end if;
   if new_role not in ('leader', 'member') then raise exception 'Unknown role'; end if;
+  if new_role = 'leader' and is_minor(member) then raise exception 'Leaders need to be adults'; end if;
   update members set role = new_role where group_id = g and user_id = member;
 end $$;
 
@@ -277,28 +340,28 @@ create policy notes_read on public.notes for select to authenticated
   using (author = auth.uid() or (group_id is not null and is_member(group_id)));
 drop policy if exists notes_write on public.notes;
 create policy notes_write on public.notes for insert to authenticated
-  with check (author = auth.uid() and (group_id is null or is_member(group_id)));
+  with check (author = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
 drop policy if exists notes_change on public.notes;
 create policy notes_change on public.notes for update to authenticated
   using (author = auth.uid() or (group_id is not null and is_leader(group_id)))
-  with check (author = auth.uid() or (group_id is not null and is_leader(group_id)));
+  with check (can_write() and (author = auth.uid() or (group_id is not null and is_leader(group_id))));
 -- no delete policy: notes can only be hidden (deleted_at), never erased by the app
 
 drop policy if exists replies_read on public.replies;
 create policy replies_read on public.replies for select to authenticated using (is_member(group_id));
 drop policy if exists replies_write on public.replies;
 create policy replies_write on public.replies for insert to authenticated
-  with check (author = auth.uid() and is_member((select n.group_id from notes n where n.id = note_id)));
+  with check (author = auth.uid() and can_write() and is_member((select n.group_id from notes n where n.id = note_id)));
 drop policy if exists replies_change on public.replies;
 create policy replies_change on public.replies for update to authenticated
   using (author = auth.uid() or is_leader(group_id))
-  with check (author = auth.uid() or is_leader(group_id));
+  with check (can_write() and (author = auth.uid() or is_leader(group_id)));
 
 drop policy if exists reactions_read on public.reactions;
 create policy reactions_read on public.reactions for select to authenticated using (is_member(group_id));
 drop policy if exists reactions_write on public.reactions;
 create policy reactions_write on public.reactions for insert to authenticated
-  with check (user_id = auth.uid() and is_member((select n.group_id from notes n where n.id = note_id)));
+  with check (user_id = auth.uid() and can_write() and is_member((select n.group_id from notes n where n.id = note_id)));
 drop policy if exists reactions_remove on public.reactions;
 create policy reactions_remove on public.reactions for delete to authenticated using (user_id = auth.uid());
 
@@ -307,10 +370,10 @@ create policy highlights_read on public.highlights for select to authenticated
   using (user_id = auth.uid() or (group_id is not null and is_member(group_id)));
 drop policy if exists highlights_write on public.highlights;
 create policy highlights_write on public.highlights for insert to authenticated
-  with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+  with check (user_id = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
 drop policy if exists highlights_change on public.highlights;
 create policy highlights_change on public.highlights for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
 drop policy if exists highlights_remove on public.highlights;
 create policy highlights_remove on public.highlights for delete to authenticated using (user_id = auth.uid());
 
@@ -349,7 +412,7 @@ create policy group_presence_read on realtime.messages for select to authenticat
   using (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid));
 drop policy if exists group_presence_write on realtime.messages;
 create policy group_presence_write on realtime.messages for insert to authenticated
-  with check (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid));
+  with check (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid) and public.can_write());
 
 -- ───────────────────────── v2: this week's passage, feedback ─────────────────────────
 -- passage is "book.chapter" or "book.chapter.verse" or "book.chapter.verse-verse" (book 0-65)
@@ -432,10 +495,10 @@ create policy marks_read on public.marks for select to authenticated
   using (user_id = auth.uid() or (group_id is not null and is_member(group_id)));
 drop policy if exists marks_write on public.marks;
 create policy marks_write on public.marks for insert to authenticated
-  with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+  with check (user_id = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
 drop policy if exists marks_change on public.marks;
 create policy marks_change on public.marks for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid() and (group_id is null or is_member(group_id)));
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
 drop policy if exists marks_remove on public.marks;
 create policy marks_remove on public.marks for delete to authenticated using (user_id = auth.uid());
 revoke all on public.marks from anon;
@@ -499,10 +562,10 @@ create policy lessons_read on public.lessons for select to authenticated
   using (is_leader(group_id) or (status <> 'draft' and is_member(group_id)));
 drop policy if exists lessons_add on public.lessons;
 create policy lessons_add on public.lessons for insert to authenticated
-  with check (author = auth.uid() and is_leader(group_id));
+  with check (author = auth.uid() and can_write() and is_leader(group_id));
 drop policy if exists lessons_change on public.lessons;
 create policy lessons_change on public.lessons for update to authenticated
-  using (is_leader(group_id)) with check (is_leader(group_id));
+  using (is_leader(group_id)) with check (can_write() and is_leader(group_id));
 drop policy if exists lessons_remove on public.lessons;
 create policy lessons_remove on public.lessons for delete to authenticated using (is_leader(group_id));
 revoke all on public.lessons from anon;
@@ -529,7 +592,7 @@ alter table public.lesson_private enable row level security;
 drop policy if exists lesson_private_all on public.lesson_private;
 create policy lesson_private_all on public.lesson_private for all to authenticated
   using (exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)))
-  with check (exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)));
+  with check (can_write() and exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)));
 revoke all on public.lesson_private from anon;
 grant select, insert, update, delete on public.lesson_private to authenticated;
 
@@ -551,11 +614,39 @@ create or replace function public.lesson_open(m jsonb, st text) returns boolean 
   select st = 'live' or coalesce(m->>'open_until', '') !~ '^\d{4}-\d\d-\d\d' or (m->>'open_until')::timestamptz > now()
 $$;
 create index if not exists lesson_answers_group on public.lesson_answers (group_id);
+-- v9: each answer has its own random id ("handle"). Members see the handle instead of the writer when names are hidden.
+alter table public.lesson_answers add column if not exists handle uuid not null default gen_random_uuid();
+do $$ begin
+  -- Realtime tells every member the primary key of a removed row, so the writer can't be part of it.
+  if exists (select 1 from pg_constraint where conrelid = 'public.lesson_answers'::regclass and contype = 'p'
+             and array_length(conkey, 1) = 3) then
+    execute (select format('alter table public.lesson_answers drop constraint %I', conname) from pg_constraint
+             where conrelid = 'public.lesson_answers'::regclass and contype = 'p');
+    alter table public.lesson_answers add constraint lesson_answers_one unique (lesson_id, step_id, author);
+    alter table public.lesson_answers add primary key (handle);
+  end if;
+end $$;
+-- A name is hidden when the writer chose to hide it, or the leader hid names for that question.
+create or replace function public.answer_hidden(l uuid, st text, a boolean) returns boolean
+language sql stable security definer set search_path = public as $$
+  select a or exists (select 1 from lessons where id = l and steps @> jsonb_build_array(jsonb_build_object('id', st, 'anon', true)));
+$$;
+-- What a member may see of answers with hidden names: the words, never who wrote them.
+create or replace function public.hidden_answers(g uuid)
+returns table (lesson_id uuid, step_id text, author uuid, handle uuid, group_id uuid, body text, anon boolean, created_at timestamptz, updated_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select a.lesson_id, a.step_id, a.handle, a.handle, a.group_id, a.body, true, a.created_at, a.updated_at
+  from lesson_answers a join lessons l on l.id = a.lesson_id
+  where l.group_id = g and is_member(g) and l.status <> 'draft' and a.author <> auth.uid()
+    and answer_hidden(a.lesson_id, a.step_id, a.anon);
+$$;
+revoke all on function public.hidden_answers(uuid) from public, anon;
+grant execute on function public.hidden_answers(uuid) to authenticated;
 alter table public.lesson_answers enable row level security;
 create or replace function public.lesson_answers_fill() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   select group_id into new.group_id from lessons where id = new.lesson_id;
-  if tg_op = 'UPDATE' then new.created_at := old.created_at; new.author := old.author; end if;
+  if tg_op = 'UPDATE' then new.created_at := old.created_at; new.author := old.author; new.handle := old.handle; end if;
   new.updated_at := now();
   return new;
 end $$;
@@ -563,13 +654,14 @@ drop trigger if exists lesson_answers_fill on public.lesson_answers;
 create trigger lesson_answers_fill before insert or update on public.lesson_answers for each row execute function public.lesson_answers_fill();
 drop policy if exists lesson_answers_read on public.lesson_answers;
 create policy lesson_answers_read on public.lesson_answers for select to authenticated
-  using (exists (select 1 from public.lessons l where l.id = lesson_id and (is_leader(l.group_id) or (l.status <> 'draft' and is_member(l.group_id)))));
+  using (author = auth.uid() or exists (select 1 from public.lessons l where l.id = lesson_id and (is_leader(l.group_id)
+    or (l.status <> 'draft' and is_member(l.group_id) and not answer_hidden(lesson_id, step_id, anon)))));
 drop policy if exists lesson_answers_add on public.lesson_answers;
 create policy lesson_answers_add on public.lesson_answers for insert to authenticated
-  with check (author = auth.uid() and exists (select 1 from public.lessons l where l.id = lesson_id and l.status <> 'draft' and is_member(l.group_id) and lesson_open(l.meta, l.status)));
+  with check (author = auth.uid() and can_write() and exists (select 1 from public.lessons l where l.id = lesson_id and l.status <> 'draft' and is_member(l.group_id) and lesson_open(l.meta, l.status)));
 drop policy if exists lesson_answers_change on public.lesson_answers;
 create policy lesson_answers_change on public.lesson_answers for update to authenticated
-  using (author = auth.uid()) with check (author = auth.uid() and exists (select 1 from public.lessons l where l.id = lesson_id and lesson_open(l.meta, l.status)));
+  using (author = auth.uid()) with check (author = auth.uid() and can_write() and exists (select 1 from public.lessons l where l.id = lesson_id and lesson_open(l.meta, l.status)));
 drop policy if exists lesson_answers_remove on public.lesson_answers;
 create policy lesson_answers_remove on public.lesson_answers for delete to authenticated
   using (author = auth.uid() or exists (select 1 from public.lessons l where l.id = lesson_id and is_leader(l.group_id)));
@@ -603,8 +695,7 @@ begin
   if not found or not is_leader(g) then raise exception 'Only a leader can do that'; end if;
   prefix := split_part(grp.code, '-', 1);
   loop
-    c := prefix || '-';
-    for i in 1..6 loop c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1); end loop;
+    c := prefix || '-' || random_code(6);
     exit when not exists (select 1 from groups where code = c);
   end loop;
   perform set_config('fs.trusted', '1', true);
@@ -668,9 +759,9 @@ grant execute on function public.set_call_key(uuid, text), public.has_call_key(u
 
 -- Delete my account: removes everything you wrote. Groups you lead go to another member;
 -- groups where you're the only member are deleted.
-create or replace function public.delete_my_account() returns void
+create or replace function public.delete_account_of(me uuid) returns void
 language plpgsql security definer set search_path = public, auth as $$
-declare me uuid := auth.uid(); r record; heir uuid;
+declare r record; heir uuid;
 begin
   if me is null then raise exception 'Sign in first'; end if;
   perform set_config('fs.trusted', '1', true);
@@ -699,9 +790,18 @@ begin
   update reply_history set changed_by = null where changed_by = me;
   update feedback set user_id = null where user_id = me;
   delete from join_attempts where user_id = me;
+  update privacy set parent_ok_by = null where parent_ok_by = me;
+  delete from privacy where user_id = me;
   delete from profiles where id = me;
   delete from auth.users where id = me;
   perform set_config('fs.trusted', '', true);
+end $$;
+revoke all on function public.delete_account_of(uuid) from public, anon, authenticated;
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  perform delete_account_of(auth.uid());
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
@@ -716,3 +816,106 @@ create or replace function public.keepalive() returns int
 language sql stable security invoker as $$ select 1 $$;
 revoke all on function public.keepalive() from public;
 grant execute on function public.keepalive() to anon, authenticated;
+
+-- ===================== v9: privacy notice, age and a parent's permission =====================
+-- Fellowscript stores what people write about Scripture, which can show their religious beliefs.
+-- Under GDPR that is "special category" data, so everyone agrees to the privacy notice (privacy.html)
+-- before anything is saved, and a parent or guardian gives permission for anyone under consent_age().
+
+-- Record that the signed-in person agreed to a version of the privacy notice.
+-- The first time, they also give the month and year they were born. Only "old enough or not, and until when"
+-- is kept, never the birth date, and it can't be changed afterwards.
+create or replace function public.give_consent(notice text, birth_year int default null, birth_month int default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); adult_on date; this_year int := extract(year from now())::int;
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  if not exists (select 1 from profiles where id = me) then raise exception 'Add your name first'; end if;
+  if notice is null or notice !~ '^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$' then raise exception 'Unknown privacy notice version'; end if;
+  if exists (select 1 from privacy where user_id = me) then
+    update privacy set consent_version = notice, consent_at = now() where user_id = me;
+  else
+    if birth_year is null or birth_month is null or birth_month not between 1 and 12
+       or birth_year not between this_year - 120 and this_year then
+      raise exception 'Choose the month and year you were born';
+    end if;
+    -- counted from the end of the birth month, so nobody is counted as older than they are
+    adult_on := (make_date(birth_year, birth_month, 1) + make_interval(years => consent_age(), months => 1))::date;
+    insert into privacy (user_id, consent_version, minor_until)
+      values (me, notice, case when adult_on > current_date then adult_on end);
+  end if;
+  return my_privacy();
+end $$;
+
+create or replace function public.my_privacy() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'consent_version', p.consent_version,
+    'consent_at', p.consent_at,
+    'minor', coalesce(p.minor_until > current_date, false),
+    'parent_ok', p.parent_ok_at is not null,
+    'can_write', can_write(),
+    'consent_age', consent_age())
+  from (select 1) one left join privacy p on p.user_id = auth.uid();
+$$;
+
+-- For leaders: young members of the group, and whether a parent has given permission.
+create or replace function public.group_minors(g uuid)
+returns table (user_id uuid, parent_ok_at timestamptz, parent_ok_note text)
+language sql stable security definer set search_path = public as $$
+  select p.user_id, p.parent_ok_at, p.parent_ok_note
+  from privacy p join members m on m.user_id = p.user_id and m.group_id = g
+  where is_leader(g) and p.minor_until > current_date;
+$$;
+
+-- A leader records that a parent or guardian gave permission (or took it back).
+-- The church keeps the signed form (parent-permission.html); the note says where.
+create or replace function public.set_parent_ok(g uuid, member uuid, ok boolean, note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_leader(g) or not can_write() then raise exception 'Only a leader can do that'; end if;
+  if not exists (select 1 from members where group_id = g and user_id = member) then raise exception 'That person isn''t in this group'; end if;
+  if not is_minor(member) then raise exception 'This person doesn''t need a parent''s permission'; end if;
+  if ok then
+    if note is null or char_length(btrim(note)) < 3 then
+      raise exception 'Say how the parent gave permission, for example "Signed form, kept in the church office"';
+    end if;
+    update privacy set parent_ok_at = now(), parent_ok_by = auth.uid(), parent_ok_note = left(btrim(note), 200) where user_id = member;
+  else
+    update privacy set parent_ok_at = null, parent_ok_by = null, parent_ok_note = null where user_id = member;
+  end if;
+end $$;
+
+-- A parent asks for their child's account to be deleted: a leader of the child's group can do it.
+create or replace function public.delete_child_account(g uuid, member uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_leader(g) or not can_write() then raise exception 'Only a leader can do that'; end if;
+  if not exists (select 1 from members where group_id = g and user_id = member) then raise exception 'That person isn''t in this group'; end if;
+  if not is_minor(member) then raise exception 'Only a young person''s account can be deleted this way. Adults delete their own in Group › Account.'; end if;
+  perform delete_account_of(member);
+end $$;
+
+revoke all on function public.give_consent(text, int, int), public.my_privacy(), public.group_minors(uuid),
+  public.set_parent_ok(uuid, uuid, boolean, text), public.delete_child_account(uuid, uuid) from public, anon;
+grant execute on function public.give_consent(text, int, int), public.my_privacy(), public.group_minors(uuid),
+  public.set_parent_ok(uuid, uuid, boolean, text), public.delete_child_account(uuid, uuid) to authenticated;
+revoke all on function public.can_write(), public.is_minor(uuid), public.answer_hidden(uuid, text, boolean),
+  public.client_ip(), public.random_code(int) from public, anon;
+grant execute on function public.can_write(), public.is_minor(uuid), public.answer_hidden(uuid, text, boolean) to authenticated;
+
+-- Feedback can be sent without signing in, so limit how much arrives in an hour.
+create or replace function public.feedback_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.user_id is not null then
+    if (select count(*) from feedback where user_id = new.user_id and created_at > now() - interval '1 hour') >= 10 then
+      raise exception 'Thanks! That''s a lot of feedback for one hour. Please try again later.';
+    end if;
+  elsif (select count(*) from feedback where user_id is null and created_at > now() - interval '1 hour') >= 60 then
+    raise exception 'Feedback is busy right now. Please try again later.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists feedback_limit on public.feedback;
+create trigger feedback_limit before insert on public.feedback for each row execute function public.feedback_limit();

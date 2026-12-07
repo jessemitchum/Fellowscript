@@ -54,7 +54,7 @@ At this point everything works except group sharing. Notes are saved on each per
 
 ### Create the database
 1. Go to [supabase.com](https://supabase.com), sign up and click **New project**. The Free plan is fine to start. Save the database password somewhere safe.
-2. When it's ready, open **SQL Editor → New query**. Paste in the whole of [`supabase/schema.sql`](supabase/schema.sql), then click **Run**.
+2. When it's ready, open **SQL Editor → New query**. Paste in the whole of [`schema.sql`](schema.sql), then click **Run**.
 3. Open **Project Settings → API** (or the **Connect** button) and copy two things:
    - **Project URL**
    - the **anon / public** key. This key is meant to be public; the security rules in `schema.sql` protect the data.
@@ -103,7 +103,7 @@ Whoever starts a group is its **leader**. Leaders can:
 - turn on **Teach with my layout** (Layout button) so the group sees the same windows and verse
 - prepare and teach **lessons** (the Lessons button, or Group › Prepare or teach a lesson)
 
-**Updating from an earlier version?** Run the whole of `supabase/schema.sql` again in the SQL Editor (it's safe to re-run). That adds the tables for shared markup and lessons, and lets a note cover several verses. Until you do, markup still works but stays on each person's device, and Lessons asks you to run the update.
+**Updating from an earlier version?** Run the whole of `schema.sql` again in the SQL Editor (it's safe to re-run). That adds the tables for shared markup and lessons, and lets a note cover several verses. Until you do, markup still works but stays on each person's device, and Lessons asks you to run the update.
 
 ### Optional: "Save my account with Google"
 People join with just a name, and stay signed in on that one device. Turning on Google lets them save their account and get back in on any phone or computer. A personal Gmail account is fine for setting this up. It takes about 15 minutes, on a computer.
@@ -139,14 +139,14 @@ Notes are kept safe in several layers:
 | **Private by default** | Notes are "Only me" unless shared with a group. Only group members can read a group's notes, replies, highlights or live cursors. |
 
 ### Turn on nightly backups
-0. If your repository has no `.github/workflows/backup.yml` file, add it: click **Add file → Create new file**, type `.github/workflows/backup.yml` as the name, and paste in the contents of that file from the zip. You may need to show hidden files to open it, or open it in any text editor.
+0. Check that your repository has `.github/workflows/backup.yml` (it does if you copied this repository). If it doesn't, click **Add file → Create new file**, type `.github/workflows/backup.yml` as the name, and paste in the contents of that file. A copy anywhere else, such as the top folder, never runs.
 1. In Supabase, click **Connect** and copy the **Session pooler** connection string. Use this one, not "Direct connection", because GitHub's servers can't reach the direct one. Put your database password into it.
 2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret** and add:
    - `SUPABASE_DB_URL`: the connection string from step 1
    - `BACKUP_PASSPHRASE`: a long passphrase. **Write it down somewhere safe**; you'll need it to restore.
 3. Open **Actions → Nightly backup → Run workflow** once to check it works. After that it runs by itself every night.
 
-To restore, download a backup from **Actions → Nightly backup → (a run) → Artifacts**. Then run [`supabase/restore.sh`](supabase/restore.sh) against a new, empty Supabase project. Someone comfortable with a terminal can do this in a few minutes.
+To restore, download a backup from **Actions → Nightly backup → (a run) → Artifacts**. Then run [`restore.sh`](restore.sh) against a new, empty Supabase project. Someone comfortable with a terminal can do this in a few minutes.
 
 ### Free plan vs. Pro
 The free Supabase plan pauses a project after a week with no activity, and it has no built-in daily backups. The nightly backup above covers both: it keeps the project awake and gives you 90 days of your own copies.
@@ -161,17 +161,18 @@ If your church comes to depend on it, Supabase Pro adds daily backups, kept for 
 - Tyndale Open Study Notes: © Tyndale House Publishers, CC BY-SA 4.0
 - Greek and Hebrew text, glosses, grammar and lexicons (Abbott-Smith, Brown-Driver-Briggs): STEPBible.org (Tyndale House, Cambridge), CC BY 4.0
 - English to Greek/Hebrew word alignment: Clear Bible, CC BY 4.0
-- Sign-in and database: [supabase-js](https://github.com/supabase/supabase-js), MIT, included in `vendor/`
+- Sign-in and database: [supabase-js](https://github.com/supabase/supabase-js), MIT, included as `supabase.js`
 
 ## For developers
 
-- `index.html`: the whole reading app (no build step)
+- `index.html`: the page, its styles and its Content Security Policy (no build step)
+- `app.js`: the reading app
 - `cloud.js`: sign-in, groups, notes, replies, reactions, shared highlights and live cursors
 - `config.js`: your Supabase URL and anon key
 - `data/text/`: BSB and KJV, a few books per file
 - `data/study/`: Tyndale notes, cross-references and Greek/Hebrew, one file per book
 - other files in `data/`: lexicons, grammar, and the whole Bible for search
-- `supabase/schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
+- `schema.sql`: tables, security rules, history and realtime setup (safe to re-run)
 
 Live cursors use a private Supabase Realtime channel per group (`group:<id>`). Its access rules are at the end of `schema.sql`.
 
@@ -181,7 +182,7 @@ Run the latest `schema.sql` in Supabase first (SQL Editor › paste › Run). It
 
 ### Private video rooms (free)
 Daily's "knocking" needs an owner token, so instead each member gets a short-lived pass from a small Supabase function:
-1. Supabase › **Edge Functions** › **Deploy a new function** › **Via Editor**. Name it `daily-token`, paste `supabase/functions/daily-token/index.ts`, tap **Deploy**. Leave "Verify JWT" on.
+1. Supabase › **Edge Functions** › **Deploy a new function** › **Via Editor**. Name it `daily-token`, paste `daily-token.ts`, tap **Deploy**. Leave "Verify JWT" on.
 2. Daily › **Developers** › copy your **API key**. Supabase › **Edge Functions › Secrets** › add `DAILY_API_KEY` = that key. The key goes only here, never in `config.js`.
 3. Daily › your room › set **Privacy** to **Private**.
 4. In Fellowscript, Group › Video call should say **Private room: On**. Leaders who use their own Daily account can paste their own key there instead; nobody can read it back.
@@ -191,6 +192,29 @@ Daily's "knocking" needs an owner token, so instead each member gets a short-liv
 2. Add one line to your `config.js` (the site key is public): `turnstileSiteKey: "0x4AAAA...",`
 3. Supabase › **Authentication › Attack Protection** › turn on **CAPTCHA protection**, choose **Turnstile**, paste the **Secret key**.
 Do step 2 before step 3, or joining will fail until the site key is in `config.js`.
+
+## Privacy, consent and children (required)
+
+Fellowscript stores what people write about Scripture, which can show their religious beliefs. Many countries, including all of the EU and the UK, treat that as specially protected information, and many have rules for children. So the app now:
+
+- asks everyone their **birth month and year** (only "old enough or not" is kept) and to **agree to the privacy notice** before anything is saved to their account;
+- for anyone **under 16**, keeps their notes on their own device, and keeps them out of video calls, until a **parent or guardian gives permission**. The parent fills in the [permission form](parent-permission.html) and gives it to the group leader. The leader keeps it with the church's records and taps **needs a parent's permission › Record permission** beside the child's name in **Group › Members**. The same window lets a leader delete a child's account when a parent asks;
+- keeps young people from starting groups or becoming leaders;
+- asks existing members to agree the next time they open the app. Until they do, they can read but not save or share.
+
+**To turn this on:** run the latest `schema.sql` in Supabase (SQL Editor › paste › Run) right after you update the website, and redeploy the `daily-token` Edge Function if you use it.
+
+**Your part, as the person who runs Fellowscript:**
+1. **Accept the data processing agreements** (DPAs) of the services that hold your members' information: Supabase (Dashboard › Organization › Legal documents) and, if you use video, Daily. Check which region your Supabase project is in (Project Settings › General); an EU region is simplest if most of your members are in Europe.
+2. **Give a contact address** in `privacy.html` (section "Who is responsible") if people should be able to reach you other than through **Send feedback**.
+3. **Turn on Cloudflare Turnstile** (below). Joining needs no email, so Turnstile is what stops someone creating many accounts to guess invite codes.
+4. **Agree a child-safety practice with your church**: who collects parent forms, where they're kept, and that adults don't message children privately.
+5. The age where a parent's permission is needed is 16 everywhere (the highest any EU country sets). To change it, edit `consent_age()` in `schema.sql` and run it again. It applies to people who join afterwards.
+
+When you change `privacy.html` in a way people should agree to again, change `PRIVACY_NOTICE` near the top of `cloud.js` to that day's date (for example `"2027-03-01"`).
+
+### Content Security Policy
+`index.html` starts with a Content Security Policy that lists the only sites the app may load code or data from. It means that even if a bug let someone put code into a note, the browser wouldn't run it. If you point `supabaseUrl` or `everyPlaceUrl` in `config.js` at a different kind of address, add it to `connect-src` in that line.
 
 ### Privacy page
 `privacy.html` explains what's stored and how to delete it. It's linked from Settings, Group › Account and the About page.

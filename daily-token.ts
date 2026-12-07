@@ -36,6 +36,15 @@ Deno.serve(async (req) => {
     const mode = k?.api_key ? "group" : key ? "shared" : "none";
     if (check) return reply({ mode, room: !!room });
     if (!room) return reply({ error: "This group has no Daily room link" }, 400);
+
+    // Video shows someone's face and voice, so it needs the same agreement as notes, and a parent's
+    // permission for young people. (Skipped if the database doesn't have the privacy table yet.)
+    const { data: pv, error: pe } = await admin.from("privacy").select("minor_until, parent_ok_at").eq("user_id", user.id).maybeSingle();
+    if (!pe) {
+      if (!pv) return reply({ error: "Agree to the privacy notice first: open the Notes tab in Fellowscript." }, 403);
+      if (pv.minor_until && new Date(pv.minor_until) > new Date() && !pv.parent_ok_at)
+        return reply({ error: "A parent or guardian needs to give permission first. Your group leader can record it." }, 403);
+    }
     if (!key) return reply({ token: null, mode });          // no key: the room must be public
 
     const { data: p } = await admin.from("profiles").select("first_name,last_initial").eq("id", user.id).maybeSingle();
@@ -52,6 +61,7 @@ Deno.serve(async (req) => {
     if (!r.ok || !j.token) return reply({ error: `Daily didn't give a pass (${r.status}). Check the Daily API key and that the room belongs to that Daily account.` }, 502);
     return reply({ token: j.token, mode });
   } catch (e) {
-    return reply({ error: String(e && (e as Error).message || e) }, 500);
+    console.error(e);
+    return reply({ error: "The video pass couldn't be made. Please try again." }, 500);
   }
 });
