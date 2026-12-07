@@ -127,6 +127,7 @@ async function afterAuth() {
   stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null; PRIV = null; MINORS = {};
   NOTIFS = []; if (typeof notifBadge === "function") notifBadge();
   if (!ME) { renderAll(); return; }
+  JSTEP = 1; JDRAFT = { first: "", last: "", code: "" };
   try {
     const [{ data: p }] = await Promise.all([SB.from("profiles").select("*").eq("id", ME.id).maybeSingle(), loadPrivacy()]);
     if (tok !== authTok) return;
@@ -1017,21 +1018,30 @@ function signoutOv() {
     : `<p>You can sign back in anytime ${back}. Your name, groups, notes and highlights stay saved.</p>${PROF ? `<p class="tip">Signed in as ${esc(fullName(PROF))}${ME.email ? " · " + esc(ME.email) : ""}.</p>` : ""}`}
     <div class="frow" style="margin-top:14px"><button class="btn bad" data-a="signout2">${guest ? "Sign out anyway" : "Sign out"}</button><button class="btn ghost" data-a="closeov">Cancel</button></div></div>`);
 }
+// Joining takes two short steps so each fits on a phone: who you are, then age and agreement.
+let JSTEP = 1, JDRAFT = { first: "", last: "", code: "" };
 function joinView() {
   const local = Object.keys(S.notes || {}).length;
-  const gtop = GOOGLE_ON ? `<div class="gtop"><b>Sign in with Google</b><p>The easiest way to keep your name, groups and notes on every phone and computer. Your group sees only your first name and last initial.</p>${googleBtn("Continue with Google", "gsignin")}</div><div class="gor"><span>or join with just your name</span></div>` : "";
-  return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4>${gtop}<p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
-   <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial"></div>
-   ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
-   <div class="frow"><input class="field" id="jcode" maxlength="12" value="${esc(INVITE || "")}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2XM" aria-label="Group code"></div>
-   ${consentFieldsHTML(true, "j")}
-   <div class="frow"><button class="btn" data-a="anonjoin">Join</button></div>
-   ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>`}
-   <p class="tip">${GOOGLE_ON ? "Joining with just your name keeps you signed in on this phone or computer only. You can save your account with Google later, in Group › Account." : "You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group."}</p>
-   <p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>
-   ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}
-   ${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
+  const msg = `<p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>`;
+  const after = `${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
    + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1, false, true);
+  const steps = n => `<p class="jsteps" aria-label="Step ${n} of 2"><span class="${n === 1 ? "on" : "done"}">1 · Your name</span><span class="${n === 2 ? "on" : ""}">2 · Agree and join</span></p>`;
+  if (JSTEP === 2) return `<div class="card"><h4>One more thing, ${esc(JDRAFT.first)}</h4>${steps(2)}
+   <p class="tip">Fellowscript asks everyone these two things before saving any notes.</p>
+   ${consentFieldsHTML(true, "j")}
+   ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
+   <div class="frow"><button class="btn" data-a="anonjoin">${JDRAFT.code ? "Join the group" : "Join"}</button><button class="btn ghost" data-a="jback">Back</button></div>
+   ${msg}` + after;
+  const gtop = GOOGLE_ON ? `<div class="gtop"><b>Sign in with Google</b><p>The easiest way to keep your name, groups and notes on every phone and computer. Your group sees only your first name and last initial.</p>${googleBtn("Continue with Google", "gsignin")}</div><div class="gor"><span>or join with just your name</span></div>` : "";
+  const code = JDRAFT.code || INVITE || "";
+  return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4>${gtop}${steps(1)}<p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
+   <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name" value="${esc(JDRAFT.first)}"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial" value="${esc(JDRAFT.last)}"></div>
+   <div class="frow"><input class="field" id="jcode" maxlength="12" value="${esc(code)}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2XM" aria-label="Group code"></div>
+   <div class="frow"><button class="btn" data-a="jnext">Next</button></div>
+   ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank, then start a group and invite others.</p>`}
+   <p class="tip">${GOOGLE_ON ? "Joining with just your name keeps you signed in on this phone or computer only. You can save your account with Google later, in Group › Account." : "You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group."}</p>
+   ${msg}
+   ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}` + after;
 }
 function nameView() {
   const md = (ME && ME.user_metadata) || {}, parts = String(md.full_name || md.name || "").trim().split(/\s+/);
@@ -1101,7 +1111,7 @@ function wkAdd(p, quiet) { for (const k of String(p).split(",")) if (k && !WKDRA
 function groupOv() {
   { const g0 = weekGroup(); const key = g0 ? g0.id + "|" + (g0.passage || "") : ""; if (key !== WKDRAFT_G) { WKDRAFT = g0 ? parsePassages(g0.passage).map(pKey) : []; WKDRAFT_G = key; } }
   if (!CLOUD_ON) { openOv(`<div class="dh"><h3>Bible study groups</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip">Sharing notes needs a free Supabase project. The README explains the 10-minute setup. Until then, notes stay on this device.</p></div>`); return; }
-  if (!ME || !PROF) { S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
+  if (!ME || !PROF) { if (typeof showHome === "function" && HOME) showHome(false); if (!S.lay.side && !narrow()) { S.lay.side = true; S.side = true; save(); applyLook(); } S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
   const g = GROUPS.find(x => x.id === GID);
   const members = MEMBERS.slice().sort((a, b) => (a.role === "leader" ? 0 : 1) - (b.role === "leader" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""));
   openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
@@ -1182,15 +1192,21 @@ async function cloudAction(a, d, t) {
       OTP_EMAIL = ""; return true;
     }
     case "otpback": OTP_EMAIL = ""; panel(); return true;
-    case "anonjoin": {
+    case "jnext": {
       const f = (($("#jfirst", host) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#jlast", host) || {}).value || "").trim();
       const code = (($("#jcode", host) || {}).value || "").toUpperCase().replace(/\s+/g, "");
       if (!f) { toast("Enter your first name"); $("#jfirst", host).focus(); return true; }
       if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", host).focus(); return true; }
       if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(code)) { toast("Codes look like WED-7KQ2XM"); $("#jcode", host).focus(); return true; }
+      JDRAFT = { first: f.slice(0, 40), last: l.toUpperCase(), code }; JSTEP = 2; cloudMsg = ""; panel();
+      setTimeout(() => $("#jbm", panelHost())?.focus(), 50); return true; }
+    case "jback": JSTEP = 1; panel(); return true;
+    case "anonjoin": {
+      if (!JDRAFT.first) { JSTEP = 1; panel(); return true; }
+      const f = JDRAFT.first, l = JDRAFT.last, code = JDRAFT.code;
       const consent = readConsent(host, "j", true); if (consent.err) { toast(consent.err); ($("#" + consent.el, host) || {}).focus?.(); return true; }
       t.disabled = true; t.textContent = "Joining…"; cloudMsg = ""; JOINMSG = "";
-      PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code, consent }; INVITE = null;
+      PENDING_JOIN = { first: f, last: l, code, consent }; INVITE = null;
       let opts;
       if (tsNeeded()) { const tk = await tsToken(); if (!tk) { PENDING_JOIN = null; t.disabled = false; t.textContent = "Join"; toast("Please finish the quick safety check, then tap Join"); return true; } opts = { options: { captchaToken: tk } }; }
       const { error } = await SB.auth.signInAnonymously(opts);
