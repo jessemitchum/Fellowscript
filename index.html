@@ -8,10 +8,10 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612072100" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612072100" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612072100">
-<link rel="manifest" href="manifest.webmanifest?v=202612072100">
+<link rel="icon" href="favicon.ico?v=202612080100" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612080100" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612080100">
+<link rel="manifest" href="manifest.webmanifest?v=202612080100">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -496,6 +496,35 @@ body.nohere .here{display:none}
 .tband button{font-weight:600;color:var(--acc);height:28px;padding:0 10px;border-radius:999px;background:var(--card)}
 @media (min-width:900px){.tband{margin:0 24px 10px;border-radius:12px}}
 .lays{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* notes: actions behind a "more" button, reactions picker */
+.nmw,.rxw{position:relative;display:inline-flex;align-items:center}
+.mn .who .nmb{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:8px;color:var(--mute)}
+.mn .who .nmb:hover,.mn .who .nmb[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.nmb svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.nmenu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;min-width:170px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(20,30,40,.14)}
+.nmenu[hidden]{display:none}
+.mn .who .nmenu button{display:block;width:100%;text-align:left;min-height:36px;padding:0 12px;border-radius:8px;font:500 14px var(--ui);color:var(--ink)}
+.mn .who .nmenu button:hover,.mn .who .nmenu button:focus-visible{background:var(--hover)}
+.mn .who .nmenu button.bad{color:#b3412e}
+.rbadd{display:grid;place-items:center;width:32px;height:32px;border-radius:999px;color:var(--mute)}
+.rbadd:hover,.rbadd[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.rbadd svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.rxmore{display:inline-flex;gap:2px;margin-left:2px;padding:2px;border-radius:999px;background:var(--hover)}
+.rxmore[hidden]{display:none}
+.rxmore .rb{opacity:1;filter:none}
+.rxmore .rb:hover{background:var(--card)}
+/* answers to replies */
+.thread .rp.sub,.thread .rcomp.sub{margin-left:28px}
+.rcomp:has(.rtoc){flex-wrap:wrap}
+.rp .rrb{margin-left:32px}
+.rto{display:inline-flex;align-items:center;gap:3px;color:var(--mute);font-size:12px}
+.rto svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;transform:scaleX(-1)}
+.rrb{font:600 12.5px var(--ui);color:var(--mute);padding:4px 0;margin-top:2px}
+.rrb:hover{color:var(--acc)}
+.rtoc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);margin-bottom:6px;flex-basis:100%}
+.rtoc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+.rtoc button{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--mute)}.rtoc button:hover{background:var(--hover)}
+.rtoc button svg{width:13px;height:13px}
 /* group settings */
 .gset .gs{border-top:1px solid var(--line);margin-top:22px}
 .gset .gs>.lbl:first-child{margin-top:18px}
@@ -1195,7 +1224,7 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612072100" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612080100" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1210,8 +1239,8 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612072100" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612072100" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612080100" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612080100" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1248,9 +1277,9 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612072100"></script>
-<script src="config.js?v=202612072100"></script>
-<script src="cloud.js?v=202612072100"></script>
-<script src="app.js?v=202612072100"></script>
+<script src="supabase.js?v=202612080100"></script>
+<script src="config.js?v=202612080100"></script>
+<script src="cloud.js?v=202612080100"></script>
+<script src="app.js?v=202612080100"></script>
 </body>
 </html>
