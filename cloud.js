@@ -20,6 +20,74 @@ const pcolor = uid => { let h = 0; for (const ch of String(uid)) h = (h * 31 + c
 const fullName = p => p && p.first_name ? `${String(p.first_name).trim()} ${String(p.last_initial || "").toUpperCase()}.` : "";
 const nameOf = uid => (ME && uid === ME.id) ? "You" : (PNAMES[uid] || "Someone");
 const isLeader = () => ROLE === "leader";
+/* ---------- privacy notice, age and a parent's permission ---------- */
+// Change PRIVACY_NOTICE when privacy.html changes in a way people should agree to again.
+const PRIVACY_NOTICE = "2026-12-07";
+let PRIV = null, MINORS = {};
+const privOn = () => !!(PRIV && !PRIV.legacy);                     // false until the latest schema.sql is in Supabase
+const needsConsent = () => privOn() && PRIV.consent_version !== PRIVACY_NOTICE;
+const canWrite = () => !privOn() || !!PRIV.can_write;
+const waitingParent = () => privOn() && !!PRIV.minor && !PRIV.parent_ok;
+const noFn = e => /function|schema cache|does not exist/i.test(String((e && e.message) || ""));
+async function loadPrivacy() {
+  try { const { data, error } = await SB.rpc("my_privacy"); if (error) throw error; PRIV = data || {}; }
+  catch (e) { PRIV = noFn(e) ? { legacy: true } : (PRIV || { legacy: true }); }
+}
+async function giveConsent(c) {
+  const args = { notice: PRIVACY_NOTICE };
+  if (c && c.by) { args.birth_year = c.by; args.birth_month = c.bm; }
+  const { data, error } = await SB.rpc("give_consent", args);
+  if (error) { if (noFn(error)) { PRIV = { legacy: true }; return null; } throw error; }
+  PRIV = data; return data;
+}
+async function loadMinors() {
+  MINORS = {};
+  if (!GID || !isLeader() || !privOn()) return;
+  try { const { data, error } = await SB.rpc("group_minors", { g: GID }); if (!error) for (const r of data || []) MINORS[r.user_id] = r; } catch (e) {}
+}
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// The age question doesn't say which answer lets you in, as children's privacy rules ask.
+function consentFieldsHTML(withAge, px) {
+  const y = new Date().getFullYear();
+  const age = withAge ? `<p class="tip" style="margin:12px 0 4px">When were you born?</p>
+   <div class="frow"><select class="field" id="${px}bm" aria-label="Birth month"><option value="">Month</option>${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")}</select><select class="field" id="${px}by" aria-label="Birth year" style="width:auto"><option value="">Year</option>${Array.from({ length: 101 }, (_, i) => y - i).map(v => `<option>${v}</option>`).join("")}</select></div>
+   <p class="tip" style="margin-top:2px">Fellowscript keeps only whether you're old enough to agree for yourself, not your birthday.</p>` : "";
+  return age + `<label class="consent"><input type="checkbox" id="${px}ok"><span>I agree that Fellowscript keeps my name and what I write, which may show what I believe, and shares with my group only what I choose to share. <a href="privacy.html" target="_blank" rel="noopener">Read the privacy notice</a></span></label>`;
+}
+function readConsent(host, px, withAge) {
+  const by = +((($(`#${px}by`, host) || {}).value) || 0), bm = +((($(`#${px}bm`, host) || {}).value) || 0), ok = !!($(`#${px}ok`, host) || {}).checked;
+  if (withAge && !bm) return { err: "Choose the month you were born", el: px + "bm" };
+  if (withAge && !by) return { err: "Choose the year you were born", el: px + "by" };
+  if (!ok) return { err: "Tick the box to agree to the privacy notice", el: px + "ok" };
+  return withAge ? { by, bm } : {};
+}
+function consentView() {
+  const first = !PRIV.consent_version;
+  return `<div class="card"><h4>${first ? "Before you go on" : "The privacy notice has changed"}</h4>
+   <p class="tip">${first ? "Fellowscript now asks everyone to agree to how notes are kept and shared. Nothing about your notes changes." : "Please read what changed, then agree to keep using your account."}</p>
+   ${consentFieldsHTML(first, "c")}
+   <div class="frow"><button class="btn" data-a="consentsave">Continue</button><button class="btn ghost" data-a="acctdel">Delete my account instead</button></div></div>`;
+}
+function parentWaitHTML() {
+  if (!waitingParent()) return "";
+  return `<div class="card pwait"><h4>Ask a parent or guardian</h4>
+   <p class="tip">Because you're under ${+PRIV.consent_age || 16}, a parent or guardian needs to say yes before your notes, highlights and answers are saved to your account or shared with your group. Until then, notes you write stay on this device only.</p>
+   <p class="tip">Show them the <a href="parent-permission.html" target="_blank" rel="noopener">permission form</a>. They fill it in and give it to your group leader.</p></div>`;
+}
+function parentOv(uid) {
+  const m = MINORS[uid]; if (!m) return;
+  const who = esc(nameOf(uid)), when = m.parent_ok_at ? new Date(m.parent_ok_at).toLocaleDateString() : "";
+  openOv(`<div class="dh"><h3>A parent's permission for ${who}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   ${m.parent_ok_at ? `<p style="margin-top:0">✓ Recorded on ${esc(when)}: ${esc(m.parent_ok_note || "")}</p>`
+     : `<p style="margin-top:0">${who} is under ${+(PRIV && PRIV.consent_age) || 16}. Nothing they write is saved to their account or shared until a parent or guardian says yes.</p>`}
+   <ol class="tip" style="padding-left:20px"><li>Give a parent or guardian the <a href="parent-permission.html" target="_blank" rel="noopener">permission form</a>: print it, or send them the link.</li>
+   <li>When it comes back signed, keep it with your church's records.</li><li>Record it here, saying where it's kept.</li></ol>
+   ${m.parent_ok_at ? `<div class="frow"><button class="btn ghost" data-a="pmoff" data-u="${esc(uid)}">The parent took permission back</button></div>`
+     : `<div class="frow"><input class="field" id="pmnote" maxlength="200" placeholder="e.g. Signed form in the church office, 7 Dec" aria-label="How permission was given"><button class="btn" data-a="pmset" data-u="${esc(uid)}">Record permission</button></div>`}
+   <div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">A parent asked to delete this account</div>
+   <p class="tip" style="margin:0 0 10px">This permanently deletes ${who}'s name and everything they wrote. It can't be undone.</p>
+   <div class="frow"><input class="field" id="pmdelc" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" aria-label="Type DELETE to confirm"><button class="btn bad" data-a="pmdel" data-u="${esc(uid)}">Delete</button></div></div></div>`);
+}
 const groupName = () => (GROUPS.find(g => g.id === GID) || {}).name || "";
 
 /* ---------- start / auth ---------- */
@@ -39,6 +107,7 @@ async function startCloud() {
       if (j && ME && hasGoogle()) toast(j === "link" ? "Your account is saved with Google. Sign in with Google on any device." : "Signed in with Google"); }
     addEventListener("online", flushOutbox);
     setInterval(flushOutbox, 30000);
+    setInterval(() => { if (document.visibilityState === "visible" && GID && !isLeader() && typeof lessonLive === "function" && lessonLive()) loadHiddenAnswers().then(() => lessonRefresh(true)); }, 20000);
   } catch (e) { cloudMsg = "Couldn't reach the notes server. Your notes are kept on this device for now."; refreshMine(); }
 }
 async function handleInvite() {
@@ -57,11 +126,12 @@ async function handleInvite() {
 async function afterAuth() { AUTHING++; try { return await afterAuth0(); } finally { AUTHING--; } }
 async function afterAuth0() {
   const tok = ++authTok;
-  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null;
+  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null; PRIV = null; MINORS = {};
   NOTIFS = []; if (typeof notifBadge === "function") notifBadge();
   if (!ME) { renderAll(); return; }
+  JSTEP = 1; JDRAFT = { first: "", last: "", code: "" };
   try {
-    const { data: p } = await SB.from("profiles").select("*").eq("id", ME.id).maybeSingle();
+    const [{ data: p }] = await Promise.all([SB.from("profiles").select("*").eq("id", ME.id).maybeSingle(), loadPrivacy()]);
     if (tok !== authTok) return;
     PROF = p || null;
     if (!PROF && PENDING_JOIN) {
@@ -69,7 +139,8 @@ async function afterAuth0() {
       const { data: np, error: pe } = await SB.from("profiles").upsert({ id: ME.id, first_name: j.first, last_initial: j.last }).select().single();
       if (pe) throw pe;
       PROF = np;
-      if (j.code) { const { data: jd, error: je0 } = await SB.rpc("join_group", { group_code: j.code }); const je = je0 || (jd ? null : { message: "No group" }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
+      if (j.consent) { try { await giveConsent(j.consent); } catch (ce) { JOINMSG = ce.message; } }
+      if (j.code && !needsConsent()) { const { data: jd, error: je0 } = await SB.rpc("join_group", { group_code: j.code }); const je = je0 || (jd ? null : { message: "No group" }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
       PENDING_JOIN = null;
     }
     if (PROF) { PNAMES[ME.id] = fullName(PROF); await afterProfile(tok); }
@@ -77,6 +148,7 @@ async function afterAuth0() {
   renderAll();
 }
 async function afterProfile(tok) {
+  if (!PRIV) await loadPrivacy();
   await loadGroups();
   if (tok !== authTok) return;
   await migrateLocal();
@@ -121,6 +193,7 @@ async function selectGroup(gid) {
     hls.forEach(h => { GHL[hlKey(h)] = h; });
     MEMBERS = mem.map(m => ({ id: m.user_id, role: m.role, name: fullName(m.profiles) }));
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
+    await loadMinors();
     cloudMsg = "";
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
   await loadLessons(); await loadReports();
@@ -184,6 +257,7 @@ async function reloadMembers() {
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
     if (!MEMBERS.some(m => m.id === ME.id)) { const gone = groupName(); await loadGroups(); await selectGroup((GROUPS[0] || {}).id); if (gone) toast(`You're no longer in ${gone}. Your notes from it are kept as private notes.`); return; }
     ROLE = (MEMBERS.find(m => m.id === ME.id) || {}).role || ROLE;
+    await loadMinors();
   } catch (e) {}
   refreshMine();
 }
@@ -214,8 +288,8 @@ async function loadNotifs() {
     const out = [];
     rows(no).forEach(n => { if (n.hidden_at || !n.body) return; const w = where(n.ref, n.vend); if (!w) return;
       out.push({ at: n.created_at, gid: n.group_id, who: n.author, text: `<b>${esc(notifWho(n.author, n.profiles))}</b> shared a note on ${esc(w.label)}`, snip: snip(n.body), go: { ref: w, nid: n.id } }); });
-    rows(re).forEach(r => { if (r.hidden_at || !r.notes) return; const w = where(r.notes.ref, r.notes.vend); if (!w) return; const mine = r.notes.author === ME.id;
-      out.push({ at: r.created_at, gid: r.group_id, who: r.author, text: `<b>${esc(notifWho(r.author, r.profiles))}</b> replied to ${mine ? "your note" : "a note"} on ${esc(w.label)}`, snip: snip(r.body), go: { ref: w, nid: r.note_id, rid: r.id } }); });
+    rows(re).forEach(r => { if (r.hidden_at || !r.notes) return; const w = where(r.notes.ref, r.notes.vend); if (!w) return; const mine = r.notes.author === ME.id, toMe = r.reply_to && REPLIES[r.reply_to] && REPLIES[r.reply_to].author === ME.id;
+      out.push({ at: r.created_at, gid: r.group_id, who: r.author, text: `<b>${esc(notifWho(r.author, r.profiles))}</b> ${toMe ? "answered your reply" : `replied to ${mine ? "your note" : "a note"}`} on ${esc(w.label)}`, snip: snip(r.body), go: { ref: w, nid: r.note_id, rid: r.id } }); });
     rows(rx).forEach(x => { const w = x.notes && where(x.notes.ref, x.notes.vend); if (!w) return;
       out.push({ at: x.created_at, gid: x.group_id, who: x.user_id, text: `<b>${esc(notifWho(x.user_id, x.profiles))}</b> reacted ${esc(x.emoji)} to your note on ${esc(w.label)}`, go: { ref: w, nid: x.note_id } }); });
     rows(le).forEach(l => { const live = l.status === "live", at = live ? (l.taught_at || l.updated_at) : l.updated_at; if (!at || at < since) return;
@@ -285,6 +359,7 @@ async function resumeApp(why) {
   RESUMING = true;
   try {
     loadNotifs();
+    if (waitingParent()) { await loadPrivacy(); if (canWrite()) { await migrateLocal(); toast("A parent said yes. Your notes now save to your account."); } }
     if (GID) {
       const [notes, reps, rx, mem] = await Promise.all([
         fetchAll(() => SB.from("notes").select("*").eq("group_id", GID)),
@@ -480,7 +555,7 @@ function reportTarget(r) {
 function reportsHTML() {
   if (REPORTS_OFF) return "";
   const list = REPORTS.filter(r => !r.resolved);
-  return `<div class="lbl" style="margin-top:22px">Reports${list.length ? ` · <span class="rcount">${list.length}</span>` : ""}</div>` + (list.length ? list.map(r => { const t = reportTarget(r) || { body: "", gone: true };
+  return `<div class="gsub">Reports${list.length ? ` · <span class="rcount">${list.length}</span>` : ""}</div>` + (list.length ? list.map(r => { const t = reportTarget(r) || { body: "", gone: true };
     return `<div class="rpt"><div class="rpth"><b>${esc(nameOf(r.reporter))}</b> reported ${r.kind === "answer" ? "an answer" : "a " + r.kind}${t.who ? ` by <b>${esc(nameOf(t.who))}</b>` : ""} · ${esc(ago(Date.parse(r.created_at)))}</div><p class="rptr">“${esc(r.reason)}”</p>${t.body ? `<p class="rptb">${esc(t.body.slice(0, 240))}</p>` : `<p class="tip" style="margin:2px 0 6px">${t.gone ? "Already removed." : "Not loaded."}</p>`}
      <div class="frow" style="margin:0">${!t.gone && t.body ? `<button class="btn bad" data-a="rpthide" data-id="${esc(r.id)}">Hide it</button>` : ""}<button class="btn ghost" data-a="rptok" data-id="${esc(r.id)}">Dismiss</button></div></div>`; }).join("") : `<p class="tip">No reports. Members can tap <b>Report</b> on a note, reply or answer, and only leaders see it here.</p>`);
 }
@@ -536,8 +611,9 @@ async function tsToken() {
 }
 
 /* ---------- first five minutes: welcome, leader setup, invites, first hints ---------- */
-let OB = null, OB_JOINED = false, AUTHING = 0;
-const OB_PICKS = { john: ["42.3", "John 3", "Jesus and Nicodemus · comes with a ready lesson"], psalm: ["18.23", "Psalm 23", "The Lord is my shepherd"], other: ["", "Pick another passage", "Any book, chapter or verses"] };
+// One question per screen so every step fits on a phone. The "About you" step only shows when we still need a name or the privacy agreement.
+let OB = null, OB_JOINED = false, AUTHING = 0, OBJ_STEP = 1;
+const OB_PICKS = { john: ["42.3", "John 3", "Comes with a ready lesson"], psalm: ["18.23", "Psalm 23", "The Lord is my shepherd"], other: ["", "Something else", "Any book, chapter or verses"] };
 const OBI = {
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>',
@@ -558,58 +634,71 @@ function obInviteMsg(g) {
   const wk = parsePassages(g.passage).map(pLabel).join(", ");
   return `Join our Bible study on Fellowscript!${wk ? ` This week: ${wk}.` : ""}\n${inviteLink(g.code, g)}\nTap the link, type your name, done.`;
 }
+function obShow(html) {
+  if (ov.classList.contains("open") && $(".obsc", dlg)) dlg.innerHTML = html; else openOv(html);
+  ov.classList.add("tourov", "obov");
+  const b = $(".obb", dlg); if (b) b.scrollTop = 0;
+}
+// A screen: top bar, scrolling body, and the main button pinned to the bottom.
+function obScreen({ back, title, count, body, foot }) {
+  return `<div class="obsc"><div class="obtop">${back ? `<button class="ib" data-a="${back}" aria-label="${back === "closeov" || back === "obdone" ? "Close" : "Back"}">${back === "closeov" || back === "obdone" ? IC.x : OBI.back}</button>` : "<span></span>"}<b>${esc(title || "")}</b><span>${esc(count || "")}</span></div>
+    <div class="obb">${body}</div><div class="obfoot">${foot}</div></div>`;
+}
 function welcomeOv() {
   const goo = CLOUD_ON && GOOGLE_ON && !ME;
-  openOv(`<div class="obw"><img src="icon.svg" alt="" width="76" height="76"><h2>Study the Bible <i>together.</i></h2><p>Read the same passage, share notes and follow the lesson, in the room or from home.</p>
-    <div class="obbtns"><button class="btn obbig" data-a="obstart">${OBI.plus}Start a group</button><button class="btn ghost obbig" data-a="obhave">${OBI.users}I have an invite</button></div>
+  obShow(`<div class="obsc obw"><div class="obb"><img src="icon.svg" alt="" width="72" height="72"><h2>Study the Bible <i>together.</i></h2><p>Read the same passage, share notes and follow the lesson, in the room or from home.</p></div>
+    <div class="obfoot"><button class="btn obbig" data-a="obstart">${OBI.plus}Start a group</button><button class="btn ghost obbig" data-a="obhave">${OBI.users}I have an invite</button>
     <button class="linkb obsolo" data-a="obsolo">Just read the Bible on my own</button>
-    ${goo ? `<div class="obgoo"><span>Already use Fellowscript?</span><button class="linkb" data-a="gsignin">Sign in with Google</button></div>` : ""}
-    <p class="obfine">Free · No ads · Nothing to install</p></div>`);
-  ov.classList.add("tourov", "obov");
+    ${goo ? `<div class="obgoo"><span>Already use Fellowscript?</span><button class="linkb" data-a="gsignin">Sign in with Google</button></div>` : ""}</div></div>`);
 }
-function obHead(n, title) {
-  return `<div class="obtop">${n > 0 ? `<button class="ib" data-a="obback" aria-label="Back">${OBI.back}</button>` : `<button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button>`}<b>${esc(title)}</b><span>${n + 1} of 3</span></div>`;
-}
-const obDots = i => `<div class="obdots">${[0, 1, 2].map(k => `<i class="${k === i ? "on" : k < i ? "d" : ""}"></i>`).join("")}</div>`;
+// Which steps this person needs: group name, about you (only if needed), reading, invite.
+function obSteps() { if (OB && OB.steps) return OB.steps; const s = ["name"]; if (obNeedsYou()) s.push("you"); s.push("read", "invite"); return s; }
+function obNeedsYou() { return !(ME && PROF) || (typeof needsConsent === "function" && needsConsent()) || !ME; }
+function obCount() { const s = obSteps(), i = s.indexOf(OB.step); return `${i + 1} of ${s.length}`; }
+const obDots = () => { const s = obSteps(), i = s.indexOf(OB.step); return `<div class="obdots">${s.map((_, k) => `<i class="${k === i ? "on" : k < i ? "d" : ""}"></i>`).join("")}</div>`; };
 function obRender() {
   if (!OB) return;
-  const needName = !(ME && PROF);
-  let h = "";
-  if (OB.step === 0) {
-    h = `${obHead(0, "New group")}<div class="obb"><h2>What’s your group called?</h2><p class="obsub">This is what people see when you invite them.</p>
-      <label class="oblbl" for="obg">Group name</label><input class="field obf" id="obg" maxlength="60" placeholder="e.g. Wednesday Bible Study" value="${esc(OB.gname || "")}" autocomplete="off">
-      ${needName ? `<label class="oblbl" for="obfirst">Your name</label><div class="obrow"><input class="field obf" id="obfirst" maxlength="40" autocomplete="given-name" placeholder="First name" value="${esc(OB.first || "")}"><input class="field obf obini" id="oblast" maxlength="1" autocapitalize="characters" placeholder="Initial" aria-label="Last initial" value="${esc(OB.last || "")}"></div>
-        <p class="obhint">Your group sees your first name and last initial, like “Jesse M.” No email or password.</p>${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}` : `<p class="obhint">You’ll be the leader, shown as <b>${esc(fullName(PROF))}</b>.</p>`}
-      <p class="obmsg">${esc(OB.err || "")}</p><div class="obsp"></div>${obDots(0)}<button class="btn obbig" data-a="obnext">Next</button></div>`;
-  } else if (OB.step === 1) {
-    const pick = OB.pick || "john", lbl = pick === "other" ? (OB.other || "") : OB_PICKS[pick][1];
-    h = `${obHead(1, "New group")}<div class="obb"><h2>What are you reading this week?</h2><p class="obsub">You can change it any time, or add more passages.</p>
-      <div class="obopts" role="radiogroup" aria-label="This week's reading">${Object.entries(OB_PICKS).map(([k, [, t, s]]) => `<button class="obopt${pick === k ? " on" : ""}" role="radio" aria-checked="${pick === k}" data-a="obpick" data-p="${k}"><i></i><span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join("")}</div>
-      ${pick === "other" ? `<input class="field obf" id="obother" placeholder="e.g. Romans 8 or Mark 4:1-20" value="${esc(OB.other || "")}" autocomplete="off">` : ""}
-      ${pick === "john" ? `<div class="obgold">${OBI.lesson}<span><b>Starter lesson included:</b> “Born from above,” 5 steps with questions. Teach it as it is or change it.</span></div>` : ""}
-      <label class="oblbl" for="obnote">A first note for your group <small>(optional)</small></label><textarea class="field obf" id="obnote" rows="3" maxlength="600">${esc(OB.note != null ? OB.note : `Welcome, everyone! Read ${lbl || "this week’s passage"} before we meet. What stood out to you?`)}</textarea>
-      <p class="obmsg" id="obmsg">${esc(OB.err || "")}</p>
-      <div class="obsp"></div>${obDots(1)}<button class="btn obbig" data-a="obcreate"${OB.busy ? " disabled" : ""}>${OB.busy ? "Setting up your group…" : "Create my group"}</button></div>`;
+  const err = `<p class="obmsg" id="obmsg">${esc(OB.err || "")}</p>`;
+  if (OB.step === "name") {
+    obShow(obScreen({ back: "closeov", title: "New group", count: obCount(),
+      body: `<h2>What’s your group called?</h2><p class="obsub">People see this when you invite them.</p>
+        <input class="field obf" id="obg" maxlength="60" placeholder="Wednesday Bible Study" value="${esc(OB.gname || "")}" autocomplete="off" aria-label="Group name">${err}`,
+      foot: `${obDots()}<button class="btn obbig" data-a="obnext">Next</button>` }));
+    if (!narrow()) setTimeout(() => { const f = $("#obg", dlg); if (f) f.focus(); }, 40);
+  } else if (OB.step === "you") {
+    const needName = !(ME && PROF), needAge = typeof PRIV === "undefined" || !PRIV || !PRIV.consent_version, needOk = !ME || (typeof needsConsent === "function" && needsConsent());
+    obShow(obScreen({ back: "obback", title: "New group", count: obCount(),
+      body: `<h2>${needName ? "About you" : "One more thing"}</h2><p class="obsub">${needName ? "Your group sees your first name and last initial, like “Jesse M.” No email or password." : "Fellowscript asks everyone this before saving notes."}</p>
+        ${needName ? `<div class="obrow"><input class="field obf" id="obfirst" maxlength="40" autocomplete="given-name" placeholder="First name" aria-label="First name" value="${esc(OB.first || "")}"><input class="field obf obini" id="oblast" maxlength="1" autocapitalize="characters" placeholder="Initial" aria-label="Last initial" value="${esc(OB.last || "")}"></div>` : ""}
+        ${needOk && typeof consentFieldsHTML === "function" ? `<div class="obcons">${consentFieldsHTML(needAge, "o")}</div>` : ""}
+        ${!ME && tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}${err}`,
+      foot: `${obDots()}<button class="btn obbig" data-a="obnext">Next</button>` }));
+    if (!ME) tsMount();
+  } else if (OB.step === "read") {
+    const pick = OB.pick || "john";
+    obShow(obScreen({ back: "obback", title: "New group", count: obCount(),
+      body: `<h2>What are you reading this week?</h2><p class="obsub">You can change it any time.</p>
+        <div class="obopts" role="radiogroup" aria-label="This week's reading">${Object.entries(OB_PICKS).map(([k, [, t, s]]) => `<button class="obopt${pick === k ? " on" : ""}" role="radio" aria-checked="${pick === k}" data-a="obpick" data-p="${k}"><i></i><span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join("")}</div>
+        ${pick === "other" ? `<input class="field obf" id="obother" placeholder="Romans 8 or Mark 4:1-20" value="${esc(OB.other || "")}" autocomplete="off" aria-label="Passage">` : ""}
+        ${OB.noteOpen ? `<label class="oblbl" for="obnote">A first note for your group</label><textarea class="field obf" id="obnote" rows="3" maxlength="600">${esc(OB.note != null ? OB.note : obNoteDefault())}</textarea>` : `<button class="linkb obaddnote" data-a="obnoteopen">${OBI.plus}Add a welcome note for your group</button>`}${err}`,
+      foot: `${obDots()}<button class="btn obbig" data-a="obcreate"${OB.busy ? " disabled" : ""}>${OB.busy ? "Setting up your group…" : "Create my group"}</button>` }));
   } else {
     const g = GROUPS.find(x => x.id === OB.gid); if (!g) { closeOv(); OB = null; return; }
-    h = `${obHead(2, OB.solo ? g.name : "New group").replace(/<span>3 of 3<\/span>/, OB.solo ? "<span></span>" : "<span>3 of 3</span>").replace('data-a="obback"', OB.solo ? 'data-a="closeov"' : 'data-a="obback"')}${obInviteBody(g, !OB.solo)}`;
+    obShow(obScreen({ back: "obdone", title: OB.solo ? g.name : "Invite", count: OB.solo ? "" : obCount(), body: obInviteBody(g), foot: OB.solo ? `<button class="btn obbig" data-a="obdone">Done</button>` : `${obDots()}<button class="btn obbig" data-a="obdone">Go to my group</button><button class="linkb oblater" data-a="obdone">I’ll invite people later</button>` }));
   }
-  if (ov.classList.contains("open") && $(".obtop", dlg)) dlg.innerHTML = h; else openOv(h);
-  ov.classList.add("tourov", "obov");
-  if (OB.step === 0) { tsMount(); const f = $(OB.gname ? (needName ? "#obfirst" : "#obg") : "#obg", dlg); if (f && !narrow()) setTimeout(() => f.focus(), 40); }
 }
-function obInviteBody(g, wizard) {
+function obNoteDefault() { const p = OB.pick || "john", l = p === "other" ? ((OB.other || "").trim() || "this week’s passage") : OB_PICKS[p][1]; return `Welcome, everyone! Read ${l} before we meet. What stood out to you?`; }
+function obInviteBody(g) {
   const msg = obInviteMsg(g), link = inviteLink(g.code, g), sms = "sms:?&body=" + encodeURIComponent(msg), mail = "mailto:?subject=" + encodeURIComponent(`Join ${g.name} on Fellowscript`) + "&body=" + encodeURIComponent(msg);
-  return `<div class="obb"><h2>Invite your group</h2><p class="obsub">They tap the link, type their name, and they’re in. No account or password.</p>
-    <div class="obmsgbox">${esc(msg).replace(esc(link), `<b>${esc(link.replace(/^https?:\/\//, ""))}</b>`).replace(/\n/g, "<br>")}</div>
+  return `<h2>Invite your group</h2><p class="obsub">They tap the link and type their name. No account or password.</p>
     <div class="obshare"><a class="obsh" href="${esc(sms)}">${OBI.text}Text</a><a class="obsh" href="${esc(mail)}">${OBI.mail}Email</a><button class="obsh" data-a="obcopy">${OBI.copy}Copy</button><button class="obsh" data-a="obqr">${OBI.qr}QR code</button></div>
-    <div class="obqr" id="obqr" hidden>${qrSVG(link)}<p>Show this on a screen or print it. Phones scan it with the camera.</p></div>
-    <p class="obhint">Group code <span class="code">${esc(g.code)}</span>, if anyone needs to type it.</p>
-    <div class="obsp"></div>${wizard ? obDots(2) : ""}<button class="btn obbig" data-a="obdone">${wizard ? "Done, go to my group" : "Done"}</button>${wizard ? `<button class="linkb oblater" data-a="obdone">I’ll invite people later</button>` : ""}</div>`;
+    <div class="obqr" id="obqr" hidden>${qrSVG(link)}<p>Phones scan it with the camera.</p></div>
+    <details class="obpeek"><summary>See the message</summary><div class="obmsgbox">${esc(msg).replace(/\n/g, "<br>")}</div></details>
+    <p class="obhint">Group code <span class="code">${esc(g.code)}</span></p>`;
 }
 function obInviteOv() {
   const g = weekGroup(); if (!g) return;
-  OB = { step: 2, gid: g.id, solo: true }; obRender();
+  OB = { step: "invite", gid: g.id, solo: true }; obRender();
 }
 async function obWaitAuth(ms) {
   const end = Date.now() + ms;
@@ -623,25 +712,30 @@ const OB_STARTER = () => ({ title: "Born from above", passage: "42.3", steps: [
   { id: lNewId(), kind: "q", ref: "42.3.16", title: "Read verse 16 slowly. Which word or phrase stands out to you, and why?", body: "", collect: true },
   { id: lNewId(), kind: "pray", ref: "42.3.19", title: "Coming into the light", body: "Verses 19–21 describe people who hide from the light and people who come into it. Pray for anyone you know who is still coming to Jesus “at night,” with questions." }
 ] });
+function obKeep() { const n = $("#obnote", dlg), o = $("#obother", dlg); if (n) OB.note = n.value; if (o) OB.other = o.value; }
 async function obCreate() {
-  const keep = () => { const n = $("#obnote", dlg), o = $("#obother", dlg); if (n) OB.note = n.value; if (o) OB.other = o.value; };
-  keep();
+  obKeep();
   const pick = OB.pick || "john";
   let passage = OB_PICKS[pick][0];
   if (pick === "other") { passage = passageFromText((OB.other || "").trim()); if (!passage) { OB.err = "Type a passage like Romans 8, Mark 4:1-20 or Psalm 23"; obRender(); const o = $("#obother", dlg); if (o) o.focus(); return; } }
   OB.err = ""; OB.busy = true; obRender();
-  const stop = msg => { OB.busy = false; OB.err = msg; obRender(); };
+  const stop = (msg, step) => { OB.busy = false; OB.err = msg; if (step) OB.step = step; obRender(); };
   try {
     if (!ME) {
-      PENDING_JOIN = { first: OB.first, last: OB.last, code: "" };
-      let opts; if (tsNeeded()) { const tk = OB.ts; OB.ts = ""; if (!tk) { PENDING_JOIN = null; OB.step = 0; return stop("Please finish the quick safety check first."); } opts = { options: { captchaToken: tk } }; }
+      PENDING_JOIN = { first: OB.first, last: OB.last, code: "", consent: OB.consent };
+      let opts; if (tsNeeded()) { const tk = OB.ts; OB.ts = ""; if (!tk) { PENDING_JOIN = null; return stop("Please finish the quick safety check first.", "you"); } opts = { options: { captchaToken: tk } }; }
       const { error } = await SB.auth.signInAnonymously(opts);
       if (error) { PENDING_JOIN = null; return stop(/disabled|not enabled|anonymous/i.test(error.message) ? "Starting a group isn't switched on yet. Whoever set up Fellowscript: in Supabase, turn on Authentication › Sign In / Providers › Allow anonymous sign-ins." : /rate|too many/i.test(error.message) ? "Too many people joined from this network in the last hour. Try again a little later." : error.message); }
-    } else if (!PROF) {
-      const { data: np, error: pe } = await SB.from("profiles").upsert({ id: ME.id, first_name: OB.first, last_initial: OB.last }).select().single();
-      if (pe) return stop(pe.message); PROF = np; PNAMES[ME.id] = fullName(PROF);
+    } else {
+      if (!PROF) {
+        const { data: np, error: pe } = await SB.from("profiles").upsert({ id: ME.id, first_name: OB.first, last_initial: OB.last }).select().single();
+        if (pe) return stop(pe.message); PROF = np; PNAMES[ME.id] = fullName(PROF);
+      }
+      if (OB.consent && typeof giveConsent === "function") { try { await giveConsent(OB.consent); } catch (ce) { return stop(ce.message, "you"); } }
     }
     if (!await obWaitAuth(20000)) return stop("Couldn't finish signing in. Check your connection and try again.");
+    if (typeof needsConsent === "function" && needsConsent()) return stop("Tick the box to agree to the privacy notice.", "you");
+    if (typeof canWrite === "function" && !canWrite()) return stop("A parent or guardian needs to say yes before you can start a group.");
     const { data: gd, error: ge } = await SB.rpc("create_group", { group_name: OB.gname.slice(0, 60) });
     if (ge) return stop(ge.message);
     const st = obState(gd.id); st.made = Date.now();
@@ -656,38 +750,41 @@ async function obCreate() {
       const { data: ld } = await SB.from("lessons").insert({ group_id: g.id, title: l.title, passage: l.passage, steps: l.steps }).select().single();
       if (ld) st.lesson = ld.id;
     }
-    const first = parsePassage(passage), note = (OB.note || "").trim().replace("Read this week’s passage before", "Read " + passageLabel(passage) + " before");
+    const first = parsePassage(passage), note = (OB.noteOpen ? (OB.note != null ? OB.note : obNoteDefault()) : "").trim().replace("Read this week’s passage before", "Read " + passageLabel(passage) + " before");
     if (g && first && note) { const { data: nd } = await SB.from("notes").insert({ ref: `${first.b}.${first.c}.0`, body: note.slice(0, 600), group_id: g.id }).select().single(); if (nd) st.note = nd.id; }
     save();
     await selectGroup(gd.id);
     if (first && B[first.b]) go(first.b, first.c, first.v || 0);
-    OB.busy = false; OB.step = 2; OB.gid = gd.id; obRender();
+    OB.busy = false; OB.step = "invite"; OB.gid = gd.id; obRender();
   } catch (e) { stop((e && e.message) || "Something went wrong. Try again."); }
 }
 async function obAction(a, d, t) {
   switch (a) {
-    case "obstart": S.obSeen = 1; S.toured = true; save(); OB = { step: 0, pick: "john", first: "", last: "", gname: "" }; obRender(); return true;
-    case "obhave": S.obSeen = 1; S.toured = true; save(); closeOv(); if (ME && PROF) groupOv(); else { if (typeof showHome === "function" && HOME) showHome(false); S.tab = "mine"; save(); panel(); if (narrow()) openSheet(); setTimeout(() => { const c = $("#jfirst", panelHost()); if (c && !narrow()) c.focus(); }, 60); } return true;
+    case "obstart": S.obSeen = 1; S.toured = true; save(); OB = { step: "name", pick: "john", first: "", last: "", gname: "" }; OB.steps = obSteps(); obRender(); return true;
+    case "obhave": S.obSeen = 1; S.toured = true; save(); closeOv(); if (ME && PROF) groupOv(); else { if (typeof showHome === "function" && HOME) showHome(false); if (typeof JOIN_OPEN !== "undefined") JOIN_OPEN = true; S.tab = "mine"; save(); panel(); if (narrow()) openSheet(); setTimeout(() => { const c = $("#jfirst", panelHost()); if (c && !narrow()) c.focus(); }, 60); } return true;
     case "obsolo": S.obSeen = 1; save(); closeOv(); if (typeof tourOv === "function") tourOv(0); return true;
-    case "obback": if (OB && OB.step > 0) { if (OB.step === 1) { const n = $("#obnote", dlg), o = $("#obother", dlg); if (n) OB.note = n.value; if (o) OB.other = o.value; } if (OB.step === 2) { closeOv(); OB = null; if (typeof showHome === "function") showHome(true); return true; } OB.step--; obRender(); } return true;
+    case "obback": { if (!OB) return true; if (OB.step === "read") obKeep(); const s = obSteps(), i = s.indexOf(OB.step); OB.err = ""; if (i > 0) { OB.step = s[i - 1]; obRender(); } return true; }
+    case "obnoteopen": obKeep(); OB.noteOpen = true; obRender(); setTimeout(() => { const n = $("#obnote", dlg); if (n) { n.focus(); n.scrollIntoView({ block: "center" }); } }, 40); return true;
     case "obnext": {
-      const gn = (($("#obg", dlg) || {}).value || "").trim().replace(/\s+/g, " ");
-      OB.gname = gn;
-      if (!(ME && PROF)) { OB.first = (($("#obfirst", dlg) || {}).value || "").trim().replace(/\s+/g, " ").slice(0, 40); OB.last = (($("#oblast", dlg) || {}).value || "").trim().toUpperCase(); }
-      if (!gn) { toast("Give your group a name"); $("#obg", dlg).focus(); return true; }
-      if (!(ME && PROF)) {
-        if (!OB.first) { toast("Enter your first name"); $("#obfirst", dlg).focus(); return true; }
-        if (!/^[A-Z]$/.test(OB.last)) { toast("Enter the first letter of your last name"); $("#oblast", dlg).focus(); return true; }
-        if (tsNeeded()) { t.disabled = true; OB.ts = await tsToken(); t.disabled = false; if (!OB.ts) { toast("Please finish the quick safety check first"); return true; } }
+      OB.err = "";
+      if (OB.step === "name") {
+        const gn = (($("#obg", dlg) || {}).value || "").trim().replace(/\s+/g, " ");
+        OB.gname = gn; if (!gn) { toast("Give your group a name"); $("#obg", dlg).focus(); return true; }
+      } else if (OB.step === "you") {
+        if (!(ME && PROF)) {
+          OB.first = (($("#obfirst", dlg) || {}).value || "").trim().replace(/\s+/g, " ").slice(0, 40); OB.last = (($("#oblast", dlg) || {}).value || "").trim().toUpperCase();
+          if (!OB.first) { toast("Enter your first name"); $("#obfirst", dlg).focus(); return true; }
+          if (!/^[A-Z]$/.test(OB.last)) { toast("Enter the first letter of your last name"); $("#oblast", dlg).focus(); return true; }
+        }
+        if ($("#ook", dlg) && typeof readConsent === "function") {
+          const c = readConsent(dlg, "o", !!$("#oby", dlg)); if (c.err) { toast(c.err); ($("#" + c.el, dlg) || {}).focus?.(); return true; }
+          OB.consent = c;
+        }
+        if (!ME && tsNeeded()) { t.disabled = true; OB.ts = await tsToken(); t.disabled = false; if (!OB.ts) { toast("Please finish the quick safety check first"); return true; } }
       }
-      OB.step = 1; obRender(); return true;
+      const s = obSteps(); OB.step = s[s.indexOf(OB.step) + 1]; obRender(); return true;
     }
-    case "obpick": { const n = $("#obnote", dlg), o = $("#obother", dlg); if (o) OB.other = o.value;
-      const PH = "this week’s passage", old = OB.pick || "john", oldLbl = old === "other" ? PH : OB_PICKS[old][1];
-      if (n) OB.note = n.value;
-      OB.pick = d.p; const nl = d.p === "other" ? PH : OB_PICKS[d.p][1];
-      if (OB.note != null && OB.note.includes(oldLbl)) OB.note = OB.note.replace(oldLbl, nl);
-      obRender(); if (d.p === "other") { const x = $("#obother", dlg); if (x) x.focus(); } return true; }
+    case "obpick": { obKeep(); const was = OB.note != null ? OB.note : null, oldDef = obNoteDefault(); OB.pick = d.p; if (was === oldDef) OB.note = obNoteDefault(); obRender(); if (d.p === "other") { const x = $("#obother", dlg); if (x) x.focus(); } return true; }
     case "obcreate": if (!OB || OB.busy) return true; await obCreate(); return true;
     case "obcopy": { const g = GROUPS.find(x => x.id === (OB && OB.gid)) || weekGroup(); if (g) copy(obInviteMsg(g), "Invite copied. Paste it in a text or email."); return true; }
     case "obqr": { const q = $("#obqr", dlg); if (q) q.hidden = !q.hidden; return true; }
@@ -698,6 +795,12 @@ async function obAction(a, d, t) {
       if (typeof showHome === "function" && HOME) showHome(false);
       return lessonAction(l ? "ledit" : "lhome", l ? { l: l.id } : {}, t); }
     case "obhide": { const g = weekGroup(); if (g) { obState(g.id).hide = 1; save(); } if (typeof homeRefresh === "function") homeRefresh(); return true; }
+    case "objnext": {
+      const f = (($("#jfirst", dlg) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#jlast", dlg) || {}).value || "").trim();
+      if (!f) { toast("Enter your first name"); $("#jfirst", dlg).focus(); return true; }
+      if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", dlg).focus(); return true; }
+      JDRAFT = { first: f.slice(0, 40), last: l.toUpperCase(), code: INVITE || JDRAFT.code }; OBJ_STEP = 2; joinInviteOv(); return true; }
+    case "objback": OBJ_STEP = 1; joinInviteOv(); return true;
     case "obhintok": obHintClose(); return true;
     case "obwelx": { const w = $("#obwel"); if (w) w.remove(); return true; }
     case "obwelgo": { const w = $("#obwel"); if (w) w.remove(); const n = NOTES[d.id]; if (n) await openNote(n.id, null); return true; }
@@ -718,21 +821,23 @@ function obChecklistHTML(g) {
   return `<div class="hcard obchk"><div class="obch"><b>Get your group going</b><span>${done} of ${items.length}</span><button class="ib" data-a="obhide" aria-label="Hide this checklist">${OBI.x}</button></div><div class="obbar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div>
     ${items.map(([tx, ok, sub, act]) => ok || !act ? `<div class="obit ok"><span class="obck">${OBI.check}</span><span class="obtx"><b>${esc(tx)}</b></span></div>` : `<button class="obit" data-a="${act}"><span class="obck"></span><span class="obtx"><b>${esc(tx)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${HIC.chev}</button>`).join("")}</div>`;
 }
+// The invite screen: who invited you, then two short steps (your name; age and agreement).
 function joinInviteOv() {
-  const code = INVITE; if (!code) return;
-  const goo = GOOGLE_ON;
-  openOv(`<div class="obtop"><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button><b></b><span></span></div><div class="obb objoin">
-    <div class="objhd"><img src="icon.svg" alt="" width="34" height="34"><span>fellow<i>script</i></span></div>
-    <div class="objcard"><small>You’re invited to</small><b>${esc(INVITE_INFO.g || "a Bible study")}</b>${INVITE_INFO.by || INVITE_INFO.wk ? `<span>${esc([INVITE_INFO.by ? "from " + INVITE_INFO.by : "", INVITE_INFO.wk ? "reading " + INVITE_INFO.wk : ""].filter(Boolean).join(" · "))}</span>` : ""}</div>
-    <label class="oblbl" for="jfirst">Your first name</label><input class="field obf" id="jfirst" autocomplete="given-name" maxlength="40">
-    <label class="oblbl" for="jlast">Last initial</label><input class="field obf obini" id="jlast" maxlength="1" autocapitalize="characters">
-    <input type="hidden" id="jcode" value="${esc(code)}">
-    ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
-    <p class="obmsg" id="jmsg"></p>
-    <div class="obsp"></div><button class="btn obbig" data-a="anonjoin">Join the group</button>
-    <p class="obhint" style="text-align:center">No email or password.${goo ? ` <button class="linkb" data-a="gsignin">Sign in with Google</button> instead to keep your notes on every device.` : ""}</p></div>`);
-  ov.classList.add("tourov", "obov");
-  tsMount();
+  const code = INVITE || JDRAFT.code; if (!code) return;
+  const card = `<div class="objcard"><small>You’re invited to</small><b>${esc(INVITE_INFO.g || "a Bible study")}</b>${INVITE_INFO.by || INVITE_INFO.wk ? `<span>${esc([INVITE_INFO.by ? "from " + INVITE_INFO.by : "", INVITE_INFO.wk ? "reading " + INVITE_INFO.wk : ""].filter(Boolean).join(" · "))}</span>` : ""}</div>`;
+  const hasC = typeof consentFieldsHTML === "function";
+  if (OBJ_STEP === 2 && hasC) {
+    obShow(obScreen({ back: "objback", title: "", count: "2 of 2",
+      body: `<div class="objoin"><h2>One more thing, ${esc(JDRAFT.first)}</h2><p class="obsub">Fellowscript asks everyone this before saving notes.</p><div class="obcons">${consentFieldsHTML(true, "j")}</div><input type="hidden" id="jcode" value="${esc(code)}">${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}<p class="obmsg" id="jmsg"></p></div>`,
+      foot: `<button class="btn obbig" data-a="anonjoin">Join the group</button>` }));
+    tsMount(); return;
+  }
+  obShow(obScreen({ back: "closeov", title: "", count: hasC ? "1 of 2" : "",
+    body: `<div class="objoin"><div class="objhd"><img src="icon.svg" alt="" width="30" height="30"><span>fellow<i>script</i></span></div>${card}
+      <label class="oblbl" for="jfirst">Your name</label><div class="obrow"><input class="field obf" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" value="${esc(JDRAFT.first || "")}"><input class="field obf obini" id="jlast" maxlength="1" autocapitalize="characters" placeholder="Initial" aria-label="Last initial" value="${esc(JDRAFT.last || "")}"></div>
+      <p class="obhint">Your group sees “First name L.” No email or password.</p></div>`,
+    foot: `<button class="btn obbig" data-a="${hasC ? "objnext" : "anonjoin"}">${hasC ? "Next" : "Join the group"}</button>${GOOGLE_ON ? `<button class="linkb oblater" data-a="gsignin">Sign in with Google instead</button>` : ""}` }));
+  if (!hasC) { JDRAFT = { first: "", last: "", code }; }
   setTimeout(() => { const f = $("#jfirst", dlg); if (f && !narrow()) f.focus(); }, 60);
 }
 function obAfterSelect() {
@@ -803,7 +908,7 @@ function homeView() {
       h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), nameOf(live.author) + (live.author === (ME && ME.id) ? " (you)" : "") + " is teaching", `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
         <div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
       if (st.kind === "q") { const ans = Object.values(LANS[lAnsKey(live.id, st.id)] || {}); const mine = ME && ans.some(a => a.author === ME.id);
-        h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
+        h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.filter(a => !a.hidden).slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
     } else if (parsePassages(g.passage).length) {
       const list = parsePassages(g.passage), many = list.length > 1;
       const here = peers.length ? `<span class="hhere">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hlive"><i></i>${peers.length} here now</span></span>` : "";
@@ -929,6 +1034,7 @@ function callService(u) { u = String(u || ""); if (!/^https:\/\/[^\s"'<>]{1,400}
 const callLabel = g => { const c = g && callService(g.call_url); return !c ? "Video call" : c.inside ? "Video call" : "Join on " + c.name; };
 async function joinCall() {
   const g = weekGroup(); if (!g || !g.call_url) return;
+  if (!canWrite()) { toast(waitingParent() ? "A parent or guardian needs to give permission before you join video calls. Your group leader can record it." : "Agree to the privacy notice first"); return; }
   if (CALL) { CALLSIZE = CALLSIZE === "min" ? "small" : CALLSIZE; callShell(); return; }
   const svc = callService(g.call_url); if (!svc) { toast("This group's call link isn't one Fellowscript can open"); return; }
   if (!svc.inside) { const w = window.open(g.call_url, "_blank", "noopener"); if (!w) location.href = g.call_url; toast(`Opening ${svc.name}… Come back to this tab to follow along.`); return; }
@@ -1084,6 +1190,8 @@ function mineView(b, c, v, inWin) {
   if (!CLOUD_ON) return localView(b, c, v, inWin);
   if (!ME) return signInView();
   if (!PROF) return nameView();
+  if (needsConsent()) return consentView();
+  if (waitingParent()) return parentWaitHTML() + `<div class="lbl">Notes on this device</div>` + localView(b, c, v, inWin, true);
   const g = GROUPS.find(x => x.id === GID);
   let h = inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "";
   if (GROUPS.length > 1) h += `<div class="ngsel"><span>Group</span><select id="gsel" aria-label="Group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`;
@@ -1098,24 +1206,40 @@ const noteWhere = (n, c) => isWhole(n) ? `<span class="nwhole">Whole chapter</sp
 function noteCard(n, showRef, c) {
   const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const rx = REACTS[n.id] || [];
-  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? lBadge(n.author) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
-  if (n.mine && !n.pending) h += `<button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button>`;
-  else if (!n.mine && isLeader()) h += `<button data-a="nhide" data-id="${esc(n.id)}">Hide</button>`;
-  else if (!n.mine && n.group && !n.pending) h += `<button data-a="report" data-k="note" data-id="${esc(n.id)}">Report</button>`;
+  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? (n.mine ? "" : lBadge(n.author)) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
+  h += moreMenu("Note options", n.mine && !n.pending ? mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
   h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div>`;
   if (n.group && !n.pending) {
-    h += `<div class="rx">${EMOJI.map(e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; }).join("")}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">${IC_RPL}Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
+    const rb = e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; };
+    const used = EMOJI.filter(e => rx.some(x => x.emoji === e)), rest = EMOJI.filter(e => !used.includes(e));
+    h += `<div class="rx">${used.map(rb).join("")}${rest.length ? `<span class="rxw"><button class="rbadd" data-a="rxpick" aria-label="Add a reaction" aria-expanded="false" title="Add a reaction">${IC_RXADD}</button><span class="rxmore" hidden>${rest.map(rb).join("")}</span></span>` : ""}<span style="flex:1"></span><button class="rpl" data-a="rtoggle" data-id="${esc(n.id)}">${IC_RPL}Reply${reps.length ? ` · ${reps.length}` : ""}</button></div>`;
     if (reps.length || OPEN.has(n.id)) {
-      h += `<div class="thread">${reps.map(r => `<div class="rp" data-rid="${esc(r.id)}"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${lBadge(r.author)}<span class="when">${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${r.author === ME.id ? `<button data-a="rdel" data-id="${esc(r.id)}">Delete</button>` : isLeader() ? `<button data-a="rhide" data-id="${esc(r.id)}">Hide</button>` : `<button data-a="report" data-k="reply" data-id="${esc(r.id)}">Report</button>`}</div><div class="t">${esc(r.body)}</div></div>`).join("")}
-       ${OPEN.has(n.id) ? `<div class="rcomp"><textarea class="rtext" data-id="${esc(n.id)}" placeholder="Reply to ${esc(n.mine ? "your note" : nameOf(n.author))}…" maxlength="2000" rows="2" aria-label="Reply"></textarea><button class="btn" data-a="rsend" data-id="${esc(n.id)}">Send</button></div>` : ""}</div>`;
+      /* replies to replies sit under the reply they answer (one step in), oldest first */
+      const ids = new Set(reps.map(r => r.id)), kids = {}, top = [];
+      reps.forEach(r => { if (r.reply_to && ids.has(r.reply_to)) (kids[r.reply_to] = kids[r.reply_to] || []).push(r); else top.push(r); });
+      const order = [], walk = (r, dep) => { order.push([r, dep]); (kids[r.id] || []).forEach(k => walk(k, dep + 1)); }; top.forEach(r => walk(r, 0));
+      const to = OPEN.has(n.id) && RTO[n.id] && ids.has(RTO[n.id]) ? RTO[n.id] : null, toR = to && REPLIES[to];
+      let at = order.length; if (to) { const k = order.findIndex(x => x[0].id === to); at = k + 1; while (at < order.length && order[at][1] > order[k][1]) at++; }
+      const comp = OPEN.has(n.id) ? `<div class="rcomp${to ? " sub" : ""}">${to ? `<div class="rtoc">${IC_RPL}<span>Answering <b>${esc(toR.author === ME.id ? "yourself" : nameOf(toR.author))}</b></span><button data-a="rtoclear" data-id="${esc(n.id)}" aria-label="Answer the note instead">${IC.x}</button></div>` : ""}<textarea class="rtext" data-id="${esc(n.id)}" placeholder="${to ? `Reply to ${esc(toR.author === ME.id ? "yourself" : nameOf(toR.author))}` : `Reply to ${esc(n.mine ? "your note" : nameOf(n.author))}`}…" maxlength="2000" rows="2" aria-label="Reply"></textarea><button class="btn" data-a="rsend" data-id="${esc(n.id)}">Send</button></div>` : "";
+      const row = ([r, d]) => { const dep = d > 0, par = r.reply_to && REPLIES[r.reply_to]; return `<div class="rp${dep ? " sub" : ""}" data-rid="${esc(r.id)}"><div class="who">${av(r.author)}<b>${esc(nameOf(r.author))}</b>${par ? `<span class="rto" title="Answering ${esc(nameOf(par.author))}">${IC_RPL}${esc(par.author === ME.id ? "you" : nameOf(par.author))}</span>` : ""}${r.author === ME.id ? "" : lBadge(r.author)}<span class="when">${esc(ago(Date.parse(r.created_at)))}</span><span class="sp"></span>${moreMenu("Reply options", r.author === ME.id ? mItem("rdel", r.id, "Delete") : isLeader() ? mItem("rhide", r.id, "Hide from the group") + mItem("report", r.id, "Report", ' data-k="reply"') : mItem("report", r.id, "Report", ' data-k="reply"'))}</div><div class="t">${esc(r.body)}</div><button class="rrb" data-a="rreply" data-id="${esc(n.id)}" data-rid="${esc(r.id)}">Reply</button></div>`; };
+      h += `<div class="thread">${order.slice(0, at).map(row).join("")}${comp}${order.slice(at).map(row).join("")}</div>`;
     }
   }
   return h + `</div>`;
 }
-const OPEN = new Set();
+const OPEN = new Set(), RTO = {}; // RTO: note id -> the reply being answered
+let REPLYTO_OFF = false;
+/* the "more" button on a note or reply: Edit, Delete, Hide, Report fold away behind it */
+const IC_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>';
+const IC_RXADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 11-8.5-8.5"/><path d="M8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01M19 2.5v5M16.5 5h5"/></svg>';
+const moreMenu = (label, items) => items ? `<span class="nmw"><button class="nmb" data-a="nmenu" aria-label="${esc(label)}" aria-haspopup="menu" aria-expanded="false" title="More">${IC_MORE}</button><span class="nmenu" role="menu" hidden>${items}</span></span>` : "";
+const mItem = (a, id, label, extra = "") => `<button role="menuitem" data-a="${a}" data-id="${esc(id)}"${extra}${a === "ndel" || a === "rdel" ? ' class="bad"' : ""}>${label}</button>`;
+function closeMenus(except) { $$(".nmenu:not([hidden]),.rxmore:not([hidden])").forEach(m => { if (m === except) return; m.hidden = true; const b = m.previousElementSibling; if (b) b.setAttribute("aria-expanded", "false"); }); }
+document.addEventListener("click", e => { if (!e.target.closest(".nmb,.rbadd,.rxmore")) closeMenus(); }, true);
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector(".nmenu:not([hidden]),.rxmore:not([hidden])"); if (!m) return; const b = m.previousElementSibling; closeMenus(); if (b) b.focus(); e.stopPropagation(); }, true);
 function localView(b, c, v, inWin, flat) {
   let h = (inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
-  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span><button data-a="nedit" data-id="${esc(n.id)}">Edit</button><button data-a="ndel" data-id="${esc(n.id)}">Delete</button></div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
+  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span>${moreMenu("Note options", mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete"))}</div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${esc(n.body)}</div></div>`);
   return h + composerHTML(b, c, v, null).replace('class="comp ncomp"', flat ? 'class="comp ncomp flat"' : 'class="comp ncomp"');
 }
 let PENDING_JOIN = null, EMAIL_MODE = false, JOINMSG = "";
@@ -1188,45 +1312,73 @@ function signoutOv() {
     : `<p>You can sign back in anytime ${back}. Your name, groups, notes and highlights stay saved.</p>${PROF ? `<p class="tip">Signed in as ${esc(fullName(PROF))}${ME.email ? " · " + esc(ME.email) : ""}.</p>` : ""}`}
     <div class="frow" style="margin-top:14px"><button class="btn bad" data-a="signout2">${guest ? "Sign out anyway" : "Sign out"}</button><button class="btn ghost" data-a="closeov">Cancel</button></div></div>`);
 }
-function joinView() {
-  const local = Object.keys(S.notes || {}).length;
-  const gtop = GOOGLE_ON ? `<div class="gtop"><b>Sign in with Google</b><p>The easiest way to keep your name, groups and notes on every phone and computer. Your group sees only your first name and last initial.</p>${googleBtn("Continue with Google", "gsignin")}</div><div class="gor"><span>or join with just your name</span></div>` : "";
-  return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4>${gtop}<p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
-   <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial"></div>
-   ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
-   <div class="frow"><input class="field" id="jcode" maxlength="12" value="${esc(INVITE || "")}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2XM" aria-label="Group code"></div>
-   <div class="frow"><button class="btn" data-a="anonjoin">Join</button></div>
-   ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank and tap Join, then start a group and invite others.</p>`}
-   <p class="tip">${GOOGLE_ON ? "Joining with just your name keeps you signed in on this phone or computer only. You can save your account with Google later, in Group › Account." : "You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group."}</p>
-   <p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>
-   ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}
-   ${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
+// Joining takes two short steps so each fits on a phone: who you are, then age and agreement.
+let JSTEP = 1, JDRAFT = { first: "", last: "", code: "" }, JOIN_OPEN = false;
+// Readers who haven't joined see a short invitation; the form opens when they ask to join or follow an invite.
+function joinPromptHTML() {
+  return `<div class="card jprompt"><h4>Study with your group</h4><p class="tip">Notes you write here are kept on this phone or computer. Join your Bible study to share them, and see your group's notes.</p>
+   <div class="frow"><button class="btn" data-a="jopen">Join your Bible study</button></div></div>`
    + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1, false, true);
+}
+function joinView() {
+  if (!JOIN_OPEN && !INVITE && JSTEP === 1 && !cloudMsg) return joinPromptHTML();
+  const local = Object.keys(S.notes || {}).length;
+  const msg = `<p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>`;
+  const after = `${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
+   + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1, false, true);
+  const steps = n => `<p class="jsteps" aria-label="Step ${n} of 2"><span class="${n === 1 ? "on" : "done"}">1 · Your name</span><span class="${n === 2 ? "on" : ""}">2 · Agree and join</span></p>`;
+  if (JSTEP === 2) return `<div class="card"><h4>One more thing, ${esc(JDRAFT.first)}</h4>${steps(2)}
+   <p class="tip">Fellowscript asks everyone these two things before saving any notes.</p>
+   ${consentFieldsHTML(true, "j")}
+   ${tsNeeded() ? `<div id="tsbox" class="tsbox"></div>` : ""}
+   <div class="frow"><button class="btn" data-a="anonjoin">${JDRAFT.code ? "Join the group" : "Join"}</button><button class="btn ghost" data-a="jback">Back</button></div>
+   ${msg}` + after;
+  const gtop = GOOGLE_ON ? `<div class="gtop"><b>Sign in with Google</b><p>The easiest way to keep your name, groups and notes on every phone and computer. Your group sees only your first name and last initial.</p>${googleBtn("Continue with Google", "gsignin")}</div><div class="gor"><span>or join with just your name</span></div>` : "";
+  const code = JDRAFT.code || INVITE || "";
+  return `<div class="card"><h4>${INVITE ? "You're invited to a Bible study" : "Join your Bible study"}</h4>${gtop}${steps(1)}<p class="tip">Your first name and last initial appear on your notes, like “Jesse M.” No email or password needed.</p>
+   <div class="frow"><input class="field" id="jfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name" value="${esc(JDRAFT.first)}"><input class="field" id="jlast" maxlength="1" autocapitalize="characters" style="width:84px;text-align:center;text-transform:uppercase" placeholder="Initial" aria-label="Last initial" value="${esc(JDRAFT.last)}"></div>
+   <div class="frow"><input class="field" id="jcode" maxlength="12" value="${esc(code)}" autocapitalize="characters" placeholder="Group code, e.g. WED-7KQ2XM" aria-label="Group code"></div>
+   <div class="frow"><button class="btn" data-a="jnext">Next</button></div>
+   ${INVITE ? "" : `<p class="tip" style="margin-top:10px">No code? Leave it blank, then start a group and invite others.</p>`}
+   <p class="tip">${GOOGLE_ON ? "Joining with just your name keeps you signed in on this phone or computer only. You can save your account with Google later, in Group › Account." : "You stay signed in on this phone or computer. On a new device you'd join again as a new person, though your old notes stay with the group."}</p>
+   ${msg}
+   ${CFG.emailSignIn ? `<button class="more" data-a="emailmode">Sign in with email instead</button>` : ""}` + after;
 }
 function nameView() {
   const md = (ME && ME.user_metadata) || {}, parts = String(md.full_name || md.name || "").trim().split(/\s+/);
   const gf = String(md.given_name || parts[0] || "").slice(0, 40), gl = String(md.family_name || (parts.length > 1 ? parts[parts.length - 1] : "") || "").replace(/[^A-Za-z]/g, "").slice(0, 1).toUpperCase();
   return `<div class="card"><h4>${hasGoogle() ? "Signed in with Google" : "What should the group call you?"}</h4><p class="tip">${hasGoogle() ? "Check how your name will appear to your group. " : ""}Your first name and last initial appear on your notes, like “Jesse M.”${hasGoogle() ? " Your email is never shown." : ""}</p>${INVITE ? `<p class="tip">Next, you'll join the group with the code <b>${esc(INVITE)}</b>.</p>` : ""}
    <div class="frow"><input class="field" id="pfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name" value="${esc(gf)}"><input class="field" id="plast" maxlength="1" style="width:76px;text-align:center;text-transform:uppercase" placeholder="M" aria-label="Last initial" value="${esc(gl)}"></div>
+   ${privOn() && !PRIV.consent_version ? consentFieldsHTML(true, "p") : ""}
    <div class="frow"><button class="btn" data-a="saveprof">Continue</button><button class="btn ghost" data-a="signout">Sign out</button></div></div>`;
 }
 
 /* ---------- offline outbox ---------- */
 const netErr = e => !e || /fetch|network|Failed to|Load failed|timeout/i.test(String(e.message || e));
+/* send a reply; to = the reply it answers. If the database hasn't been updated for answers yet, send it as a plain reply */
+async function sendReply(noteId, body, to) {
+  if (to && !REPLYTO_OFF) {
+    const { data, error } = await SB.from("replies").insert({ note_id: noteId, body, reply_to: to }).select().single();
+    if (!error) return data;
+    if (!/reply_to|schema cache|column/i.test(error.message || "")) throw error;
+    REPLYTO_OFF = true; toast(isLeader() ? "Sent as a regular reply. To answer replies, run the latest schema.sql in Supabase." : "Sent as a regular reply. Your leader needs to finish an update before replies can be answered.");
+  }
+  const { data, error } = await SB.from("replies").insert({ note_id: noteId, body }).select().single(); if (error) throw error; return data;
+}
 async function flushOutbox() {
   if (!SB || !ME || !PROF || !(S.outbox || []).length || !navigator.onLine) return;
   const left = [];
   for (const o of S.outbox) {
     try {
       if (o.kind === "note") { const { data, error } = await SB.from("notes").insert(Object.assign({ ref: o.ref, body: o.body, group_id: o.group_id }, o.vend ? { vend: o.vend } : {})).select().single(); if (error) throw error; NOTES[data.id] = data; }
-      else if (o.kind === "reply") { const { data, error } = await SB.from("replies").insert({ note_id: o.note_id, body: o.body }).select().single(); if (error) throw error; REPLIES[data.id] = data; }
+      else if (o.kind === "reply") { const data = await sendReply(o.note_id, o.body, o.reply_to || null); REPLIES[data.id] = data; }
     } catch (e) { if (netErr(e)) left.push(o); else cloudMsg = "One note couldn't be sent: " + (e.message || "unknown error"); }
   }
   S.outbox = left; save(); refreshMine();
 }
 async function migrateLocal() {
   const loc = Object.values(S.notes || {});
-  if (!loc.length) return;
+  if (!loc.length || !canWrite()) return;
   try {
     const { error } = await SB.from("notes").insert(loc.map(n => ({ ref: n.r, body: n.t, group_id: null })));
     if (!error) { S.notes = {}; save(); toast(`Added ${loc.length} note${loc.length === 1 ? "" : "s"} from this device to your account`); }
@@ -1273,44 +1425,56 @@ function wkAdd(p, quiet) { for (const k of String(p).split(",")) if (k && !WKDRA
 function groupOv() {
   { const g0 = weekGroup(); const key = g0 ? g0.id + "|" + (g0.passage || "") : ""; if (key !== WKDRAFT_G) { WKDRAFT = g0 ? parsePassages(g0.passage).map(pKey) : []; WKDRAFT_G = key; } }
   if (!CLOUD_ON) { openOv(`<div class="dh"><h3>Bible study groups</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip">Sharing notes needs a free Supabase project. The README explains the 10-minute setup. Until then, notes stay on this device.</p></div>`); return; }
-  if (!ME || !PROF) { S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
+  if (!ME || !PROF) { JOIN_OPEN = true; if (typeof showHome === "function" && HOME) showHome(false); if (!S.lay.side && !narrow()) { S.lay.side = true; S.side = true; save(); applyLook(); } S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
   const g = GROUPS.find(x => x.id === GID);
   const members = MEMBERS.slice().sort((a, b) => (a.role === "leader" ? 0 : 1) - (b.role === "leader" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""));
-  openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   ${g ? `<p class="tip" style="margin-top:0">Invite code <span class="code">${esc(g.code)}</span>. Tap <b>Copy invite</b> and text it: the link fills in the code for them.</p>
-     <div class="frow"><button class="btn" data-a="gcopy">Copy invite</button>${isLeader() ? `<button class="btn ghost" data-a="gnewcode">New invite code</button>` : ""}${GROUPS.length > 1 ? `<select class="field" id="gsel2" style="width:auto">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</div>
-     <div class="lbl" style="margin-top:22px">Lessons</div>
-     <div class="frow"><button class="btn ghost" data-a="lessons">${isLeader() ? "Prepare or teach a lesson" : "Lessons"}</button>${typeof lessonLive === "function" && lessonLive() ? `<span class="tip" style="margin:0"><b>${esc(lessonLive().title)}</b> is live now</span>` : ""}</div>
-     <div class="lbl" style="margin-top:22px">This week's reading</div>
-     ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${isLeader() ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>` : isLeader() ? `<div id="wked">${wkEdHTML()}</div>
-       <p class="tip">Everyone in the group sees it at the top of the app and on Home, and their app opens to the first passage the next time they visit.</p>`
-     : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
-     <div class="lbl" style="margin-top:22px">Video call <button class="linkb" data-a="help" data-s="video" style="margin:0 0 0 8px;letter-spacing:0;text-transform:none">How to set this up</button></div>
-     ${isLeader() ? `<div class="frow"><input class="field" id="callurl" placeholder="Paste a Zoom, Google Meet, Teams, Jitsi, Whereby, Webex or Daily link" value="${esc(g.call_url || "")}" aria-label="Video call link" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
-       <p class="tip">${(() => { const c = callService(g.call_url); return c ? `Using <b>${esc(c.name)}</b>. ` : ""; })()}Use whichever service your group already has. Everyone gets a button at the top, beside this week's reading. <b>Daily</b> calls run inside Fellowscript as a small window over the Bible. Zoom, Google Meet, Teams and the others open in their own app or tab, and people switch back to Fellowscript to follow along.</p>`
-     : `<p class="tip">${g.call_url ? `Tap <b>${esc(callLabel(g))}</b> at the top of the app to join.` : "Your leader hasn't set up a video call yet."}</p>`}
-     ${isLeader() ? callPrivHTML(g) : ""}
-     ${isLeader() ? reportsHTML() : ""}
-     <div class="lbl" style="margin-top:22px">Members · ${members.length}</div>
-     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}</span><small>${m.role === "leader" ? "Leader" : ""}</small>${isLeader() && m.id !== ME.id ? `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button><button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
-     <div class="lbl" style="margin-top:22px">Highlights</div>
-     <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
-     <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
-     <div class="lbl" style="margin-top:22px">Keep a copy</div>
-     <div class="frow"><button class="chip" data-a="exp" data-f="txt">Download notes (.txt)</button><button class="chip" data-a="exp" data-f="json">Download everything (.json)</button></div>
-     <div class="frow"><button class="chip" data-a="trash">Recently deleted</button></div>
-     <div id="trash"></div>` : `<p class="tip" style="margin-top:0">Share notes, replies and highlights with your Bible study, and see where everyone is reading.</p>`}
-   <div class="lbl" style="margin-top:22px">Start a group</div><div class="frow"><input class="field" id="gname" placeholder="Group name, e.g. Wednesday Bible Study" maxlength="60"><button class="btn${g ? " ghost" : ""}" data-a="gcreate">Start</button></div>
-   <div class="lbl">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2XM" autocapitalize="characters" maxlength="12"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>
-   <div class="lbl" style="margin-top:22px">Account</div>${acctCardHTML()}${accountSaveHTML()}
-   ${g ? `<div class="frow"><button class="chip" data-a="gleave">Leave ${esc(g.name)}</button></div>` : ""}
-   <div class="frow"><button class="chip" data-a="privacy">Privacy</button><button class="chip ledel" data-a="acctdel">Delete my account</button></div>
-   ${g && isLeader() ? `<div class="danger"><div class="lbl" style="margin-top:0;color:#b3412e">Delete this group</div>
+  const L = isLeader(), live = typeof lessonLive === "function" && lessonLive(), svc = g && callService(g.call_url);
+  const startJoin = `<div class="gsub">Start a group</div><div class="frow"><input class="field" id="gname" placeholder="Group name, e.g. Wednesday Bible Study" maxlength="60" aria-label="Group name"><button class="btn${g ? " ghost" : ""}" data-a="gcreate">Start</button></div>
+   <div class="gsub">Join with a code</div><div class="frow"><input class="field" id="gcode" placeholder="e.g. WED-7KQ2XM" autocapitalize="characters" maxlength="12" aria-label="Invite code"><button class="btn${g ? " ghost" : ""}" data-a="gjoin">Join</button></div>`;
+  openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db gset">
+   ${g ? `${GROUPS.length > 1 ? `<div class="gswitch"><span class="tip" style="margin:0">Group</span><select class="field" id="gsel2" aria-label="Switch group">${GROUPS.map(x => `<option value="${esc(x.id)}" ${x.id === GID ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>` : ""}
+     <div class="ginv"><div class="ginvt"><small>Invite code</small><span class="code">${esc(g.code)}</span></div><button class="btn" data-a="gcopy">Copy invite</button>${L ? `<button class="linkb" data-a="gnewcode" style="margin:0">New code</button>` : ""}
+       <p class="tip">Text the invite to someone. The link fills in the code for them.</p></div>
+
+     <section class="gs"><div class="lbl">This week</div>
+       <div class="gsub">Reading</div>
+       ${PASSAGE_OFF ? `<p class="tip" style="color:var(--acc)">${L ? "This needs one more setup step: in Supabase, open SQL Editor, paste the latest schema.sql and tap Run. Then reload Fellowscript." : "Your leader needs to finish an update before this works."}</p>`
+       : L ? `<div id="wked">${wkEdHTML()}</div><p class="tip">Everyone sees it at the top of the app and on Home.</p>`
+       : `<p class="tip">${g.passage ? `<b>${esc(passageLabel(g.passage))}</b>${g.passage_note ? " — " + esc(g.passage_note) : ""}` : "Your leader hasn't set one yet."}</p>`}
+       <div class="gsub">Video call${L ? ` <button class="linkb" data-a="help" data-s="video">How to set this up</button>` : ""}</div>
+       ${L ? `<div class="frow"><input class="field" id="callurl" placeholder="Paste a Zoom, Meet, Teams, Jitsi, Whereby, Webex or Daily link" value="${esc(g.call_url || "")}" aria-label="Video call link" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn${g.call_url ? " ghost" : ""}" data-a="callset">Save</button></div>
+         <p class="tip">${svc ? `Using <b>${esc(svc.name)}</b>. ` : "Use whichever service your group already has. "}Everyone gets a join button at the top of the app.${svc && svc.inside ? " Daily calls open in a small window over the Bible." : ""}</p>${callPrivHTML(g)}`
+       : `<p class="tip">${g.call_url ? `Tap <b>${esc(callLabel(g))}</b> at the top of the app to join.` : "Your leader hasn't set up a video call yet."}</p>`}
+       <div class="gsub">Lessons</div>
+       <div class="frow"><button class="btn ghost" data-a="lessons">${L ? "Prepare or teach a lesson" : "Open lessons"}</button>${live ? `<span class="tip" style="margin:0;align-self:center"><b>${esc(live.title)}</b> is live now</span>` : ""}</div>
+     </section>
+
+     <section class="gs"><div class="lbl">Members · ${members.length}</div>
+     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${m.role === "leader" ? ` <span class="grl">Leader</span>` : ""}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}${L && MINORS[m.id] ? `<br><button class="linkb" data-a="pmok" data-u="${esc(m.id)}" style="margin:2px 0 0">${MINORS[m.id].parent_ok_at ? "✓ parent's permission" : "Needs a parent's permission"}</button>` : ""}</span>${L && m.id !== ME.id ? `${MINORS[m.id] && m.role !== "leader" ? "" : `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>`}<button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
+     ${L ? reportsHTML() : ""}
+     </section>
+
+     <section class="gs"><div class="lbl">Highlights</div>
+       <div class="set"><span>Show the group's highlights</span><button class="chip" data-a="tghl" aria-pressed="${!!S.showGhl}">${S.showGhl ? "On" : "Off"}</button></div>
+       <div class="set"><span>Let the group see my highlights</span><button class="chip" data-a="tshl" aria-pressed="${!!S.shareHl}">${S.shareHl ? "On" : "Off"}</button></div>
+     </section>
+
+     <section class="gs"><div class="lbl">More</div>
+       <details class="gdet"><summary>Keep a copy of my notes</summary><div class="gdb">
+         <div class="frow" style="flex-wrap:wrap"><button class="chip" data-a="exp" data-f="txt">Download notes (.txt)</button><button class="chip" data-a="exp" data-f="json">Download everything (.json)</button><button class="chip" data-a="trash">Recently deleted</button></div>
+         <div id="trash"></div></div></details>
+       <details class="gdet"><summary>Start or join another group</summary><div class="gdb">${startJoin}</div></details>
+     </section>` : `<p class="tip" style="margin-top:0">Share notes, replies and highlights with your Bible study, and see where everyone is reading.</p>${startJoin}`}
+
+   <section class="gs"><div class="lbl">Account</div>${acctCardHTML()}${accountSaveHTML()}
+     <div class="frow" style="flex-wrap:wrap">${g ? `<button class="chip" data-a="gleave">Leave ${esc(g.name)}</button>` : ""}<button class="chip" data-a="privacy">Privacy</button><button class="chip ledel" data-a="acctdel">Delete my account</button></div>
+   </section>
+   ${g && L ? `<details class="gdet danger"><summary>Delete this group</summary><div class="gdb">
      <p class="tip" style="margin:0 0 10px">This removes ${esc(g.name)} for everyone: its members list, shared notes, replies and reactions. Nobody loses their writing. Each person's notes and replies are copied back to them as private notes, labeled “${esc(g.name)}”. Shared highlights and markup become private. This can't be undone.</p>
-     <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div>` : ""}
+     <div class="frow"><input class="field" id="gdelname" placeholder="Type ${esc(g.name)} to confirm" aria-label="Type the group name to confirm" autocomplete="off"><button class="btn bad" data-a="gdelete">Delete</button></div></div></details>` : ""}
    </div>`);
-  const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", e => { closeOv(); selectGroup(e.target.value); });
-  if (isLeader()) callPrivCheck(g);
+  const s2 = $("#gsel2", dlg); if (s2) s2.addEventListener("change", async e => { s2.disabled = true; await selectGroup(e.target.value); groupOv(); toast("Switched to " + groupName()); });
+  if (L) callPrivCheck(g);
 }
 async function showTrash() {
   const box = $("#trash", dlg); if (!box) return;
@@ -1324,11 +1488,15 @@ async function showTrash() {
 }
 
 /* ---------- actions (called from the main click handler) ---------- */
+function privMsg(e) {
+  if (!/row-level security|privacy notice/i.test(String((e && e.message) || "")) || canWrite()) return "";
+  return waitingParent() ? "A parent or guardian needs to give permission first. Your group leader can record it." : "Agree to the privacy notice first";
+}
 async function cloudAction(a, d, t) {
   if (await obAction(a, d, t)) return true;
   if (typeof lessonAction === "function" && await lessonAction(a, d, t)) return true;
   const host = panelHost();
-  const fail = (e, msg) => { toast(msg || (e && e.message) || "Something went wrong"); };
+  const fail = (e, msg) => { toast(msg || privMsg(e) || (e && e.message) || "Something went wrong"); };
   switch (a) {
     case "signin": {
       const em = ($("#email", host) || {}).value || ""; if (!/^\S+@\S+\.\S+$/.test(em.trim())) { toast("Enter your email address"); return true; }
@@ -1351,14 +1519,22 @@ async function cloudAction(a, d, t) {
       OTP_EMAIL = ""; return true;
     }
     case "otpback": OTP_EMAIL = ""; panel(); return true;
-    case "anonjoin": { const H = $("#jfirst", dlg) ? dlg : host;
-      const f = (($("#jfirst", H) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#jlast", H) || {}).value || "").trim();
-      const code = (($("#jcode", H) || {}).value || "").toUpperCase().replace(/\s+/g, "");
-      if (!f) { toast("Enter your first name"); $("#jfirst", H).focus(); return true; }
-      if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", H).focus(); return true; }
-      if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(code)) { toast("Codes look like WED-7KQ2XM"); $("#jcode", H).focus(); return true; }
-      t.disabled = true; t.textContent = "Joining…"; cloudMsg = "";
-      PENDING_JOIN = { first: f.slice(0, 40), last: l.toUpperCase(), code }; INVITE = null; OB_JOINED = !!code;
+    case "jnext": {
+      const f = (($("#jfirst", host) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#jlast", host) || {}).value || "").trim();
+      const code = (($("#jcode", host) || {}).value || "").toUpperCase().replace(/\s+/g, "");
+      if (!f) { toast("Enter your first name"); $("#jfirst", host).focus(); return true; }
+      if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#jlast", host).focus(); return true; }
+      if (code && !/^[A-Z]{1,3}-[A-Z0-9]{4,8}$/.test(code)) { toast("Codes look like WED-7KQ2XM"); $("#jcode", host).focus(); return true; }
+      JDRAFT = { first: f.slice(0, 40), last: l.toUpperCase(), code }; JSTEP = 2; cloudMsg = ""; panel();
+      setTimeout(() => $("#jbm", panelHost())?.focus(), 50); return true; }
+    case "jback": JSTEP = 1; panel(); return true;
+    case "jopen": JOIN_OPEN = true; panel(); setTimeout(() => $("#jfirst", panelHost())?.focus(), 50); return true;
+    case "anonjoin": { const H = $(".objoin", dlg) ? dlg : host;
+      if (!JDRAFT.first) { if (H === dlg) { OBJ_STEP = 1; joinInviteOv(); } else { JSTEP = 1; panel(); } return true; }
+      const f = JDRAFT.first, l = JDRAFT.last, code = JDRAFT.code;
+      const consent = readConsent(H, "j", true); if (consent.err) { toast(consent.err); ($("#" + consent.el, H) || {}).focus?.(); return true; }
+      t.disabled = true; t.textContent = "Joining…"; cloudMsg = ""; JOINMSG = "";
+      PENDING_JOIN = { first: f, last: l, code, consent }; INVITE = null; OB_JOINED = !!code;
       let opts;
       if (tsNeeded()) { const tk = await tsToken(); if (!tk) { PENDING_JOIN = null; OB_JOINED = false; t.disabled = false; t.textContent = H === dlg ? "Join the group" : "Join"; toast("Please finish the quick safety check, then tap Join"); return true; } opts = { options: { captchaToken: tk } }; }
       const { error } = await SB.auth.signInAnonymously(opts);
@@ -1389,13 +1565,16 @@ async function cloudAction(a, d, t) {
       const f = (($("#pfirst", host) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#plast", host) || {}).value || "").trim();
       if (!f) { toast("Enter your first name"); $("#pfirst", host).focus(); return true; }
       if (!/^[A-Za-z]$/.test(l)) { toast("Enter the first letter of your last name"); $("#plast", host).focus(); return true; }
+      const askC = privOn() && !PRIV.consent_version, consent = askC ? readConsent(host, "p", true) : null;
+      if (consent && consent.err) { toast(consent.err); ($("#" + consent.el, host) || {}).focus?.(); return true; }
       const { data, error } = await SB.from("profiles").upsert({ id: ME.id, first_name: f.slice(0, 40), last_initial: l.toUpperCase() }).select().single();
       if (error) { fail(error); return true; }
+      if (consent) { try { await giveConsent(consent); } catch (e) { fail(e); return true; } }
       PROF = data; PNAMES[ME.id] = fullName(PROF); await afterProfile(authTok); renderAll(); await handleInvite(); return true;
     }
     case "nsave": {
       const ta = $("#ntext", host), body = (ta && ta.value || "").trim(); if (!body) { ta && ta.focus(); return true; }
-      if (!CLOUD_ON || !ME || !PROF) return false;
+      if (!CLOUD_ON || !ME || !PROF || !canWrite()) return false;
       const ck = $("#nshare", host), toGroup = (ck ? ck.checked : ($("#nvis", host) || {}).value === "g") && GID; if (GID) S.lastVis = toGroup ? "g" : "me"; save();
       const editId = ta.dataset.edit;
       if (editId) {
@@ -1438,12 +1617,20 @@ async function cloudAction(a, d, t) {
       else { addReact({ note_id: d.id, user_id: ME.id, emoji: d.e }); panel(); const { error } = await SB.from("reactions").insert({ note_id: d.id, emoji: d.e }); if (error && !/duplicate/i.test(error.message)) { dropReact({ note_id: d.id, user_id: ME.id, emoji: d.e }); panel(); fail(error); } }
       return true;
     }
-    case "rtoggle": if (OPEN.has(d.id)) OPEN.delete(d.id); else OPEN.add(d.id); panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
+    case "nmenu": case "rxpick": {
+      const m = t.nextElementSibling; if (!m) return true; const open = m.hidden; closeMenus(m); m.hidden = !open; t.setAttribute("aria-expanded", String(open));
+      if (open && a === "nmenu") { const f = m.querySelector("button"); if (f) f.focus(); }
+      return true;
+    }
+    case "rreply": OPEN.add(d.id); RTO[d.id] = d.rid; panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
+    case "rtoclear": delete RTO[d.id]; panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
+    case "rtoggle": delete RTO[d.id]; if (OPEN.has(d.id)) OPEN.delete(d.id); else OPEN.add(d.id); panel(); setTimeout(() => { const x = $(`.rtext[data-id="${d.id}"]`, panelHost()); if (x) x.focus(); }, 30); return true;
     case "rsend": {
       const ta = $(`.rtext[data-id="${d.id}"]`, host), body = (ta && ta.value || "").trim(); if (!body) { ta && ta.focus(); return true; }
-      try { const { data, error } = await SB.from("replies").insert({ note_id: d.id, body: body.slice(0, 2000) }).select().single(); if (error) throw error; REPLIES[data.id] = data; }
-      catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ kind: "reply", note_id: d.id, body, at: Date.now() }); save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
-      OPEN.delete(d.id); pendingRefresh = false; panel(); return true;
+      const to = RTO[d.id] && REPLIES[RTO[d.id]] ? RTO[d.id] : null;
+      try { const data = await sendReply(d.id, body.slice(0, 2000), to); REPLIES[data.id] = data; }
+      catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ kind: "reply", note_id: d.id, body, reply_to: to, at: Date.now() }); save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
+      OPEN.delete(d.id); delete RTO[d.id]; pendingRefresh = false; panel(); return true;
     }
     case "rdel": case "rhide": {
       if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Tap to confirm"; return true; }
@@ -1514,7 +1701,7 @@ async function cloudAction(a, d, t) {
         let res;
         if (r.kind === "note") res = await SB.from("notes").update({ deleted_at: new Date().toISOString() }).eq("id", r.target).select().single();
         else if (r.kind === "reply") res = await SB.from("replies").update({ deleted_at: new Date().toISOString() }).eq("id", r.target).select().single();
-        else { const [l, st, au] = r.target.split("|"); res = await SB.from("lesson_answers").delete().match({ lesson_id: l, step_id: st, author: au }); if (!res.error && LANS[`${l}|${st}`]) delete LANS[`${l}|${st}`][au]; }
+        else { const [l, st, x] = r.target.split("|"), f = ansFind(l, st, x), au = f ? f.author : x; res = await SB.from("lesson_answers").delete().match({ lesson_id: l, step_id: st, author: au }); if (!res.error && LANS[`${l}|${st}`]) delete LANS[`${l}|${st}`][au]; }
         if (res && res.error) { fail(res.error); return true; }
         if (res && res.data && r.kind === "note") NOTES[res.data.id] = res.data; if (res && res.data && r.kind === "reply") REPLIES[res.data.id] = res.data;
       }
@@ -1540,6 +1727,24 @@ async function cloudAction(a, d, t) {
       if (error) { fail(error, /function|schema cache/i.test(error.message) ? "Account deletion needs the latest schema.sql in Supabase." : null); return true; }
       closeOv(); try { await SB.auth.signOut(); } catch (e) {} S.outbox = []; save(); toast("Your account and everything you wrote were deleted."); return true; }
     case "privacy": closeOv(); window.open("privacy.html", "_blank", "noopener"); return true;
+    case "consentsave": {
+      const first = !PRIV.consent_version, c = readConsent(host, "c", first);
+      if (c.err) { toast(c.err); ($("#" + c.el, host) || {}).focus?.(); return true; }
+      t.disabled = true; try { await giveConsent(c); } catch (e) { t.disabled = false; fail(e); return true; }
+      await migrateLocal(); renderAll(); toast(waitingParent() ? "Thanks. Next, a parent or guardian needs to say yes." : "Thanks"); return true; }
+    case "pmok": parentOv(d.u); return true;
+    case "pmset": case "pmoff": {
+      const note = a === "pmset" ? (($("#pmnote") || {}).value || "").trim() : null;
+      if (a === "pmset" && note.length < 3) { toast("Say how the parent gave permission and where the form is kept"); $("#pmnote")?.focus(); return true; }
+      const { error } = await SB.rpc("set_parent_ok", { g: GID, member: d.u, ok: a === "pmset", note });
+      if (error) { fail(error); return true; }
+      await loadMinors(); closeOv(); groupOv(); toast(a === "pmset" ? `Recorded. ${nameOf(d.u)} can now save and share.` : "Permission removed"); return true; }
+    case "pmdel": {
+      if ((($("#pmdelc") || {}).value || "").trim().toUpperCase() !== "DELETE") { toast("Type DELETE to confirm"); return true; }
+      const who = nameOf(d.u); t.disabled = true;
+      const { error } = await SB.rpc("delete_child_account", { g: GID, member: d.u }); t.disabled = false;
+      if (error) { fail(error); return true; }
+      MEMBERS = MEMBERS.filter(m => m.id !== d.u); delete MINORS[d.u]; closeOv(); groupOv(); toast(`${who}'s account and everything they wrote were deleted.`); return true; }
     case "callmode": $(".cmenu")?.remove(); CALLSIZE = d.m; callShell(); return true;
     case "calllay": callLayMenu(t); return true;
     case "homefollow": { if (typeof showHome === "function") showHome(false); const l = lessonLive(); if (l) { OWNVIEW = false; lessonFollow(l, false); if (narrow()) { S.tab = "lesson"; panel(); openSheet(); } else panel(); } return true; }
@@ -1625,6 +1830,7 @@ async function loadLessons() {
     for (const l of rows) if (isLeader() || l.status !== "draft") LESSONS[l.id] = normLesson(l);
     const ans = await fetchAll(() => SB.from("lesson_answers").select("*").eq("group_id", GID));
     for (const a of ans) if (LESSONS[a.lesson_id]) (LANS[lAnsKey(a.lesson_id, a.step_id)] ||= {})[a.author] = a;
+    await loadHiddenAnswers();
     if (isLeader()) { const pr = await fetchAll(() => SB.from("lesson_private").select("*")); for (const p of pr) if (LESSONS[p.lesson_id]) LPRIV[p.lesson_id] = p.notes || {}; }
   } catch (e) { lessonsFail(e); }
   if (LEDIT && !LESSONS[LEDIT]) LEDIT = null;
@@ -1647,10 +1853,29 @@ function onLessonEvent(p) {
   }
   lessonRefresh();
 }
+// Members get answers whose writer is hidden from hidden_answers(), with a random "handle" in place of the writer.
+async function loadHiddenAnswers() {
+  if (!GID || LESSON_OFF || isLeader()) return;
+  try {
+    const { data, error } = await SB.rpc("hidden_answers", { g: GID }); if (error) return;
+    const gone = new Set((data || []).map(a => a.handle));
+    for (const [k, byWho] of Object.entries(LANS)) {
+      const [lid, sid] = k.split("|"), st = LESSONS[lid] && LESSONS[lid].steps.find(x => x.id === sid);
+      for (const [who, a] of Object.entries(byWho)) if (a.hidden || gone.has(a.handle) || (st && st.anon && !(ME && who === ME.id))) delete byWho[who];
+    }
+    for (const a of data || []) if (LESSONS[a.lesson_id]) (LANS[lAnsKey(a.lesson_id, a.step_id)] ||= {})[a.author] = { ...a, hidden: true };
+  } catch (e) {}
+}
+const ansFind = (l, st, who) => Object.values(LANS[lAnsKey(l, st)] || {}).find(a => a.author === who || a.handle === who);
 function onAnswerEvent(p) {
-  const r = p.eventType === "DELETE" ? p.old : p.new; if (!r || !r.lesson_id) return;
-  const k = lAnsKey(r.lesson_id, r.step_id);
-  if (p.eventType === "DELETE") { if (LANS[k]) delete LANS[k][r.author]; } else (LANS[k] ||= {})[r.author] = r;
+  if (p.eventType === "DELETE") {
+    const o = p.old || {};   // with the latest schema only the handle comes through
+    for (const [k, byWho] of Object.entries(LANS)) for (const [who, a] of Object.entries(byWho))
+      if ((o.handle && a.handle === o.handle) || (o.author && who === o.author && o.lesson_id && k === lAnsKey(o.lesson_id, o.step_id))) delete byWho[who];
+    lessonRefresh(true); return;
+  }
+  const r = p.new; if (!r || !r.lesson_id) return;
+  (LANS[lAnsKey(r.lesson_id, r.step_id)] ||= {})[r.author] = r;
   lessonRefresh(true);
 }
 function lessonFollow(l, started) {
@@ -2061,12 +2286,13 @@ async function lessonAction(a, d, t) {
       const box = t.closest(".lans") && $(".lansin", t.closest(".lans")), body = (box && box.value || "").trim().slice(0, 1000); if (!body) { box && box.focus(); return true; }
       const sw = t.closest(".lans") && $('[data-a="lanon"]', t.closest(".lans")), anon = !!(sw && sw.getAttribute("aria-pressed") === "true");
       t.disabled = true; let row = { lesson_id: d.l, step_id: d.s, body }; if (!LANON_OFF) row.anon = anon;
-      let { error } = await SB.from("lesson_answers").upsert(row);
-      if (error && "anon" in row && /anon/i.test(error.message || "")) { LANON_OFF = true; delete row.anon; ({ error } = await SB.from("lesson_answers").upsert(row)); }
+      const one = { onConflict: "lesson_id,step_id,author" };
+      let { error } = await SB.from("lesson_answers").upsert(row, one);
+      if (error && "anon" in row && /anon/i.test(error.message || "")) { LANON_OFF = true; delete row.anon; ({ error } = await SB.from("lesson_answers").upsert(row, one)); }
       t.disabled = false;
-      if (error) { toast(error.message); return true; }
+      if (error) { toast(privMsg(error) || error.message); return true; }
       const old = (LANS[lAnsKey(d.l, d.s)] || {})[ME.id];
-      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, body, anon: !!row.anon, created_at: old ? old.created_at : new Date().toISOString() };
+      (LANS[lAnsKey(d.l, d.s)] ||= {})[ME.id] = { lesson_id: d.l, step_id: d.s, author: ME.id, handle: old && old.handle, body, anon: !!row.anon, created_at: old ? old.created_at : new Date().toISOString() };
       box.blur(); lessonRefresh(true); toast("Answer sent"); return true;
     }
   }
