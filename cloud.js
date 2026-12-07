@@ -565,7 +565,7 @@ function homeView() {
     }
   }
   const tiles = `<div class="hgrid"><div class="hcard"><button class="hlink" data-a="readv"><span class="hico">${HIC.book}</span><span><b>Keep reading</b><small>${esc(refLabel(S.b, S.c, S.v || 1))} · ${esc(S.tr === "X" || S.tr === "BX" ? (S.xt ? xShort(S.xt) : "BSB") : S.tr === "BOTH" ? "BSB + KJV" : S.tr)}</small></span>${HIC.chev}</button></div>`
-    + (g ? `<div class="hcard"><button class="hlink" data-a="lessons"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>${isLeader() ? "Prepare a lesson" : "Lessons"}</b><small>${(() => { const n = Object.values(LESSONS).filter(l => l.status === "done").length; return n ? `${n} past lesson${n === 1 ? "" : "s"}` : isLeader() ? "Build one step by step" : "Recaps of past lessons"; })()}</small></span>${HIC.chev}</button></div>` : "") + `</div>`;
+    + (g ? `<div class="hcard"><button class="hlink" data-a="${isLeader() ? "lhome" : "lessons"}"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>${isLeader() ? (lDraft() ? "Keep preparing" : "Prepare a lesson") : "Lessons"}</b><small>${isLeader() && lDraft() ? esc(lDraft().title) + " · draft" : (() => { const n = Object.values(LESSONS).filter(l => l.status === "done").length; return n ? `${n} past lesson${n === 1 ? "" : "s"}` : isLeader() ? "Build one step by step" : "Recaps of past lessons"; })()}</small></span>${HIC.chev}</button></div>` : "") + `</div>`;
   const rc = g ? Object.values(LESSONS).filter(l => l.status === "done" && lMeta(l).recap_at && Date.now() - Date.parse(lMeta(l).recap_at) < 14 * 864e5).sort((a, b) => String(lMeta(b).recap_at).localeCompare(String(lMeta(a).recap_at)))[0] : null;
   const recapCard = rc ? `<div class="hcard hrecap"><button class="hlink" data-a="lrecap" data-l="${rc.id}"><span class="hico" style="background:var(--accbg);color:var(--acc)">${HIC.lesson}</span><span><b>Recap: ${esc(rc.title)}</b><small>${esc(lPassageLabel(rc.passage))} · ${(() => { const k = rc.steps.reduce((n, s) => n + Object.keys(LANS[lAnsKey(rc.id, s.id)] || {}).length, 0); return k ? `${k} answer${k === 1 ? "" : "s"}` : "see what was taught"; })()}${lOpenUntil(rc) > Date.now() || (!lOpenUntil(rc) && rc.steps.some(s => s.kind === "q" && s.collect)) ? " · you can still answer" : ""}</small></span>${HIC.chev}</button></div>` : "";
   let feed = "";
@@ -1419,6 +1419,7 @@ function applyLessonPins() {
 }
 /* ---------- v3: teaching console, TV, library, recap ---------- */
 let LMETA_OFF = false, LANON_OFF = false, LANON_PREF = false, LLIB = { tab: "all", q: "" };
+const lDraft = () => Object.values(LESSONS).filter(l => l.status === "draft").sort((x, y) => String(y.updated_at || "").localeCompare(String(x.updated_at || "")))[0] || null;
 const lMeta = l => (l && l.meta && typeof l.meta === "object" && !Array.isArray(l.meta)) ? l.meta : {};
 const lHere = () => Object.keys(PEERS || {}).filter(u => !ME || u !== ME.id);
 const lCame = l => [...new Set([...(lMeta(l).came || []), ...lHere(), ...(ME ? [ME.id] : [])])].slice(0, 300);
@@ -1440,6 +1441,7 @@ const LIC = {
   dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>',
   grp: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>',
   eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>',
 };
 /* save the lesson's meta (who came, answers on the TV, times). Older databases without the column keep working. */
@@ -1500,8 +1502,8 @@ function lessonListHTML() {
     const st = l.status === "live" ? `<span class="lst live">Live now</span>` : l.status === "draft" ? `<span class="lst">Draft</span>` : `<span class="lst done">Taught</span>`;
     let btns = "";
     if (l.status === "live") btns = b("ljoin", l, "Open", LIC.play, true) + (lead ? b("lend", l, "End") : "");
-    else if (l.status === "draft") btns = lead ? b("ledit", l, "Edit", "", true) + b("ldup", l, "Duplicate", LIC.dup) + (others.length ? b("lcopy", l, "Copy to another group", LIC.grp) : "") + `<button class="lbtn ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : "";
-    else btns = b("lrecap", l, "Recap", LIC.eye, true) + (lead ? b("lagain", l, "Teach again", LIC.play) + b("ldup", l, "Duplicate", LIC.dup) + (others.length ? b("lcopy", l, "Copy to another group", LIC.grp) : "") + `<button class="lbtn ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : "");
+    else if (l.status === "draft") btns = lead ? b("ledit", l, "Edit", LIC.edit, true) + b("ldup", l, "Duplicate", LIC.dup) + (others.length ? b("lcopy", l, "Copy to another group", LIC.grp) : "") + `<button class="lbtn ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : "";
+    else btns = b("lrecap", l, "Recap", LIC.eye, true) + (lead ? b("ledit", l, "Edit", LIC.edit) + b("lagain", l, "Teach again", LIC.play) + b("ldup", l, "Duplicate", LIC.dup) + (others.length ? b("lcopy", l, "Copy to another group", LIC.grp) : "") + `<button class="lbtn ledel" data-a="ldel" data-l="${l.id}">Delete</button>` : "");
     return `<div class="lli2${l.status === "live" ? " live" : ""}"><div class="llh"><b>${esc(l.title)}</b>${st}<span class="sp"></span><span class="llp">${esc(lPassageLabel(l.passage))}</span></div><div class="llm">${esc(lLine(l))}</div><div class="llb2">${btns}</div></div>`;
   }).join("") || `<p class="tip" style="margin:10px 2px">${q ? "No lessons match." : LLIB.tab === "draft" ? "No drafts yet." : LLIB.tab === "done" ? "Lessons you’ve taught will be kept here, with everyone’s answers." : lead ? "No lessons yet. Start one on the chapter you’re reading." : "Leaders prepare lessons. When one starts, you’ll see it beside the Bible."}</p>`;
 }
@@ -1693,9 +1695,12 @@ async function lessonStep(d) {
   if (error && row.meta && /meta/i.test(error.message || "")) { LMETA_OFF = true; ({ error } = await SB.from("lessons").update({ at }).eq("id", l.id)); }
   if (error) toast("Couldn't move the lesson forward. Check your connection.");
 }
+function lLeaveHome() { if (typeof HOME !== "undefined" && HOME && typeof showHome === "function") showHome(false); if (typeof ATLAS !== "undefined" && ATLAS && typeof atlasClose === "function") atlasClose(); }
 async function lessonAction(a, d, t) {
+  if (["lnew", "ledit", "ljoin", "lreview", "lopen", "lnotes", "lhome"].includes(a)) lLeaveHome();
   switch (a) {
     case "lessons": lessonsOv(); return true;
+    case "lhome": { const dr = Object.values(LESSONS).filter(l => l.status === "draft").sort((x, y) => String(y.updated_at || "").localeCompare(String(x.updated_at || "")))[0]; return lessonAction(dr ? "ledit" : "lnew", dr ? { l: dr.id } : {}, t); }
     case "lnew": {
       const steps = [], { data, error } = await SB.from("lessons").insert({ group_id: GID, title: `${chapterTitle()} lesson`, passage: `${S.b}.${S.c}`, steps }).select().single();
       if (error) { if (lessonsFail(error)) { lessonsOv(); return true; } toast(error.message); return true; }
