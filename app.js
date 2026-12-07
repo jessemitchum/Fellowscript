@@ -64,14 +64,18 @@ function parseRef(q){
   let hit=NAMES.find(([n])=>n===nm);if(!hit&&nm.length>=3)hit=NAMES.find(([n])=>n.startsWith(nm));if(!hit)return null;
   const b=hit[1],c=Math.min(Math.max(1,+(m[2]||1)),B[b][5]);return{b,c,v:m[3]?+m[3]:0};
 }
-const refLabel=(b,c,v,v2)=>`${bn(b)} ${c}${v?":"+v:""}${v2&&v2!==v?"–"+v2:""}`;
+const bnc=(b,c)=>b===18&&c?"Psalm":bn(b);
+const refLabel=(b,c,v,v2)=>`${bnc(b,c)} ${c}${v?":"+v:""}${v2&&v2!==v?"–"+v2:""}`;
 
 /* ---------- words ---------- */
 const WRX=/[\p{L}\p{M}\p{N}]+(?:[’'\-][\p{L}\p{M}\p{N}]+)*/gu;
+/* LORD and GOD stand for God's name in the Hebrew: printed Bibles set them in small capitals */
+const SCAP=/^(LORD|GOD)(?=$|[’'])/;
+const scap=w=>{const m=SCAP.exec(w);if(!m)return esc(w);const n=m[1].length;return esc(w[0])+`<span class="sc">${esc(w.slice(1,n))}</span>`+esc(w.slice(n))};
 function wordsHTML(text,tr,b,c,v){
   let i=0,out="",last=0;const t=String(text||"");
   for(const m of t.matchAll(WRX)){out+=esc(t.slice(last,m.index));const k=`${tr}|${b}.${c}.${v}.${i}`,h=S.whl[k];
-    out+=`<span class="w${h?" hl"+h:""}" data-i="${i}">${esc(m[0])}</span>`;last=m.index+m[0].length;i++}
+    out+=`<span class="w${h?" hl"+h:""}" data-i="${i}">${scap(m[0])}</span>`;last=m.index+m[0].length;i++}
   return out+esc(t.slice(last));
 }
 const wordList=t=>[...String(t||"").matchAll(WRX)].map(m=>m[0]);
@@ -89,7 +93,7 @@ function alignMap(W0,c,v,text){
 /* ---------- reading view ---------- */
 let renderTok=0,cur=null;
 const readEl=$("#read");
-function chapterTitle(){return `${bn(S.b)} ${S.c}`}
+function chapterTitle(){return `${bnc(S.b,S.c)} ${S.c}`}
 async function render(opts={}){
   const tok=++renderTok,{b,c}=S;
   farrUpd();if(typeof ATLAS!=="undefined"&&ATLAS&&ATLAS_TAB==="ch"&&ATLAS_H!==`book-${(EPD_CODE[b]||"").toLowerCase()}-${c}`)atlasSync();
@@ -136,10 +140,12 @@ async function render(opts={}){
   orig(b).catch(()=>{});study(b).catch(()=>{});
 }
 /* floating chapter arrows on phones: hide while reading down, come back on scrolling up or at the end */
-let FARR_Y=0;
-function farrUpd(){const f=$("#farrows");if(!f)return;const[p,n]=$$(".farr",f);if(p)p.disabled=!step(-1);if(n)n.disabled=!step(1);f.classList.remove("hide");FARR_Y=0}
+let FARR_Y=0,FARR_T=0,FARR_Q=0;
+/* phone chapter arrows: shown briefly, then out of the way of the text, except at the end of a chapter */
+function farrPeek(f){f.classList.remove("hide");clearTimeout(FARR_T);FARR_T=setTimeout(()=>{const r=$("#read"),t=r&&r.scrollHeight>r.clientHeight+4?r:document.scrollingElement;if(!t||t.scrollHeight-t.scrollTop-t.clientHeight>=160)f.classList.add("hide")},2500)}
+function farrUpd(){const f=$("#farrows");if(!f)return;const[p,n]=$$(".farr",f);if(p)p.disabled=!step(-1);if(n)n.disabled=!step(1);farrPeek(f);FARR_Y=0;FARR_Q=Date.now()+900}
 document.addEventListener("scroll",e=>{const f=$("#farrows");if(!f||!narrow())return;const t=e.target===document?document.scrollingElement:e.target;if(!t||!(t===readEl||t===document.scrollingElement||t.contains&&t.contains(readEl)))return;
-  const y=t.scrollTop,end=t.scrollHeight-y-t.clientHeight<160;if(end||y<60)f.classList.remove("hide");else if(y>FARR_Y+8)f.classList.add("hide");else if(y<FARR_Y-8)f.classList.remove("hide");FARR_Y=y},{capture:true,passive:true});
+  const y=t.scrollTop,end=t.scrollHeight-y-t.clientHeight<160;if(Date.now()<FARR_Q){FARR_Y=y;return}if(end){clearTimeout(FARR_T);f.classList.remove("hide")}else if(y>FARR_Y+8){clearTimeout(FARR_T);f.classList.add("hide")}else if(y<FARR_Y-8)farrPeek(f);FARR_Y=y},{capture:true,passive:true});
 function step(d){let{b,c}=S;c+=d;if(c<1){if(b===0)return;b--;c=B[b][5]}else if(c>B[b][5]){if(b===65)return;b++;c=1}return{b,c}}
 const prevLabel=()=>{const r=step(-1);return r?`${r.b===S.b?"":ab(r.b)+" "}${r.c}`.trim():""};
 const nextLabel=()=>{const r=step(1);return r?`${r.b===S.b?"":ab(r.b)+" "}${r.c}`.trim():""};
@@ -942,7 +948,7 @@ document.addEventListener("click",async e=>{
     case"wreset":$(".wmenu")?.remove();if(S.lay.wh)delete S.lay.wh[d.w];save();panel();break;
     case"woff":$(".wmenu")?.remove();if(d.w==="study"){S.lay.on.study=0}else S.lay.on[d.w]=0;save();panel();if(typeof cloudMoved==="function")cloudMoved(true);toast("Window closed. Turn it back on under Layout.");break;
     case"tbstudy":if(S.tab==="mine")S.tab="notes";save();panel();openSheet();break;
-    case"tbgroup":if(ATLAS)atlasClose();showHome(false);S.tab="mine";save();panel();openSheet();break;
+    case"tbgroup":JOIN_OPEN=true;if(ATLAS)atlasClose();showHome(false);S.tab="mine";save();panel();openSheet();break;
     case"tbcall":{if(typeof CALL!=="undefined"&&CALL){if(typeof callShell==="function"){CALLSIZE="small";callShell()}}else if(typeof weekGroup==="function"&&weekGroup()&&weekGroup().call_url){if(typeof joinCall==="function")joinCall()}else toast(typeof GID!=="undefined"&&GID?"Your group has no video call yet. A leader can add one under Group.":"Join a group to use the video call");break}
     case"mkw":{if(!W)break;const k=wkey();setMark("style",k,S.mk[k]===d.m?"":d.m);panel();break}
     case"sym":{const k=vref();setMark("sym",k,S.sym[k]===d.s?"":d.s);panel();break}

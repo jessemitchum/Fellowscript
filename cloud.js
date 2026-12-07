@@ -1019,8 +1019,15 @@ function signoutOv() {
     <div class="frow" style="margin-top:14px"><button class="btn bad" data-a="signout2">${guest ? "Sign out anyway" : "Sign out"}</button><button class="btn ghost" data-a="closeov">Cancel</button></div></div>`);
 }
 // Joining takes two short steps so each fits on a phone: who you are, then age and agreement.
-let JSTEP = 1, JDRAFT = { first: "", last: "", code: "" };
+let JSTEP = 1, JDRAFT = { first: "", last: "", code: "" }, JOIN_OPEN = false;
+// Readers who haven't joined see a short invitation; the form opens when they ask to join or follow an invite.
+function joinPromptHTML() {
+  return `<div class="card jprompt"><h4>Study with your group</h4><p class="tip">Notes you write here are kept on this phone or computer. Join your Bible study to share them, and see your group's notes.</p>
+   <div class="frow"><button class="btn" data-a="jopen">Join your Bible study</button></div></div>`
+   + `<div class="lbl">Notes on this device</div>` + localView(S.b, S.c, S.v || 1, false, true);
+}
 function joinView() {
+  if (!JOIN_OPEN && !INVITE && JSTEP === 1 && !cloudMsg) return joinPromptHTML();
   const local = Object.keys(S.notes || {}).length;
   const msg = `<p class="tip" id="jmsg" style="color:var(--acc)">${cloudMsg ? esc(cloudMsg) : ""}</p>`;
   const after = `${local ? `<p class="tip" style="margin-top:12px">You have ${local} note${local === 1 ? "" : "s"} on this device. They'll be kept, private, when you join.</p>` : ""}</div>`
@@ -1111,7 +1118,7 @@ function wkAdd(p, quiet) { for (const k of String(p).split(",")) if (k && !WKDRA
 function groupOv() {
   { const g0 = weekGroup(); const key = g0 ? g0.id + "|" + (g0.passage || "") : ""; if (key !== WKDRAFT_G) { WKDRAFT = g0 ? parsePassages(g0.passage).map(pKey) : []; WKDRAFT_G = key; } }
   if (!CLOUD_ON) { openOv(`<div class="dh"><h3>Bible study groups</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p class="tip">Sharing notes needs a free Supabase project. The README explains the 10-minute setup. Until then, notes stay on this device.</p></div>`); return; }
-  if (!ME || !PROF) { if (typeof showHome === "function" && HOME) showHome(false); if (!S.lay.side && !narrow()) { S.lay.side = true; S.side = true; save(); applyLook(); } S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
+  if (!ME || !PROF) { JOIN_OPEN = true; if (typeof showHome === "function" && HOME) showHome(false); if (!S.lay.side && !narrow()) { S.lay.side = true; S.side = true; save(); applyLook(); } S.tab = "mine"; save(); closeOv(); panel(); if (narrow()) openSheet(); return; }
   const g = GROUPS.find(x => x.id === GID);
   const members = MEMBERS.slice().sort((a, b) => (a.role === "leader" ? 0 : 1) - (b.role === "leader" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""));
   openOv(`<div class="dh"><h3>${g ? esc(g.name) : "Bible study groups"}</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
@@ -1201,6 +1208,7 @@ async function cloudAction(a, d, t) {
       JDRAFT = { first: f.slice(0, 40), last: l.toUpperCase(), code }; JSTEP = 2; cloudMsg = ""; panel();
       setTimeout(() => $("#jbm", panelHost())?.focus(), 50); return true; }
     case "jback": JSTEP = 1; panel(); return true;
+    case "jopen": JOIN_OPEN = true; panel(); setTimeout(() => $("#jfirst", panelHost())?.focus(), 50); return true;
     case "anonjoin": {
       if (!JDRAFT.first) { JSTEP = 1; panel(); return true; }
       const f = JDRAFT.first, l = JDRAFT.last, code = JDRAFT.code;
