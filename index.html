@@ -8,10 +8,10 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612071900" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612071900" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612071900">
-<link rel="manifest" href="manifest.webmanifest?v=202612071900">
+<link rel="icon" href="favicon.ico?v=202612072100" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612072100" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612072100">
+<link rel="manifest" href="manifest.webmanifest?v=202612072100">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -496,6 +496,24 @@ body.nohere .here{display:none}
 .tband button{font-weight:600;color:var(--acc);height:28px;padding:0 10px;border-radius:999px;background:var(--card)}
 @media (min-width:900px){.tband{margin:0 24px 10px;border-radius:12px}}
 .lays{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* group settings */
+.gset .gs{border-top:1px solid var(--line);margin-top:22px}
+.gset .gs>.lbl:first-child{margin-top:18px}
+.gsub{display:flex;align-items:baseline;gap:10px;font:600 14px var(--ui);color:var(--ink);margin:16px 0 2px}
+.gsub .linkb{margin:0;font-size:12.5px;font-weight:500}
+.gset .lbl+.gsub{margin-top:4px}
+.gswitch{display:flex;align-items:center;gap:10px;margin-bottom:12px}.gswitch .field{width:auto;flex:1}
+.ginv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ginvt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:140px}.ginvt small{font:600 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ginvt .code{align-self:flex-start;font-size:17px}
+.ginv .tip{flex-basis:100%;margin:0}
+.grl{font:600 10.5px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--acc);background:var(--accbg);padding:2px 7px;border-radius:999px;margin-left:4px;vertical-align:1px}
+details.gdet{border:1px solid var(--line);border-radius:14px;margin:0 0 8px;background:var(--card)}
+details.gdet summary{cursor:pointer;list-style:none;padding:13px 16px;font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px}
+details.gdet summary::-webkit-details-marker{display:none}
+details.gdet summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+details.gdet[open] summary::after{transform:rotate(-135deg)}
+.gdb{padding:0 16px 14px}.gdb>.gsub:first-child{margin-top:0}
+details.gdet.danger{padding:0;margin-top:22px}details.gdet.danger summary{color:#b3412e}
 .danger{margin-top:26px;padding:14px 16px;border-radius:14px;border:1px solid #f0cfc6;background:#fdf4f1}
 :root[data-theme=dark] .danger{border-color:#5a2e25;background:#2a1a16}
 .btn.bad{background:#c4472f;color:#fff}
@@ -1177,7 +1195,7 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612071900" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612072100" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1192,8 +1210,8 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612071900" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612071900" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612072100" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612072100" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1230,9 +1248,9 @@ body.atlason .main,body.atlason .wk,body.atlason .here,body.atlason .tband,body.
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612071900"></script>
-<script src="config.js?v=202612071900"></script>
-<script src="cloud.js?v=202612071900"></script>
-<script src="app.js?v=202612071900"></script>
+<script src="supabase.js?v=202612072100"></script>
+<script src="config.js?v=202612072100"></script>
+<script src="cloud.js?v=202612072100"></script>
+<script src="app.js?v=202612072100"></script>
 </body>
 </html>
