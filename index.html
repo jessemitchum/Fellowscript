@@ -8,10 +8,11 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612071454" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612071454" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612071454">
-<link rel="manifest" href="manifest.webmanifest?v=202612071454">
+<link rel="icon" href="favicon.ico?v=202612071747" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612071747" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612071747">
+<link rel="stylesheet" href="slides.css?v=202612071747">
+<link rel="manifest" href="manifest.webmanifest?v=202612071747">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1366,12 +1367,44 @@ textarea.field.obf{height:auto;padding:12px 15px;font-size:15.5px;line-height:1.
 .prdoc .fmt mark{background:#f6e7b0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .prdoc .fmt blockquote{border-left-color:#999;color:#333}
 .prdoc footer{margin-top:18pt;padding-top:6pt;border-top:1px solid #ddd;font:8.5pt -apple-system,Segoe UI,sans-serif;color:#777}
+
+/* v3.3 presenting */
+.pres2{position:fixed;inset:0;z-index:300;background:#1b211f}
+.pres2 .presctl{position:absolute;right:14px;top:12px;display:flex;gap:6px;opacity:.35;transition:opacity .2s;z-index:2}.pres2:hover .presctl,.pres2 .presctl:focus-within{opacity:1}
+.pres2 .presctl .ib{background:rgba(255,255,255,.1);color:#f3efe4;border-radius:10px}.pres2 .presctl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.preson{overflow:hidden}
+.ltvbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.ltvbar .linkb{margin:0}
+.ltvst{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--acc)}.ltvst.lost{color:#b3412e}.ltvst svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+.ltools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ltool{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:600 13px var(--ui);color:var(--ink2)}
+.ltool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ltool.on{background:var(--goldsoft,#fdf3d8);border-color:#e8b543;color:#6b5410}.ltool:disabled{opacity:.45}
+.ltsz{display:inline-flex;gap:4px}.ltsz .ltool{padding:0 11px}
+.lhlbox{margin-top:10px;padding:12px;border-radius:14px;background:var(--hover)}
+.lhlt{font:17px/1.9 var(--serif)}.lhlp b{display:block;font:700 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:4px 0}
+.lhlt sup{font:700 10px var(--ui);color:var(--acc);margin:0 3px}
+.lhw{font:inherit;color:var(--ink);padding:1px 2px;border-radius:5px;background:none}.lhw.on{background:#f2d68c;color:#3b2c05}
+.lanbt{display:flex;gap:6px;align-items:flex-start;flex:none}
+.ltv.lsp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.ltv.lsp.on{background:#fdf3d8;color:#6b5410;border-color:#e8b543}.ltv.lsp.on svg{fill:#e8b543;stroke:#b98a1b}
+.lagg{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.lbarx{display:grid;grid-template-columns:minmax(80px,32%) 1fr 28px;align-items:center;gap:10px;font-size:14px;color:var(--ink)}.lbarx i{height:12px;border-radius:6px;background:var(--hover);overflow:hidden}.lbarx i b{display:block;height:100%;background:var(--acc);border-radius:6px}.lbarx em{font-style:normal;font-weight:700;text-align:right;color:var(--ink2)}
+.lagg.lwc{flex-direction:row;flex-wrap:wrap;gap:6px}.lagg.lwc span{padding:5px 11px;border-radius:99px;background:var(--accbg);color:var(--acc);font-weight:600;font-size:14px}.lagg.lwc em{font-style:normal;opacity:.7;font-size:12px}
+.lpoll{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.lpo{min-height:48px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);text-align:left;font:600 15.5px var(--ui);color:var(--ink)}.lpo.on{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
+.lwrow{display:flex;gap:8px}.lwrow .field{flex:1;min-width:0}
+.lwtap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.lwt{padding:4px 10px;border-radius:99px;background:var(--hover);font:500 13.5px var(--ui);color:var(--ink2)}
+.lquote.lpass span{white-space:normal}.lquote.lpass mark{background:#f2d68c;color:inherit;border-radius:3px;padding:0 2px}.lquote sup{font:700 10px var(--ui);color:var(--acc);margin:0 2px}
+.lmodes{margin-top:6px}.lhelp{display:block;margin-top:5px;font-size:12px;font-weight:400;color:var(--mute)}
+.lthru{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.lthru .field{width:72px;height:34px;padding:0 8px}
+.tvov{padding:22px}.tvico svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.8}.tvov h2{margin:6px 0 10px;font:800 22px var(--ui);color:var(--ink)}
+.tvsteps{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.6;color:var(--ink2)}
+.field.tvcode{height:58px;font:700 30px var(--ui);letter-spacing:.3em;text-align:center;margin-bottom:6px}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612071454" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612071747" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1386,8 +1419,8 @@ textarea.field.obf{height:auto;padding:12px 15px;font-size:15.5px;line-height:1.
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612071454" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612071454" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612071747" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612071747" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1424,9 +1457,10 @@ textarea.field.obf{height:auto;padding:12px 15px;font-size:15.5px;line-height:1.
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612071454"></script>
-<script src="config.js?v=202612071454"></script>
-<script src="cloud.js?v=202612071454"></script>
-<script src="app.js?v=202612071454"></script>
+<script src="supabase.js?v=202612071747"></script>
+<script src="config.js?v=202612071747"></script>
+<script src="slides.js?v=202612071747"></script>
+<script src="cloud.js?v=202612071747"></script>
+<script src="app.js?v=202612071747"></script>
 </body>
 </html>

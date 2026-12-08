@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://bible.helloao.org https://keyportbiblechurch.github.io https://*.daily.co wss://*.daily.co https://challenges.cloudflare.com; frame-src https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Fellowscript · TV</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Newsreader:ital,wght@0,400;0,500;1,500&display=swap">
+<link rel="stylesheet" href="slides.css?v=202612071747">
+<style>
+html,body{margin:0;height:100%;background:#1b211f;overflow:hidden;cursor:default}
+#tv{position:fixed;inset:0}
+.tvpair{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4vh 4vw;background:radial-gradient(110% 90% at 20% 0,#2b4139 0,#1b211f 62%);color:#f3efe4;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:min(1.15vw,2.05vh)}
+.tvbrand{display:flex;align-items:center;gap:.7em;font-size:2.2em;font-weight:700}.tvbrand img{width:1.6em;height:1.6em;border-radius:.3em}.tvbrand i{color:#a6dcc8}
+.tvpair p{margin:2.2em 0 0;font-size:1.9em;font-weight:500;color:#cfe3dc}.tvpair p b{color:#f3efe4}
+.tvdig{display:flex;gap:.9em;margin-top:1.4em}.tvdig span{width:3.4em;height:4.2em;border-radius:.6em;background:#26302d;display:grid;place-items:center;font-size:2.6em;font-weight:800;color:#e8b543}.tvdig .gap{width:.6em;background:none}
+.tvsmall{margin-top:2.2em!important;font-size:1.25em!important;color:#8fa39c!important}
+.tvfs{position:fixed;right:1.2vw;top:1.2vh;transition:opacity 1s;font:500 13px "Plus Jakarta Sans",sans-serif;color:#8fa39c;opacity:.7}
+</style>
+</head>
+<body>
+<div id="tv" aria-live="polite"></div>
+<div class="tvfs" id="tvfs">Click or press F for full screen</div>
+<script src="supabase.js?v=202612071747"></script>
+<script src="config.js?v=202612071747"></script>
+<script src="slides.js?v=202612071747"></script>
+<script src="tv.js?v=202612071747"></script>
+</body>
+</html>

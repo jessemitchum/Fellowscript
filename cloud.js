@@ -1051,11 +1051,11 @@ async function prGo(t) {
   let box = $("#printv"); if (!box) { box = document.createElement("div"); box.id = "printv"; document.body.append(box); }
   box.innerHTML = html; closeOv();
   document.body.classList.add("printing");
-  const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
-  window.addEventListener("afterprint", done);
+  // iPhone Safari builds the PDF after print() returns, so keep the page ready until the next tap or key press.
+  const done = () => { ["pointerdown", "keydown"].forEach(ev => document.removeEventListener(ev, done, true)); document.body.classList.remove("printing"); };
+  setTimeout(() => ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, done, true)), 1500);
   await new Promise(r => setTimeout(r, 120));
-  try { window.print(); } catch (e) { toast("Printing isn't available here. Try Copy as text."); }
-  setTimeout(() => { if (!matchMedia("print").matches) done(); }, 1500);
+  try { window.print(); } catch (e) { done(); toast("Printing isn't available here. Try Copy as text."); }
 }
 async function prAction(a, d, t) {
   switch (a) {
@@ -1092,7 +1092,7 @@ function homeView() {
     const callBtn = g.call_url ? (CALL ? `<button class="hbtn g" data-a="callshow">In call</button>` : `<button class="hbtn g" data-a="calljoin">${inCall ? `Join call · ${inCall}` : esc(callLabel(g))}</button>`) : "";
     if (live) {
       const st = live.steps[live.at] || {};
-      h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), nameOf(live.author) + (live.author === (ME && ME.id) ? " (you)" : "") + " is teaching", `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
+      h += `<div class="hnow"><div class="hlbl">● Happening now</div><h2>${esc(live.title)}</h2><p>${esc([lPassageLabel(live.passage), (live.author === (ME && ME.id) ? "You’re teaching" : nameOf(live.author) + " is teaching"), `step ${live.at + 1} of ${live.steps.length}`].filter(Boolean).join(" · "))}</p>
         <div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="homefollow">${live.author === (ME && ME.id) ? "Back to the lesson" : "Follow along"}</button>${callBtn}</div></div>`;
       if (st.kind === "q") { const ans = Object.values(LANS[lAnsKey(live.id, st.id)] || {}); const mine = ME && ans.some(a => a.author === ME.id);
         h += `<div class="hcard"><div class="hlbl">${live.status === "live" ? "Tonight's question" : "Question"}</div><p class="hq">${esc(st.title || "Question")}</p><div class="hmeta">${st.anon && !isLeader() ? "" : ans.filter(a => !a.hidden).slice(0, 4).map(a => hAv(a.author, 22)).join("")}<span>${ans.length} answer${ans.length === 1 ? "" : "s"}</span><span class="sp"></span><button data-a="homefollow">${mine ? "See answers" : "Answer"}</button></div></div>`; }
@@ -2081,11 +2081,12 @@ function lessonFollow(l, started) {
   if (p && (p[0] !== S.b || p[1] !== S.c || p[2] !== S.v)) { FOLLOW_NAV = true; try { go(p[0], p[1], p[2], { replace: true }); } finally { FOLLOW_NAV = false; } }
 }
 function lessonRefresh(answersOnly) {
+  tvPush();
   if (typeof homeRefresh === "function") homeRefresh(); if (typeof renderCallCard === "function") renderCallCard();
   if (typeof applyLessonPins === "function") applyLessonPins();
   renderLessonBar();
   if (LPRES) renderPresenter();
-  if (answersOnly) { const v = lessonView(); if (v && v.l.steps[v.i]) $$(".lans").forEach(el => { const ae = document.activeElement; if (!(ae && ae.tagName === "TEXTAREA" && el.contains(ae))) el.outerHTML = lAnswersHTML(v.l, v.l.steps[v.i], v.mode); }); $$(".lcons .lhere").forEach(el => { el.textContent = lHere().length + " here"; }); return; }
+  if (answersOnly) { const v = lessonView(); if (v && v.l.steps[v.i]) $$(".lans").forEach(el => { const ae = document.activeElement; if (!(ae && ae.tagName === "TEXTAREA" && el.contains(ae))) el.outerHTML = lAnswersHTML(v.l, v.l.steps[v.i], v.mode); }); $$(".lcons .lhere").forEach(el => { el.textContent = lHere().length + " here"; }); lHlFill(); return; }
   const ae = document.activeElement; if (ae && ae.closest && ae.closest("[data-lf]")) return;   // don't redraw under someone typing
   if (typeof panel === "function" && cur) panel();
 }
@@ -2147,24 +2148,37 @@ function lConsoleHTML(l, i) {
   const tag = `<div class="ltagrow"><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<button class="lref" data-a="lgo" data-r="${esc(s.ref)}">${esc(lRefLabel(s.ref))}</button>` : ""}</div>`;
   return `<header class="wh lch"><span class="llive"><i></i>Teaching live</span><span class="ltime">${LIC.clk}${lMins(l)} min</span><span class="sp"></span><span class="lhere">${here.length} here</span></header>
   <div class="wb lbody lcons"><div class="lct">${esc(l.title)}</div>${strip}<div class="lsub"><span>Step ${i + 1} of ${n}</span><span>Tap a step to jump to it</span></div>
-  ${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s)}${priv}${s.kind === "q" && s.collect ? lLeadAnswersHTML(l, s) : ""}
+  ${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s, l)}${priv}${lCollects(s) ? lLeadAnswersHTML(l, s) : ""}
   ${nx ? `<button class="lnext" data-a="lstep" data-d="1"><span>Up next</span><b>${esc(nx.title || LKINDS[nx.kind][0])}${nx.ref ? ` · ${esc(lRefLabel(nx.ref))}` : ""}</b>${LIC.chev}</button>` : `<div class="lnext last"><span>Last step</span><b>End the lesson when you’re ready</b></div>`}
-  <div class="lbig"><button class="btn ghost lbk" data-a="lstep" data-d="-1"${i ? "" : " disabled"}>${LIC.back}Back</button>${nx ? `<button class="btn lnx" data-a="lstep" data-d="1">Next step${LIC.chev}</button>` : `<button class="btn lnx" data-a="lend">End lesson</button>`}</div>
-  <div class="lfoot"><button class="lfb" data-a="lpres">${LIC.tv}Open TV view</button>${narrow() ? "" : `<span class="lkeys">← → keys work too</span>`}<span class="sp"></span>${nx ? `<button class="lfb lendx" data-a="lend">End lesson</button>` : ""}</div></div>`;
+  <div class="lbig"><button class="btn ghost lbk" data-a="lstep" data-d="-1"${i || ((TVC && TVC.ok || LPRES) && !LTV.cover) ? "" : " disabled"}>${LIC.back}Back</button>${nx ? `<button class="btn lnx" data-a="lstep" data-d="1">Next step${LIC.chev}</button>` : `<button class="btn lnx" data-a="lend">End lesson</button>`}</div>
+  ${lToolsHTML(l, s)}
+  <div class="lfoot">${narrow() ? "" : `<span class="lkeys">← → keys work too</span>`}<span class="sp"></span>${nx ? `<button class="lfb lendx" data-a="lend">End lesson</button>` : ""}</div></div>`;
 }
 function lLeadAnswersHTML(l, s) {
   const all = lAnsList(l, s), shown = lShown(l, s), allOn = shown === "all", total = Math.max(lHere().length, all.length);
-  return `<div class="lans lansl"><div class="lahd"><b>Answers</b><span>${all.length}${total ? " of " + total : ""}</span><span class="sp"></span><button class="lswb" data-a="lshowall" data-l="${l.id}" data-s="${esc(s.id)}" aria-pressed="${allOn}"><span class="swt" aria-hidden="true"></span>Show all on TV</button></div>
-   ${all.map(a => { const on = allOn || shown.includes(a.author); return `<div class="lan2${on ? " on" : ""}">${av(a.author)}<div class="lanb"><b>${esc(nameOf(a.author))}${a.anon ? ` <span class="lhid">name hidden from group</span>` : ""}</b><p>${esc(a.body)}</p></div><button class="ltv" data-a="lshow" data-l="${l.id}" data-s="${esc(s.id)}" data-u="${esc(a.author)}" aria-pressed="${on}" aria-label="${on ? "Take off the TV" : "Show on the TV"}">${LIC.tv}${on ? "On TV" : "Show"}</button></div>`; }).join("") || `<p class="tip" style="margin:4px 0 0">Answers will appear here as people send them.</p>`}</div>`;
+  if (lMode(s) !== "text") return `<div class="lans lansl"><div class="lahd"><b>${lMode(s) === "poll" ? "Votes" : "Words"}</b><span>${all.length}${total ? " of " + total : ""}</span><span class="sp"></span><span class="tip" style="margin:0">On the TV as they come in · no names</span></div>${lAggHTML(l, s)}</div>`;
+  const spot = (lMeta(l).spot || {})[s.id], pray = s.kind === "pray";
+  return `<div class="lans lansl"><div class="lahd"><b>${pray ? "Prayer requests" : "Answers"}</b><span>${all.length}${total && !pray ? " of " + total : ""}</span><span class="sp"></span><button class="lswb" data-a="lshowall" data-l="${l.id}" data-s="${esc(s.id)}" aria-pressed="${allOn}"><span class="swt" aria-hidden="true"></span>Show all on TV</button></div>
+   ${all.map(a => { const on = allOn || shown.includes(a.author); return `<div class="lan2${on ? " on" : ""}">${av(a.author)}<div class="lanb"><b>${esc(nameOf(a.author))}${a.anon ? ` <span class="lhid">name hidden from group</span>` : ""}</b><p>${esc(a.body)}</p></div><span class="lanbt">${pray ? "" : `<button class="ltv lsp${spot === a.author ? " on" : ""}" data-a="lspot" data-l="${l.id}" data-s="${esc(s.id)}" data-u="${esc(a.author)}" aria-pressed="${spot === a.author}" aria-label="${spot === a.author ? "Take out of the spotlight" : "Put in the spotlight on the TV"}">${LTI.star}${spot === a.author ? "Spotlight" : ""}</button>`}<button class="ltv" data-a="lshow" data-l="${l.id}" data-s="${esc(s.id)}" data-u="${esc(a.author)}" aria-pressed="${on}" aria-label="${on ? "Take off the TV" : "Show on the TV"}">${LIC.tv}${on ? "On TV" : "Show"}</button></span></div>`; }).join("") || `<p class="tip" style="margin:4px 0 0">${pray ? "Prayer requests" : "Answers"} will appear here as people send them.</p>`}</div>`;
+}
+function lAggHTML(l, s) {
+  if (lMode(s) === "poll") { const o = lPoll(l, s), tot = o.reduce((a, x) => a + x[1], 0); return `<div class="lagg">${o.map(([x, c]) => `<div class="lbarx"><span>${esc(x)}</span><i><b style="width:${tot ? Math.round(c / tot * 100) : 0}%"></b></i><em>${c}</em></div>`).join("")}</div>`; }
+  const w = lCloud(l, s).sort((a, b) => b[1] - a[1]); return w.length ? `<div class="lagg lwc">${w.map(([x, c]) => `<span>${esc(x)}${c > 1 ? ` <em>×${c}</em>` : ""}</span>`).join("")}</div>` : `<p class="tip" style="margin:4px 0 0">No words yet.</p>`;
 }
 function lAnswersHTML(l, s, mode) {
   if (isLeader() && mode === "live" && l.status === "live") return lLeadAnswersHTML(l, s);
   const all = lAnsList(l, s), mine = ME && (LANS[lAnsKey(l.id, s.id)] || {})[ME.id];
   const can = l.status !== "draft" && mode !== "preview" && !lClosed(l);
   const reveal = isLeader() || !!mine || l.status === "done" || mode === "preview";
+  const md = lMode(s);
+  if (md !== "text") {
+    const box = !can ? "" : md === "poll" ? `<input type="hidden" class="lansin"><div class="lpoll">${lOpts(s).map(o => `<button class="lpo${mine && mine.body === o ? " on" : ""}" data-a="lpick" data-l="${l.id}" data-s="${esc(s.id)}" data-o="${esc(o)}" aria-pressed="${!!(mine && mine.body === o)}">${esc(o)}</button>`).join("")}</div>`
+      : `<div class="lansf2"><div class="lwrow"><input class="field lansin" maxlength="30" placeholder="${mine ? "Change your word…" : "One word or a short phrase"}" aria-label="Your word" value="${mine ? esc(mine.body) : ""}"><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${LIC.send}${mine ? "Update" : "Send"}</button></div>${s.ref ? `<div class="lwtap" data-lw="${esc(s.ref)}" data-to="${+s.to || 0}"></div>` : ""}</div>`;
+    return `<div class="lans">${box}<div class="lbl">${md === "poll" ? "Votes" : "Words"} · ${all.length} · no names shown</div>${reveal ? lAggHTML(l, s) : `<p class="tip lwait">You’ll see the results after you ${md === "poll" ? "vote" : "send yours"}.</p>`}</div>`;
+  }
   const row = a => `<div class="lan">${lNameHidden(s, a) ? "" : `<b>${esc(nameOf(a.author))}</b>${lBadge(a.author)} `}${esc(a.body)}${ME && a.author !== ME.id && !isLeader() ? `<button class="lrep" data-a="report" data-k="answer" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Report this answer">Report</button>` : ""}${isLeader() && ME && a.author !== ME.id ? `<button class="lrep" data-a="ansdel" data-id="${esc(a.lesson_id + "|" + a.step_id + "|" + a.author)}" aria-label="Remove this answer">Remove</button>` : ""}</div>`;
   const anonSw = s.anon ? `<span class="lanonx">Names are hidden for this question</span>` : LANON_OFF ? "" : `<button class="lswb" data-a="lanon" aria-pressed="${mine ? !!mine.anon : LANON_PREF}"><span class="swt" aria-hidden="true"></span>Hide my name from the group</button>`;
-  const box = can ? `<div class="lansf2"><textarea class="field lansin" rows="3" maxlength="1000" placeholder="${mine ? "Change your answer…" : "Your answer…"}" aria-label="Your answer">${mine ? esc(mine.body) : ""}</textarea><div class="lansr">${anonSw}<span class="sp"></span><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${LIC.send}${mine ? "Update" : "Send"}</button></div></div>` : lClosed(l) ? `<p class="tip">Answers closed on ${esc(new Date(lOpenUntil(l)).toLocaleDateString())}.</p>` : "";
+  const box = can ? `<div class="lansf2"><textarea class="field lansin" rows="3" maxlength="1000" placeholder="${s.kind === "pray" ? (mine ? "Change your prayer request…" : "A prayer request…") : mine ? "Change your answer…" : "Your answer…"}" aria-label="${s.kind === "pray" ? "Your prayer request" : "Your answer"}">${mine ? esc(mine.body) : ""}</textarea><div class="lansr">${anonSw}<span class="sp"></span><button class="btn" data-a="lanswer" data-l="${l.id}" data-s="${esc(s.id)}">${LIC.send}${mine ? "Update" : "Send"}</button></div></div>` : lClosed(l) ? `<p class="tip">Answers closed on ${esc(new Date(lOpenUntil(l)).toLocaleDateString())}.</p>` : "";
   return `<div class="lans">${box}<div class="lbl">Answers · ${all.length}${s.anon ? " · names hidden" : ""}</div>
    ${reveal ? (all.map(row).join("") || `<p class="tip" style="margin:4px 0 0">No answers yet.</p>`) : `<p class="tip lwait">You’ll see everyone’s answers after you send yours.</p>`}</div>`;
 }
@@ -2255,19 +2269,22 @@ function lessonCardHTML(v) {
   const banner = mode === "preview" ? `<div class="lbanner">Preview: this is what your group will see. <button data-a="lprevend">Back to editing</button></div>` : mode === "review" ? `<div class="lbanner">Going through the lesson again. <button data-a="lrevend">Close</button></div>` : "";
   const nav = (mode !== "live" || lead) ? `<div class="lnav">${i > 0 ? `<button class="btn ghost" data-a="lstep" data-d="-1">Back</button>` : `<span></span>`}<span class="sp"></span>${lead ? `<button class="chip" data-a="lpres">Presenter view</button><button class="chip" data-a="lend">End lesson</button>` : ""}${i < n - 1 ? `<button class="btn" data-a="lstep" data-d="1">Next</button>` : lead ? "" : `<span></span>`}</div>` : `<div class="lnav"><span class="tip" style="margin:0">${esc(nameOf(l.author))} moves the lesson forward.</span><span class="sp"></span><button class="chip" data-a="lpres">Presenter view</button></div>`;
   const priv = lead && LPRIV[l.id] && LPRIV[l.id][s.id] ? `<div class="lpriv"><b>Your private note</b> ${esc(LPRIV[l.id][s.id])}</div>` : "";
-  return `${head}${banner}<div class="wb lbody">${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s)}${priv}${s.kind === "q" && s.collect ? lAnswersHTML(l, s, mode) : ""}${nav}</div>`;
+  return `${head}${banner}<div class="wb lbody">${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s, l)}${priv}${lCollects(s) ? lAnswersHTML(l, s, mode) : ""}${nav}</div>`;
 }
-function lBodyHTML(s) {
+function lBodyHTML(s, l) {
   let h = s.body ? `<p class="lbtx">${esc(s.body).replace(/\n/g, "<br>")}</p>` : "";
-  if (s.kind === "ref" && s.target) h += `<blockquote class="lquote" data-lref="${esc(s.target)}"><b>${esc(lRefLabel(s.target) || s.target)}</b><span>…</span></blockquote>`;
+  const p = lRef(s.ref), hl = l && (lMeta(l).hl || {})[s.id];
+  if (l && p && (+s.to > p[2] || (hl && Object.keys(hl).some(k => k[0] === "a")))) h += `<blockquote class="lquote lpass" data-l="${esc(l.id)}" data-s="${esc(s.id)}"><b>${esc(lRefLabel(s.ref))}</b><span>…</span></blockquote>`;
+  if (s.kind === "ref" && s.target) h += +s.tto > (lRef(s.target) || [])[2] ? `<blockquote class="lquote lpass2" data-lref="${esc(s.target)}" data-to="${+s.tto}"><b>${esc(refLabel(lRef(s.target)[0], lRef(s.target)[1], lRef(s.target)[2], +s.tto))}</b><span>…</span></blockquote>` : `<blockquote class="lquote" data-lref="${esc(s.target)}"><b>${esc(lRefLabel(s.target) || s.target)}</b><span>…</span></blockquote>`;
   if (s.kind === "img" && /^https:\/\/\S+$/.test(s.img || "")) h += `<img class="limg" src="${esc(s.img)}" alt="${esc(s.title || "Lesson picture")}" loading="lazy" referrerpolicy="no-referrer">`;
   return h;
 }
 async function lessonAfterRender(host) {
   for (const q of $$(".lquote[data-lref]", host || document)) {
     const p = lRef(q.dataset.lref); const sp = $("span", q); if (!p || !sp) continue;
-    try { const K = await book(p[0]); sp.textContent = (K.BSB[p[1] - 1] || [])[p[2] - 1] || ""; } catch (e) { sp.textContent = ""; }
+    try { const K = await book(p[0]), ch = K.BSB[p[1] - 1] || [], to = Math.min(+q.dataset.to || p[2], ch.length, p[2] + 11); sp.textContent = to > p[2] ? Array.from({ length: to - p[2] + 1 }, (_, k) => `${p[2] + k} ${ch[p[2] + k - 1] || ""}`).join(" ") : ch[p[2] - 1] || ""; } catch (e) { sp.textContent = ""; }
   }
+  lHlFill(host);
 }
 /* ---------- editor ---------- */
 function lessonEditorHTML(l) {
@@ -2278,11 +2295,14 @@ function lessonEditorHTML(l) {
     if (!open) return head + `</div>`;
     return head + `<div class="lsrb">
       <label class="lfl">Kind<select class="field" data-lf="kind" data-s="${esc(s.id)}">${Object.entries(LKINDS).map(([k, [n]]) => `<option value="${k}"${k === s.kind ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <div class="lfl">Verse <span class="lrefv">${esc(s.ref ? lRefLabel(s.ref) : "None")}</span><div class="lverse">${s.ref !== `${S.b}.${S.c}.${S.v || 1}` ? `<button class="chip" data-a="lsetref" data-s="${esc(s.id)}">Move to ${esc(refLabel(S.b, S.c, S.v || 1))}</button>` : ""}${s.ref ? `<button class="chip" data-a="lclrref" data-s="${esc(s.id)}">No verse</button>` : ""}</div></div>
+      <div class="lfl">Verse <span class="lrefv">${esc(s.ref ? (+s.to > lRef(s.ref)[2] ? refLabel(lRef(s.ref)[0], lRef(s.ref)[1], lRef(s.ref)[2], +s.to) : lRefLabel(s.ref)) : "None")}</span><div class="lverse">${s.ref ? `<label class="lthru">through verse <input class="field" type="number" inputmode="numeric" data-lf="to" data-s="${esc(s.id)}" value="${+s.to > lRef(s.ref)[2] ? +s.to : ""}" min="${lRef(s.ref)[2] + 1}" max="${lRef(s.ref)[2] + 11}" placeholder="${lRef(s.ref)[2]}" aria-label="Through verse"></label>` : ""}${s.ref !== `${S.b}.${S.c}.${S.v || 1}` ? `<button class="chip" data-a="lsetref" data-s="${esc(s.id)}">Move to ${esc(refLabel(S.b, S.c, S.v || 1))}</button>` : ""}${s.ref ? `<button class="chip" data-a="lclrref" data-s="${esc(s.id)}">No verse</button>` : ""}</div></div>
       <label class="lfl">${s.kind === "q" ? "Question" : "Title"}<input class="field" data-lf="title" data-s="${esc(s.id)}" value="${esc(s.title || "")}" maxlength="140"></label>
       <label class="lfl">${s.kind === "q" ? "Note for the group (optional)" : "What you'll say"}<textarea class="field" rows="3" data-lf="body" data-s="${esc(s.id)}" maxlength="1500">${esc(s.body || "")}</textarea></label>
-      ${s.kind === "ref" ? `<label class="lfl">Verse to show<input class="field" data-lf="target" data-s="${esc(s.id)}" value="${esc(s.target ? lRefLabel(s.target) : "")}" placeholder="Ezekiel 36:26"></label>` : ""}
+      ${s.kind === "ref" ? `<label class="lfl">Passage to compare<input class="field" data-lf="target" data-s="${esc(s.id)}" value="${esc(s.target ? (+s.tto > lRef(s.target)[2] ? refLabel(lRef(s.target)[0], lRef(s.target)[1], lRef(s.target)[2], +s.tto) : lRefLabel(s.target)) : "")}" placeholder="Numbers 21:4-9"><small class="lhelp">Shown side by side with this step’s verse on the TV</small></label>` : ""}
       ${s.kind === "img" ? `<label class="lfl">Picture link (https://…)<input class="field" data-lf="img" data-s="${esc(s.id)}" value="${esc(s.img || "")}" placeholder="https://…/map.jpg" inputmode="url"></label>` : ""}
+      ${s.kind === "q" ? `<div class="lfl">Answers<div class="segs lmodes" role="group" aria-label="How people answer">${[["text", "Written"], ["word", "One word"], ["poll", "Choices"]].map(([m, t]) => `<button data-a="lmode" data-s="${esc(s.id)}" data-m="${m}" aria-pressed="${s.collect !== false && lMode(s) === m}">${t}</button>`).join("")}</div><small class="lhelp">${lMode(s) === "word" ? "Shows as a word cloud on the TV, without names." : lMode(s) === "poll" ? "Shows as bars on the TV, without names." : "The leader picks which answers show on the TV."}</small></div>
+      ${lMode(s) === "poll" ? `<label class="lfl">Choices, one per line (up to 6)<textarea class="field" rows="4" data-lf="opts" data-s="${esc(s.id)}" maxlength="400">${esc(lOpts(s).join("\n"))}</textarea></label>` : ""}` : ""}
+      ${s.kind === "pray" ? `<div class="lchk"><div class="lrow2"><button class="tg" data-a="ltog" data-k="collect" data-s="${esc(s.id)}" aria-pressed="${!!s.collect}" aria-label="Take prayer requests"></button>Take prayer requests on phones</div></div><label class="lfl">Next week’s reading (optional)<input class="field" data-lf="next" data-s="${esc(s.id)}" value="${esc(s.next || "")}" maxlength="60" placeholder="John 4"></label>` : ""}
       ${s.kind === "q" ? `<div class="lchk"><div class="lrow2"><button class="tg" data-a="ltog" data-k="collect" data-s="${esc(s.id)}" aria-pressed="${!!s.collect}" aria-label="Collect answers"></button>Collect answers on phones</div><div class="lrow2"><button class="tg" data-a="ltog" data-k="anon" data-s="${esc(s.id)}" aria-pressed="${!!s.anon}" aria-label="Hide names"></button>Hide names on answers</div></div>` : ""}
       <label class="lfl">Private note, only for you<textarea class="field" rows="2" data-lf="priv" data-s="${esc(s.id)}" maxlength="1500" placeholder="Reminders, illustrations…">${esc(priv[s.id] || "")}</textarea></label>
       <div class="lsra"><button class="ib" data-a="lmove" data-s="${esc(s.id)}" data-d="-1" aria-label="Move up"${i ? "" : " disabled"}>${IC.up}</button><button class="ib" data-a="lmove" data-s="${esc(s.id)}" data-d="1" aria-label="Move down"${i < l.steps.length - 1 ? "" : " disabled"}>${IC.down}</button><span class="sp"></span><button class="chip" data-a="ldelstep" data-s="${esc(s.id)}">Remove step</button></div></div></div>`;
@@ -2309,7 +2329,10 @@ document.addEventListener("input", e => {
   if (f === "ltitle") { l.title = t.value.trim().slice(0, 120) || "Untitled lesson"; lessonSaveSoon(l); return; }
   const s = l.steps.find(x => x.id === t.dataset.s); if (!s) return;
   if (f === "priv") { (LPRIV[l.id] ||= {})[s.id] = t.value.slice(0, 1500); if (!t.value) delete LPRIV[l.id][s.id]; lessonSaveSoon(l); return; }
-  if (f === "target") { const r = parseRef(t.value.trim()); s.target = r && r.v ? `${r.b}.${r.c}.${r.v}` : ""; lessonSaveSoon(l); return; }
+  if (f === "target") { const pp = parsePassage(passageFromText(t.value.trim()) || ""), r = pp && pp.v ? null : parseRef(t.value.trim()); if (pp && pp.v) { s.target = `${pp.b}.${pp.c}.${pp.v}`; s.tto = pp.v2 > pp.v ? pp.v2 : 0; } else { s.target = r && r.v ? `${r.b}.${r.c}.${r.v}` : ""; s.tto = 0; } lessonSaveSoon(l); return; }
+  if (f === "to") { const p = lRef(s.ref), n = parseInt(t.value, 10); s.to = p && n > p[2] ? Math.min(n, p[2] + 11) : 0; lessonSaveSoon(l); return; }
+  if (f === "opts") { s.opts = t.value.split("\n").map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 6); lessonSaveSoon(l); return; }
+  if (f === "next") { s.next = t.value.trim().slice(0, 60); lessonSaveSoon(l); return; }
   if (f === "kind") return;
   s[f] = t.value.slice(0, f === "body" ? 1500 : f === "img" ? 500 : 140);
   if (f === "title") { const b = t.closest(".lsr") && $(".lsrh b", t.closest(".lsr")); if (b) b.textContent = s.title || "Untitled step"; }
@@ -2331,19 +2354,196 @@ function renderLessonBar() {
   const nA = s && s.kind === "q" ? Object.keys(LANS[lAnsKey(v.l.id, s.id)] || {}).length : -1;
   bar.innerHTML = `<span class="lbchip">${lIcon(s ? s.kind : "point")}Step ${v.i + 1} of ${v.l.steps.length}</span><span class="lbn">${nA >= 0 ? `${nA} answer${nA === 1 ? "" : "s"}` : esc(nameOf(v.l.author))}${IC.up}</span><span class="lbt">${esc(s ? (s.title || LKINDS[s.kind][0]) : v.l.title)}</span>`;
 }
-/* ---------- presenter ---------- */
-function renderPresenter() {
-  let el = $("#pres"); const v = lessonView() || (LEDIT && LESSONS[LEDIT] ? { l: LESSONS[LEDIT], i: Math.max(0, LESSONS[LEDIT].steps.findIndex(s => s.id === LSEL)), mode: "preview" } : null);
-  if (!LPRES || !v) { if (el) el.remove(); LPRES = false; return; }
-  if (!el) { el = document.createElement("div"); el.id = "pres"; el.className = "pres"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Presenter view"); document.body.append(el); }
-  const { l, i } = v, s = l.steps[i] || {}, p = lRef(s.ref), g = GROUPS.find(x => x.id === GID) || {}, ctl = isLeader();
-  const n = Object.keys(PEERS || {}).length;
-  el.innerHTML = `<header><img src="icon.svg" alt="" width="36" height="36"><b>${esc(l.title)}</b><span class="pp">${esc(l.passage ? lPassageLabel(l.passage) : "")}</span><span class="sp"></span>${lDots(l.steps.length, i)}<span class="pcnt">${i + 1} of ${l.steps.length}</span><button class="ib" data-a="lpresx" aria-label="Close presenter view">${IC.x}</button></header>
-   <main><section class="pv">${p ? `<div class="pr">${esc(lRefLabel(s.ref).toUpperCase())}</div><p class="pt" data-pv="${esc(s.ref)}">…</p>` : `<div class="pr">${esc(l.title.toUpperCase())}</div>`}</section>
-   <section class="ps"><span class="ltag">${lIcon(s.kind || "point")}${esc((LKINDS[s.kind] || LKINDS.point)[0])}</span><h2>${esc(s.title || "")}</h2>${s.body ? `<p>${esc(s.body).replace(/\n/g, "<br>")}</p>` : ""}${s.kind === "ref" && s.target ? `<h3>${esc(lRefLabel(s.target))}</h3><p class="pq" data-pv="${esc(s.target)}">…</p>` : ""}${s.kind === "img" && /^https:\/\//.test(s.img || "") ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ""}${s.kind === "q" && s.collect ? (() => { const all = lAnsList(l, s), sh = lShown(l, s), pick = sh === "all" ? all : all.filter(a => sh.includes(a.author)); return `<p class="pcount">${all.length} ${all.length === 1 ? "person has" : "people have"} answered${pick.length ? (sh === "all" ? ":" : " · answers the leader chose:") : ""}</p>${pick.length ? `<div class="pans">${pick.slice(0, 6).map(a => `<div class="pan2">${s.anon || a.anon ? "" : `<b>${esc(nameOf(a.author))}</b>`}<span>${esc(a.body)}</span></div>`).join("")}</div>` : ""}`; })() : ""}</section></main>
-   <footer>${g.code ? `<span class="pqr">${qrSVG(inviteLink(g.code))}</span><span class="pjoin"><b>Scan to join on your phone</b><span>or go to <b>${esc(location.host)}</b> · code <b>${esc(g.code)}</b></span></span>` : `<span>Join on your phone:</span><b>${esc(location.host)}</b>`}<span class="sp"></span><span>${n} here now</span>${ctl && v.mode === "live" ? `<button class="pbn" data-a="lstep" data-d="-1" aria-label="Previous step">${IC.up}</button><button class="pbn" data-a="lstep" data-d="1" aria-label="Next step">${IC.down}</button>` : ""}</footer>`;
-  $$("[data-pv]", el).forEach(async x => { const q = lRef(x.dataset.pv); if (!q) return; try { const K = await book(q[0]); x.textContent = (K.BSB[q[1] - 1] || [])[q[2] - 1] || ""; } catch (e) { x.textContent = ""; } });
+/* ---------- v3.3 presenting: slide data, TV link, remote tools ---------- */
+// What the TV shows apart from the lesson itself. Only the leader's device changes these.
+const LTV = { cover: false, blank: false, scale: 1 };
+let LHL = false, TVC = null, TV_T = 0, TV_QR = { k: "", svg: "" };
+const lCollects = s => !!s && (s.kind === "q" || s.kind === "pray") && !!s.collect;
+const lMode = s => s && s.kind === "q" ? (s.mode === "word" || s.mode === "poll" ? s.mode : "text") : "text";
+const lOpts = s => (Array.isArray(s.opts) ? s.opts : []).map(o => String(o || "").trim()).filter(Boolean).slice(0, 6);
+const lWordKey = w => String(w || "").toLowerCase().replace(/[“”"‘’'.,;:!?()]/g, "").replace(/\s+/g, " ").trim();
+function lCloud(l, s) {
+  const c = {}; for (const a of lAnsList(l, s)) { const k = lWordKey(a.body).slice(0, 30); if (k) c[k] = (c[k] || 0) + 1; }
+  const sorted = Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24), out = [];
+  sorted.forEach((w, k) => k % 2 ? out.push(w) : out.unshift(w));   // biggest words land in the middle
+  return out;
 }
+function lPoll(l, s) { const o = lOpts(s), c = o.map(() => 0); for (const a of lAnsList(l, s)) { const k = o.indexOf(String(a.body).trim()); if (k >= 0) c[k]++; } return o.map((x, k) => [x, c[k]]); }
+// A passage for the screen: verse numbers, words and which words are highlighted.
+async function lPass(ref, to, key, hl) {
+  const p = lRef(ref); if (!p) return null;
+  let K; try { K = await book(p[0]); } catch (e) { return null; }
+  const ch = (K.BSB || [])[p[1] - 1] || []; if (!ch.length) return null;
+  const end = Math.max(p[2], Math.min(+to || p[2], ch.length, p[2] + 11)), items = [];
+  for (let v = p[2]; v <= end; v++) items.push({ v, t: String(ch[v - 1] || "").replace(/<[^>]*>/g, "").replace(/¶/g, "").trim(), hl: ((hl || {})[key + v] || []).slice(0, 200) });
+  return { label: end > p[2] ? refLabel(p[0], p[1], p[2], end) : refLabel(p[0], p[1], p[2]), items };
+}
+const lPerson = (uid, anon) => anon ? {} : { name: uid === (ME && ME.id) ? fullName(PROF) : nameOf(uid), ini: initials(uid === (ME && ME.id) ? fullName(PROF) : nameOf(uid)) || "?", col: pcolor(uid) };
+function lPresView() { return lessonView() || (LEDIT && LESSONS[LEDIT] ? { l: LESSONS[LEDIT], i: Math.max(0, LESSONS[LEDIT].steps.findIndex(s => s.id === LSEL)), mode: "preview" } : null); }
+async function lSlide(v) {
+  const { l, i } = v, s = l.steps[i] || {}, m = lMeta(l), g = GROUPS.find(x => x.id === GID) || {}, hl = (m.hl || {})[s.id] || {};
+  if (g.code && TV_QR.k !== g.code) TV_QR = { k: g.code, svg: qrSVG(inviteLink(g.code, g)) };
+  const kn = (LKINDS[s.kind] || LKINDS.point)[0];
+  const d = { v: 1, title: l.title, passage: l.passage ? lPassageLabel(l.passage) : "", i, n: l.steps.length, scale: LTV.scale, blank: LTV.blank, cover: LTV.cover,
+    here: Object.keys(PEERS || {}).length || lHere().length + 1,
+    join: { host: location.host, code: g.code || "", qr: g.code ? TV_QR.svg : "" },
+    lobby: { group: g.name || "", date: new Date().toLocaleDateString(undefined, { month: "long", day: "numeric" }), people: [...new Set([...(ME ? [ME.id] : []), ...lHere()])].slice(0, 12).map(u => lPerson(u)) },
+    step: { kind: s.kind, label: s.kind === "q" ? (lMode(s) === "word" ? "One word" : lMode(s) === "poll" ? "Poll" : "Question") + (s.ref ? " · " + lRefLabel(s.ref) : "") : kn, title: s.title || kn, body: s.body || "" } };
+  if (LHL && isLeader()) d.hlBy = fullName(PROF);
+  if (s.ref) d.verses = await lPass(s.ref, s.to, "a", hl);
+  if (s.kind === "ref" && s.target) { const b = await lPass(s.target, s.tto, "b", hl); if (b) { d.compare = { a: d.verses || { label: "", items: [] }, b }; d.verses = null; } }
+  if (lCollects(s)) {
+    const all = lAnsList(l, s), shown = lShown(l, s), spot = (m.spot || {})[s.id];
+    const pick = all.filter(a => shown === "all" || shown.includes(a.author) || a.author === spot);
+    const people = (a, anyName) => ({ ...lPerson(a.author, s.anon || a.anon || !anyName), body: String(a.body).slice(0, 300), spot: a.author === spot });
+    if (s.kind === "pray") { if (pick.length || s.next) d.pray = { list: pick.slice(0, 7).map(a => people(a, true)), next: s.next || "" }; }
+    else if (lMode(s) === "word") d.cloud = { count: all.length, words: lCloud(l, s) };
+    else if (lMode(s) === "poll") d.poll = { count: all.length, opts: lPoll(l, s) };
+    else d.answers = { count: all.length, total: Math.max(all.length, lHere().length), list: pick.slice(0, 7).map(a => people(a, true)) };
+  } else if (s.kind === "pray" && s.next) d.pray = { list: [], next: s.next };
+  if (s.kind === "img" && /^https:\/\/\S+$/.test(s.img || "")) d.img = s.img;
+  return d;
+}
+/* the leader's own screen (a computer plugged into the TV) */
+let PRES_TOK = 0;
+async function renderPresenter() {
+  let el = $("#pres"); const v = lPresView();
+  if (!LPRES || !v) { if (el) el.remove(); LPRES = false; document.body.classList.remove("preson"); return; }
+  if (!el) { el = document.createElement("div"); el.id = "pres"; el.className = "pres2"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Presenter view"); document.body.append(el); }
+  document.body.classList.add("preson");
+  const tok = ++PRES_TOK, d = await lSlide(v); if (tok !== PRES_TOK || !LPRES) return;
+  const ctl = isLeader() && v.mode === "live";
+  el.innerHTML = fsSlideHTML(d) + `<div class="presctl"><button class="ib" data-a="lpresx" aria-label="Close presenter view">${IC.x}</button>${ctl ? `<button class="ib" data-a="lstep" data-d="-1" aria-label="Previous step">${LIC.back}</button><button class="ib" data-a="lstep" data-d="1" aria-label="Next step">${LIC.chev}</button>` : v.mode === "preview" ? `<button class="ib" data-a="lprevstep" data-d="-1" aria-label="Previous step">${LIC.back}</button><button class="ib" data-a="lprevstep" data-d="1" aria-label="Next step">${LIC.chev}</button>` : ""}</div>`;
+}
+/* the TV link: a TV opens fellowscript.org/tv, shows a code, and this device sends it each slide */
+function tvPush(now) {
+  if (!TVC || !TVC.ok) return;
+  clearTimeout(TV_T); TV_T = setTimeout(async () => {
+    const v = lPresView(); if (!v || !TVC || !TVC.ok) return;
+    const d = await lSlide(v); if (!TVC || !TVC.ok) return;
+    TVC.ch.send({ type: "broadcast", event: "m", payload: { t: "slide", sid: TVC.sid, d } });
+    TVC.sent = Date.now();
+  }, now ? 0 : 160);
+}
+setInterval(() => { if (TVC && TVC.ok && Date.now() - (TVC.sent || 0) > 20000) tvPush(true); if (TVC && TVC.ok && TVC.heard && Date.now() - TVC.heard > 60000 && !TVC.lost) { TVC.lost = true; lessonRefresh(); } }, 5000);
+function tvOv(msg) {
+  openOv(`<div class="tvov"><div class="tvico">${LIC.tv}</div><h2>Show on a TV</h2>
+    <ol class="tvsteps"><li>On the TV, projector or church laptop, open <b>${esc(location.host)}/tv</b></li><li>Type the 6-digit code it shows</li></ol>
+    <input class="field tvcode" id="tvcode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="TV code">
+    <p class="obmsg" id="tvmsg">${esc(msg || "")}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="ltvgo">Connect</button><button class="btn ghost" data-a="lpres">Use this screen instead</button></div>
+    <p class="tip" style="margin-top:12px">Your phone becomes the remote. Nothing to sign in to on the TV.</p></div>`);
+  setTimeout(() => { const c = $("#tvcode", dlg); if (c) c.focus(); }, 60);
+}
+async function tvConnect(code) {
+  if (TVC) tvOff(true);
+  const sid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) + "";
+  const ch = SB.channel("tv-" + code, { config: { broadcast: { self: false } } });
+  const me = { code, ch, sid, ok: false, heard: 0 };
+  TVC = me;
+  return await new Promise(res => {
+    let tries = 0, iv = 0, fin = false;
+    const end = ok => { if (fin) return; fin = true; clearInterval(iv); if (!ok) { try { SB.removeChannel(ch); } catch (e) {} if (TVC === me) TVC = null; } res(ok); };
+    ch.on("broadcast", { event: "m" }, ({ payload: p }) => {
+      if (!p || TVC !== me) return;
+      if (p.t === "ok" && p.sid === sid) { me.ok = true; me.heard = Date.now(); me.lost = false; end(true); }
+      else if (p.t === "alive" && p.sid === sid) { me.heard = Date.now(); if (me.lost) { me.lost = false; lessonRefresh(); tvPush(true); } }
+      else if (p.t === "busy" && p.sid !== sid && !me.ok) end(false);
+    }).subscribe(st => {
+      if (st !== "SUBSCRIBED") { if (/CHANNEL_ERROR|TIMED_OUT|CLOSED/.test(st)) end(false); return; }
+      const ping = () => { if (++tries > 10) return end(false); ch.send({ type: "broadcast", event: "m", payload: { t: "pair", sid, name: PROF ? fullName(PROF) : "" } }); };
+      ping(); iv = setInterval(ping, 800);
+    });
+    setTimeout(() => end(false), 12000);
+  });
+}
+function tvOff(quiet) {
+  if (!TVC) return; const c = TVC; TVC = null;
+  try { c.ch.send({ type: "broadcast", event: "m", payload: { t: "bye", sid: c.sid } }); } catch (e) {}
+  setTimeout(() => { try { SB.removeChannel(c.ch); } catch (e) {} }, 400);
+  if (!quiet) { toast("The TV is disconnected"); lessonRefresh(); }
+}
+/* tools on the leader's console */
+function lToolsHTML(l, s) {
+  const tv = TVC && TVC.ok, hasText = !!(s && (s.ref || (s.kind === "ref" && s.target)));
+  const b = (a, ic, t, on, dis) => `<button class="ltool${on ? " on" : ""}" data-a="${a}" aria-pressed="${!!on}"${dis ? " disabled" : ""}>${ic}<span>${t}</span></button>`;
+  return `<div class="ltvbar">${tv ? `<span class="ltvst${TVC.lost ? " lost" : ""}">${LIC.tv}${TVC.lost ? "TV not answering" : "On the TV"}</span><button class="linkb" data-a="ltvoff">Disconnect</button>` : `<button class="lfb" data-a="ltv">${LIC.tv}Show on a TV</button><button class="linkb" data-a="lpres">or this screen</button>`}</div>
+   <div class="ltools">${b("lhl", LTI.hl, "Highlight", LHL, !hasText)}${b("ltvcover", LTI.title, "Title", LTV.cover)}${b("ltvblank", LTI.blank, "Blank", LTV.blank)}<span class="ltsz"><button class="ltool" data-a="ltvsize" data-d="-1" aria-label="Smaller text on the TV">A−</button><button class="ltool" data-a="ltvsize" data-d="1" aria-label="Bigger text on the TV">A+</button></span></div>
+   ${LHL && hasText ? `<div class="lhlbox" data-l="${l.id}" data-s="${esc(s.id)}"><p class="tip" style="margin:0 0 6px">Tap words to light them up on the TV. Tap again to clear.</p><div class="lhlt" data-hl="1">…</div><button class="linkb" data-a="lhlclear">Clear all</button></div>` : ""}`;
+}
+const LTI = {
+  hl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14"/><path d="M8 15l7.5-9.5 3 2.4L11 17.4H8z"/></svg>',
+  title: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 10h9M7.5 14h5"/></svg>',
+  blank: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M4 5l16 12"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>'
+};
+// Fill the highlight word picker on the console, and the passage with highlights on members' phones.
+async function lHlFill(host) {
+  for (const box of $$(".lhlbox", host || document)) {
+    const l = LESSONS[box.dataset.l], s = l && l.steps.find(x => x.id === box.dataset.s), t = $(".lhlt", box); if (!s || !t) continue;
+    const hl = (lMeta(l).hl || {})[s.id] || {};
+    const parts = [["a", s.ref, s.to], ...(s.kind === "ref" && s.target ? [["b", s.target, s.tto]] : [])];
+    let h = "";
+    for (const [k, r, to] of parts) { const p = await lPass(r, to, k, hl); if (!p) continue; h += `<div class="lhlp"><b>${esc(p.label)}</b>${p.items.map(it => `<sup>${it.v}</sup>` + it.t.split(/\s+/).filter(Boolean).map((w, j) => `<button class="lhw${it.hl.includes(j) ? " on" : ""}" data-a="lhlw" data-k="${k}${it.v}" data-w="${j}">${esc(w)}</button>`).join(" ")).join(" ")}</div>`; }
+    t.innerHTML = h || "No verse text for this step.";
+  }
+  for (const w of $$(".lwtap[data-lw]", host || document)) {
+    if (w.dataset.done) continue; w.dataset.done = 1;
+    const p = await lPass(w.dataset.lw, w.dataset.to, "x", {}); if (!p) continue;
+    const seen = new Set(), ws = [];
+    for (const it of p.items) for (const x of it.t.split(/\s+/)) { const k = lWordKey(x); if (k.length > 2 && !seen.has(k)) { seen.add(k); ws.push(k); } }
+    w.innerHTML = `<span class="tip" style="margin:0">Or tap a word:</span>` + ws.slice(0, 40).map(x => `<button class="lwt" data-a="lwordtap" data-w="${esc(x)}">${esc(x)}</button>`).join("");
+  }
+  for (const q of $$(".lpass[data-l]", host || document)) {
+    const l = LESSONS[q.dataset.l], s = l && l.steps.find(x => x.id === q.dataset.s); if (!s) continue;
+    const p = await lPass(s.ref, s.to, "a", (lMeta(l).hl || {})[s.id] || {}); if (!p) { q.remove(); continue; }
+    q.innerHTML = `<b>${esc(p.label)}</b><span>${p.items.map(it => `<sup>${it.v}</sup>` + it.t.split(/\s+/).filter(Boolean).map((w, j) => it.hl.includes(j) ? `<mark>${esc(w)}</mark>` : esc(w)).join(" ")).join(" ")}</span>`;
+  }
+}
+let LHL_T = 0;
+async function presAction(a, d, t) {
+  switch (a) {
+    case "ltv": tvOv(); return true;
+    case "ltvgo": {
+      const c = (($("#tvcode", dlg) || {}).value || "").replace(/\D/g, "");
+      if (c.length !== 6) { const m = $("#tvmsg", dlg); if (m) m.textContent = "Type the 6 numbers shown on the TV."; return true; }
+      t.disabled = true; t.textContent = "Connecting…";
+      const ok = await tvConnect(c);
+      if (!ok) { tvOv("No TV answered with that code. Check the numbers on the TV and try again."); return true; }
+      closeOv(); toast("Connected. Your phone is the remote."); LPRES = false; renderPresenter();
+      if (lessonLive() && lessonLive().at === 0) LTV.cover = true;
+      tvPush(true); lessonRefresh(); return true;
+    }
+    case "ltvoff": tvOff(); return true;
+    case "lhl": LHL = !LHL; lessonRefresh(); tvPush(); return true;
+    case "ltvcover": LTV.cover = !LTV.cover; if (LTV.cover) LTV.blank = false; lessonRefresh(); tvPush(true); return true;
+    case "ltvblank": LTV.blank = !LTV.blank; lessonRefresh(); tvPush(true); return true;
+    case "ltvsize": LTV.scale = Math.max(.8, Math.min(1.4, Math.round((LTV.scale + .1 * +d.d) * 10) / 10)); toast(`TV text ${Math.round(LTV.scale * 100)}%`); if (LPRES) renderPresenter(); tvPush(true); return true;
+    case "lhlw": case "lhlclear": {
+      const box = t.closest(".lhlbox"); if (!box) return true; const l = LESSONS[box.dataset.l], sid = box.dataset.s; if (!l) return true;
+      const all = { ...(lMeta(l).hl || {}) }, cur = { ...(all[sid] || {}) };
+      if (a === "lhlclear") { delete all[sid]; $$(".lhw.on", box).forEach(x => x.classList.remove("on")); }
+      else { const k = d.k, w = +d.w, L = new Set(cur[k] || []); L.has(w) ? L.delete(w) : L.add(w); t.classList.toggle("on", L.has(w)); if (L.size) cur[k] = [...L].sort((x, y) => x - y); else delete cur[k]; if (Object.keys(cur).length) all[sid] = cur; else delete all[sid]; }
+      l.meta = { ...lMeta(l), hl: all }; if (LPRES) renderPresenter(); tvPush();
+      clearTimeout(LHL_T); LHL_T = setTimeout(() => lSaveMeta(l, { hl: l.meta.hl }), 500);
+      return true;
+    }
+    case "lspot": {
+      const l = LESSONS[d.l]; if (!l) return true; const spot = { ...(lMeta(l).spot || {}) };
+      if (spot[d.s] === d.u) delete spot[d.s]; else spot[d.s] = d.u;
+      await lSaveMeta(l, { spot }); lessonRefresh(true); if (LPRES) renderPresenter(); tvPush(true); return true;
+    }
+    case "lpick": {
+      const box = t.closest(".lans") && $(".lansin", t.closest(".lans")); if (!box) return true;
+      box.value = d.o; return lessonAction("lanswer", { l: d.l, s: d.s }, t);
+    }
+    case "lwordtap": { const box = t.closest(".lans") && $(".lansin", t.closest(".lans")); if (box) { box.value = d.w; box.focus(); } return true; }
+    case "lmode": { const l = LESSONS[LEDIT], s = l && l.steps.find(x => x.id === d.s); if (!s) return true; s.mode = d.m; s.collect = true; if (d.m === "poll" && !lOpts(s).length) s.opts = ["Yes", "No", "Not sure"]; lessonSaveSoon(l); panel(); return true; }
+    case "lprevstep": { const l = LESSONS[LEDIT]; if (!l) return true; const i = Math.max(0, Math.min(l.steps.length - 1, l.steps.findIndex(s => s.id === LSEL) + +d.d)); LSEL = l.steps[i].id; panel(); renderPresenter(); tvPush(); return true; }
+  }
+  return false;
+}
+
 const lPassageLabel = ps => { const p = String(ps).split(".").map(Number); return B[p[0]] ? refLabel(p[0], p[1], 1).replace(/:1$/, "") : ""; };
 document.addEventListener("keydown", e => {
   const typing = e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
@@ -2373,7 +2573,12 @@ async function lessonPrint(id) {
 }
 /* ---------- actions ---------- */
 async function lessonStep(d) {
-  const l = lessonLive(); if (!l) return; const at = Math.max(0, Math.min(l.steps.length - 1, l.at + d)); if (at === l.at) return;
+  const l = lessonLive(); if (!l) return;
+  if (TVC && TVC.ok || LPRES) {
+    if (LTV.cover && d > 0) { LTV.cover = false; lessonRefresh(); if (LPRES) renderPresenter(); tvPush(true); return; }
+    if (d < 0 && l.at === 0 && !LTV.cover) { LTV.cover = true; lessonRefresh(); if (LPRES) renderPresenter(); tvPush(true); return; }
+  }
+  LTV.blank = false; LHL = false; const at = Math.max(0, Math.min(l.steps.length - 1, l.at + d)); if (at === l.at) return;
   l.at = at; const s = l.steps[at], p = s && lRef(s.ref);
   if (p) go(p[0], p[1], p[2]); else lessonRefresh();
   const row = { at }; if (!LMETA_OFF) { l.meta = { ...lMeta(l), came: lCame(l) }; row.meta = l.meta; }
@@ -2383,6 +2588,7 @@ async function lessonStep(d) {
 }
 function lLeaveHome() { if (typeof HOME !== "undefined" && HOME && typeof showHome === "function") showHome(false); if (typeof ATLAS !== "undefined" && ATLAS && typeof atlasClose === "function") atlasClose(); }
 async function lessonAction(a, d, t) {
+  if (await presAction(a, d, t)) return true;
   if (["lnew", "ledit", "ljoin", "lreview", "lopen", "lnotes", "lhome"].includes(a)) lLeaveHome();
   switch (a) {
     case "lessons": lessonsOv(); return true;
@@ -2427,7 +2633,8 @@ async function lessonAction(a, d, t) {
     case "lstart": {
       const l = LESSONS[d.l]; if (!l || !l.steps.length) return true; await lessonSaveNow(l.id);
       for (const o of Object.values(LESSONS)) if (o.status === "live" && o.id !== l.id) await SB.from("lessons").update({ status: "done" }).eq("id", o.id);
-      const meta = { ...lMeta(l), started_at: new Date().toISOString(), ended_at: null, came: ME ? [ME.id, ...lHere()] : lHere(), tv: {}, recap_at: null };
+      const meta = { ...lMeta(l), started_at: new Date().toISOString(), ended_at: null, came: ME ? [ME.id, ...lHere()] : lHere(), tv: {}, spot: {}, hl: {}, recap_at: null };
+      LTV.cover = !!(TVC && TVC.ok); LTV.blank = false; LHL = false;
       let { error } = await SB.from("lessons").update(LMETA_OFF ? { status: "live", at: 0 } : { status: "live", at: 0, meta }).eq("id", l.id);
       if (error && /meta/i.test(error.message || "")) { LMETA_OFF = true; ({ error } = await SB.from("lessons").update({ status: "live", at: 0 }).eq("id", l.id)); }
       if (error) { toast(error.message); return true; } l.meta = meta;
