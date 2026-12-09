@@ -41,7 +41,7 @@
 .fspoll{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.1em;padding:0 2em}
 .fsbar{display:grid;grid-template-columns:minmax(8em,30%) 1fr 4em;align-items:center;gap:1.2em;font-size:1.6em}
 .fsbl{font-weight:600}.fsbt{height:1.3em;border-radius:.4em;background:var(--d2);overflow:hidden}.fsbt i{display:block;height:100%;background:#5f7f75;border-radius:.4em;transition:width .5s}
-.fsbar.top .fsbt i{background:var(--g)}.fsbar b{text-align:right}
+.fsbar.fswin .fsbt i{background:var(--g)}.fsbar b{text-align:right}
 .fspray{flex-direction:row;gap:2em}
 .fspl{flex:1.2;background:var(--d1);border-radius:1.5em;padding:2em 2.3em;display:flex;flex-direction:column;overflow:hidden}.fspl h2{font-size:2.5em}
 .fsreq{list-style:none;margin:1em 0 0;padding:0;display:flex;flex-direction:column;gap:.75em}.fsreq li{display:flex;align-items:center;gap:.8em;font-size:1.5em;font-weight:500}.fsreq .fsav{font-size:.7em}

@@ -35,7 +35,7 @@
     if (d.poll) {
       const mx = Math.max(1, ...d.poll.opts.map(o => o[1])), tot = d.poll.opts.reduce((a, o) => a + o[1], 0) || 0;
       return `<div class="fsslide fsq"><div class="fsqh"><div>${eyebrow(s.label)}<h2>${E(s.title)}</h2></div><span>${d.poll.count} answer${d.poll.count === 1 ? "" : "s"}</span></div>
-        <div class="fspoll">${d.poll.opts.map(([o, c]) => `<div class="fsbar${c === mx && c ? " top" : ""}"><span class="fsbl">${E(o)}</span><span class="fsbt"><i style="width:${tot ? Math.round(c / tot * 100) : 0}%"></i></span><b>${tot ? Math.round(c / tot * 100) : 0}%</b></div>`).join("")}</div></div>`;
+        <div class="fspoll">${d.poll.opts.map(([o, c]) => `<div class="fsbar${c === mx && c ? " fswin" : ""}"><span class="fsbl">${E(o)}</span><span class="fsbt"><i style="width:${tot ? Math.round(c / tot * 100) : 0}%"></i></span><b>${tot ? Math.round(c / tot * 100) : 0}%</b></div>`).join("")}</div></div>`;
     }
     if (d.answers && d.answers.list.length) {
       const L = d.answers.list, sp = L.find(a => a.spot), rest = L.filter(a => a !== sp).slice(0, sp ? 4 : 6);
