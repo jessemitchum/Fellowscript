@@ -6,33 +6,40 @@
   const brand = '<div class="tvbrand"><img src="icon.svg" alt=""><span>fellow<i>script</i></span></div>';
   if (!(window.supabase && CFG.supabaseUrl && CFG.supabaseAnonKey)) { root.innerHTML = `<div class="tvpair">${brand}<p>This screen can’t connect right now.</p></div>`; return; }
   const SB = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-  let code = "", ch = null, sid = null, who = "", last = null, heard = 0, made = 0, lostShown = false;
+  let code = "", sid = null, who = "", last = null, heard = 0, made = 0, lostShown = false;
   const newCode = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(100000 + a[0] % 900000); };
-  const send = m => { try { ch && ch.send({ type: "broadcast", event: "m", payload: m }); } catch (e) {} };
   function showCode(note) {
     root.innerHTML = `<div class="tvpair">${brand}<p>On the leader’s phone, tap <b>Show on a TV</b> and enter</p><div class="tvdig">${[...code.slice(0, 3)].map(d => `<span>${d}</span>`).join("")}<span class="gap"></span>${[...code.slice(3)].map(d => `<span>${d}</span>`).join("")}</div><p class="tvsmall">${E(note || "Keep this page open. The lesson will appear here.")}</p></div>`;
   }
   function render() { if (last && window.fsSlideHTML) root.innerHTML = window.fsSlideHTML(last); }
+  let chs = [];
+  const send = m => { for (const c of chs) if (c.__ok) { try { c.send({ type: "broadcast", event: "m", payload: m }); } catch (e) {} } };
+  function onMsg({ payload: p }) {
+    if (!p || typeof p !== "object" || typeof p.sid !== "string") return;
+    if (p.t === "pair") {
+      // One leader at a time. Another phone can take over only if the first has gone quiet.
+      if (sid && p.sid !== sid && Date.now() - heard < 45000) { send({ t: "busy", sid }); return; }
+      const fresh = p.sid !== sid; sid = p.sid; who = String(p.name || "").slice(0, 40); heard = Date.now(); lostShown = false;
+      send({ t: "ok", sid });
+      if (fresh && !last) root.innerHTML = `<div class="tvpair">${brand}<p>Connected${who ? ` to <b>${E(who)}</b>` : ""}.</p><p class="tvsmall">The lesson will appear in a moment.</p></div>`;
+      return;
+    }
+    if (p.sid !== sid) return;
+    heard = Date.now();
+    if (p.t === "slide" && p.d && typeof p.d === "object") { last = p.d; lostShown = false; render(); }
+    else if (p.t === "bye") start();
+  }
   function start() {
-    if (ch) { try { SB.removeChannel(ch); } catch (e) {} }
+    for (const c of chs) { try { SB.removeChannel(c); } catch (e) {} }
     code = newCode(); sid = null; who = ""; last = null; made = Date.now(); lostShown = false;
-    showCode();
-    ch = SB.channel("tv-" + code, { config: { broadcast: { self: false } } });
-    ch.on("broadcast", { event: "m" }, ({ payload: p }) => {
-      if (!p || typeof p !== "object" || typeof p.sid !== "string") return;
-      if (p.t === "pair") {
-        // One leader at a time. Another phone can take over only if the first has gone quiet.
-        if (sid && p.sid !== sid && Date.now() - heard < 45000) { send({ t: "busy", sid }); return; }
-        sid = p.sid; who = String(p.name || "").slice(0, 40); heard = Date.now(); lostShown = false;
-        send({ t: "ok", sid });
-        if (!last) root.innerHTML = `<div class="tvpair">${brand}<p>Connected${who ? ` to <b>${E(who)}</b>` : ""}.</p><p class="tvsmall">The lesson will appear in a moment.</p></div>`;
-        return;
-      }
-      if (p.sid !== sid) return;
-      heard = Date.now();
-      if (p.t === "slide" && p.d && typeof p.d === "object") { last = p.d; lostShown = false; render(); }
-      else if (p.t === "bye") start();
-    }).subscribe(st => { if (/CHANNEL_ERROR|TIMED_OUT/.test(st)) { root.innerHTML = `<div class="tvpair">${brand}<p>Can’t reach the internet. Trying again…</p></div>`; setTimeout(start, 5000); } });
+    showCode("Connecting…");
+    // An open channel and a private one: whichever the project allows carries the lesson.
+    chs = [SB.channel("tv-" + code, { config: { broadcast: { self: false } } }), SB.channel("tv:" + code, { config: { private: true, broadcast: { self: false } } })];
+    let ok = 0, bad = 0;
+    for (const c of chs) c.on("broadcast", { event: "m" }, onMsg).subscribe(st => {
+      if (st === "SUBSCRIBED" && !c.__ok) { c.__ok = true; if (++ok === 1 && !sid) showCode(); }
+      else if (/CHANNEL_ERROR|TIMED_OUT/.test(st) && !c.__bad) { c.__bad = true; if (++bad >= chs.length && !ok) { root.innerHTML = `<div class="tvpair">${brand}<p>This screen can’t open a live connection.</p><p class="tvsmall">Check the internet connection. If it keeps happening, whoever set up Fellowscript needs to run the latest schema.sql in Supabase. Trying again in 10 seconds…</p></div>`; setTimeout(start, 10000); } }
+    });
   }
   setInterval(() => {
     if (sid) { send({ t: "alive", sid }); if (Date.now() - heard > 90000 && !lostShown) { lostShown = true; showCode(`Lost touch with ${who || "the leader’s phone"}. They can connect again with this code.`); sid = null; } }

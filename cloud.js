@@ -627,7 +627,7 @@ const OBI = {
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 function obWanted() {
-  return CLOUD_ON && !S.toured && !S.obSeen && !INVITE && !(ME && PROF && GROUPS.length) && !/[?&]join=/.test(location.search) && !navigator.webdriver;
+  return CLOUD_ON && !S.toured && !S.obSeen && !INVITE && !DEMO_ID_FROM_URL && !(ME && PROF && GROUPS.length) && !/[?&]join=/.test(location.search) && !navigator.webdriver;
 }
 function obState(gid) { S.ob = S.ob || {}; return S.ob[gid] || (S.ob[gid] = {}); }
 function obInviteMsg(g) {
@@ -648,6 +648,7 @@ function welcomeOv() {
   const goo = CLOUD_ON && GOOGLE_ON && !ME;
   obShow(`<div class="obsc obw"><div class="obb"><img src="icon.svg" alt="" width="72" height="72"><h2>Study the Bible <i>together.</i></h2><p>Read the same passage, share notes and follow the lesson, in the room or from home.</p></div>
     <div class="obfoot"><button class="btn obbig" data-a="obstart">${OBI.plus}Start a group</button><button class="btn ghost obbig" data-a="obhave">${OBI.users}I have an invite</button>
+    <button class="linkb obsolo" data-a="demo" data-id="born-from-above">See a lesson in action</button>
     <button class="linkb obsolo" data-a="obsolo">Just read the Bible on my own</button>
     ${goo ? `<div class="obgoo"><span>Already use Fellowscript?</span><button class="linkb" data-a="gsignin">Sign in with Google</button></div>` : ""}</div></div>`);
 }
@@ -705,13 +706,6 @@ async function obWaitAuth(ms) {
   while (Date.now() < end) { if (ME && PROF && !AUTHING) return true; await new Promise(r => setTimeout(r, 150)); }
   return !!(ME && PROF);
 }
-const OB_STARTER = () => ({ title: "Born from above", passage: "42.3", steps: [
-  { id: lNewId(), kind: "point", ref: "42.3.1", title: "A teacher comes at night", body: "Nicodemus was a Pharisee and a member of the Jewish ruling council. He comes to Jesus at night, with honest questions. Read verses 1–8 together." },
-  { id: lNewId(), kind: "q", ref: "42.3.3", title: "What does it mean to be “born again” or “born from above”?", body: "The Greek word can mean both “again” and “from above.” Nicodemus hears one meaning. Jesus means more.", collect: true },
-  { id: lNewId(), kind: "ref", ref: "42.3.14", target: "3.21.9", title: "The bronze serpent", body: "Jesus points back to Numbers 21:4–9. Whoever looked at the bronze serpent lifted up on a pole lived. Whoever believes in the Son, lifted up on the cross, has eternal life." },
-  { id: lNewId(), kind: "q", ref: "42.3.16", title: "Read verse 16 slowly. Which word or phrase stands out to you, and why?", body: "", collect: true },
-  { id: lNewId(), kind: "pray", ref: "42.3.19", title: "Coming into the light", body: "Verses 19–21 describe people who hide from the light and people who come into it. Pray for anyone you know who is still coming to Jesus “at night,” with questions." }
-] });
 function obKeep() { const n = $("#obnote", dlg), o = $("#obother", dlg); if (n) OB.note = n.value; if (o) OB.other = o.value; }
 async function obCreate() {
   obKeep();
@@ -745,9 +739,8 @@ async function obCreate() {
       const { data: up, error: ue } = await SB.from("groups").update({ passage, passage_note: null }).eq("id", g.id).select().single();
       if (!ue && up) { Object.assign(g, { passage: up.passage, passage_set_at: up.passage_set_at || null }); S.seenWeek = S.seenWeek || {}; S.seenWeek[g.id] = g.passage_set_at; }
     }
-    if (g && pick === "john") {
-      const l = OB_STARTER();
-      const { data: ld } = await SB.from("lessons").insert({ group_id: g.id, title: l.title, passage: l.passage, steps: l.steps }).select().single();
+    if (g && pick === "john" && stFind("born-from-above")) {
+      const { data: ld } = await stInsert(stFind("born-from-above"), g.id);
       if (ld) st.lesson = ld.id;
     }
     const first = parsePassage(passage), note = (OB.noteOpen ? (OB.note != null ? OB.note : obNoteDefault()) : "").trim().replace("Read this week’s passage before", "Read " + passageLabel(passage) + " before");
@@ -1070,6 +1063,172 @@ async function prAction(a, d, t) {
 }
 let PR_BUSY = false;
 document.addEventListener("change", e => { if (!e.target || e.target.id !== "prx" || !PR || PR_BUSY || e.target.value === PR.custom) return; PR.custom = e.target.value; PR_BUSY = true; try { printOv(); } finally { PR_BUSY = false; } });
+
+/* ---------- v3.4 ready-to-teach lessons and the demo class ---------- */
+const STARTERS = () => (window.FS_STARTERS || []);
+const stFind = id => STARTERS().find(s => s.id === id);
+const stSteps = st => st.steps.map(s => { const o = { ...s }; delete o.tip; delete o.demo; return o; });
+const stPriv = st => Object.fromEntries(st.steps.filter(s => s.tip).map(s => [s.id, s.tip]));
+const ST_KIND = s => s.kind === "q" ? (s.mode === "word" ? "One word" : s.mode === "poll" ? "Poll" : "Question") : s.kind === "ref" ? "Compare" : s.kind === "pray" ? "Pray" : "Read";
+function stRefLine(s) {
+  const r = p => { const x = lRef(p.r); return x ? (p.to > x[2] ? refLabel(x[0], x[1], x[2], p.to) : refLabel(x[0], x[1], x[2])) : ""; };
+  const a = s.ref ? r({ r: s.ref, to: s.to }) : "", b = s.kind === "ref" && s.target ? r({ r: s.target, to: s.tto }) : "";
+  return [a, b].filter(Boolean).join(" with ");
+}
+function stGridHTML() {
+  return `<p class="tip" style="margin:0 0 12px">Free lessons with questions, a cross-reference and prayer. Use one as it is, or change anything.</p>
+   <div class="stgrid">${STARTERS().map(st => `<button class="stcard" data-a="stopen" data-id="${esc(st.id)}" style="--sc:${esc(st.color)};--sb:${esc(st.bg)}"><span class="stband"><i>${esc(st.tag)}</i><small>${esc(lPassageLabel(st.passage))}</small></span><span class="stbody"><b>${esc(st.title)}</b><small>${st.steps.length} steps · ${st.mins} min</small></span></button>`).join("")}</div>
+   <div class="stshare"><b>Have studies to share?</b><span>Churches and ministries can send lessons to be added here, credited with their name and a link back.</span><button class="linkb" data-a="feedback">Tell us about your lessons</button></div>`;
+}
+function stOv(id) {
+  const st = stFind(id); if (!st) return;
+  const lead = CLOUD_ON && ME && GID && isLeader();
+  openOv(`<div class="sthd" style="--sc:${esc(st.color)};--sb:${esc(st.bg)}"><button class="ib" data-a="${GID ? "lessons" : "closeov"}" aria-label="Back">${LIC.back}</button><span class="sttag">${esc(st.tag)}</span><h2>${esc(st.title)}</h2><p>${esc(lPassageLabel(st.passage))} · ${st.steps.length} steps · about ${st.mins} minutes</p></div>
+   <div class="db"><p class="stsum">${esc(st.summary)}</p>
+   <ol class="ststeps">${st.steps.map(s => `<li><span class="stk k-${esc(s.kind)}${s.mode ? " m-" + esc(s.mode) : ""}">${esc(ST_KIND(s))}</span><b>${esc(s.title)}</b>${stRefLine(s) ? `<small>${esc(stRefLine(s))}</small>` : ""}</li>`).join("")}</ol>
+   <p class="tip">Each step has a short tip only the leader sees.</p>
+   <div class="row stbtns"><button class="btn ghost" data-a="demo" data-id="${esc(st.id)}">${LIC.play}See it run</button>${lead ? `<button class="btn" data-a="stuse" data-id="${esc(st.id)}">Use with my group</button>` : CLOUD_ON && !(ME && GID) ? `<button class="btn" data-a="obstart">Start a group to use it</button>` : ""}</div></div>`);
+}
+function stUseOv(id) {
+  const st = stFind(id), g = weekGroup(); if (!st || !g) return;
+  const ck = (k, t, s, on) => `<label class="prck"><input type="checkbox" id="stu-${k}"${on ? " checked" : ""}><span><b>${t}</b><small>${s}</small></span></label>`;
+  openOv(`<div class="dh"><h3>Use “${esc(st.title)}”</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   <p class="tip" style="margin:0 0 6px">A copy goes into your lessons, so you can change anything without affecting anyone else.</p>
+   ${ck("wk", `Set this week’s reading to ${esc(lPassageLabel(st.passage))}`, `Everyone in ${esc(g.name)} sees it on Home`, true)}
+   ${ck("note", "Post a welcome note", `“${esc(st.welcome)}”`, true)}
+   <div class="row" style="margin-top:14px;gap:8px"><button class="btn" data-a="stgo" data-id="${esc(st.id)}">Add to my lessons</button><button class="btn ghost" data-a="stopen" data-id="${esc(st.id)}">Back</button></div></div>`);
+}
+async function stInsert(st, gid) {
+  const { data, error } = await SB.from("lessons").insert({ group_id: gid, title: st.title, passage: st.passage, steps: stSteps(st) }).select().single();
+  if (error) return { error };
+  const notes = stPriv(st); if (Object.keys(notes).length) { try { await SB.from("lesson_private").upsert({ lesson_id: data.id, notes }); } catch (e) {} }
+  if (gid === GID) { LESSONS[data.id] = normLesson(data); LPRIV[data.id] = { ...notes }; }
+  return { data };
+}
+async function stUse(st, t) {
+  const g = weekGroup(); if (!g) return;
+  const wk = ($("#stu-wk", dlg) || {}).checked, note = ($("#stu-note", dlg) || {}).checked;
+  t.disabled = true; t.textContent = "Adding…";
+  const { data, error } = await stInsert(st, g.id);
+  if (error) { t.disabled = false; t.textContent = "Add to my lessons"; toast(error.message); return; }
+  if (wk) { const { data: up, error: ue } = await SB.from("groups").update({ passage: st.passage, passage_note: null }).eq("id", g.id).select().single(); if (!ue && up) { Object.assign(g, { passage: up.passage, passage_set_at: up.passage_set_at || null }); S.seenWeek = S.seenWeek || {}; S.seenWeek[g.id] = g.passage_set_at; save(); } }
+  if (note) { const p = parsePassage(st.passage); if (p) { const { data: nd } = await SB.from("notes").insert({ ref: `${p.b}.${p.c}.0`, body: st.welcome, group_id: g.id }).select().single(); if (nd && typeof addNote === "function") addNote(nd); } }
+  closeOv(); toast(`“${st.title}” is in your lessons`);
+  if (typeof renderAll === "function") renderAll();
+  return lessonAction("ledit", { l: data.id }, t);
+}
+/* the demo class: a pretend class with example people, run entirely on this device. Nothing is saved. */
+let DEMO = null;
+const DEMO_PEOPLE = [["Maria G.", "#d0773a"], ["Tom R.", "#9b45b8"], ["Ann B.", "#4a6fd1"], ["Dee K.", "#3f8f7b"], ["Sam P.", "#c0504d"]].map(([name, col]) => ({ name, col, ini: name.split(/\s+/).map(w => w[0]).join("").slice(0, 2) }));
+function demoOpen(id) {
+  const st = stFind(id) || STARTERS()[0]; if (!st) return;
+  closeOv(); demoStop();
+  DEMO = { st, i: 0, cover: true, ans: {}, shown: {}, spot: {}, timers: [], tok: 0, scale: 1 };
+  let el = $("#demo"); if (!el) { el = document.createElement("div"); el.id = "demo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Demo class"); document.body.append(el); }
+  document.body.classList.add("demoon");
+  demoRender();
+}
+function demoStop() { if (DEMO) DEMO.timers.forEach(clearTimeout); }
+function demoClose() { demoStop(); DEMO = null; const el = $("#demo"); if (el) el.remove(); document.body.classList.remove("demoon"); }
+function demoQueue() {
+  const s = DEMO.st.steps[DEMO.i]; if (!s || !lCollects(s) || DEMO.ans[s.id]) return;
+  DEMO.ans[s.id] = [];
+  let items = [];
+  if (s.mode === "poll") (s.demo || []).forEach((c, k) => { for (let n = 0; n < c; n++) items.push(lOpts(s)[k]); });
+  else items = (s.demo || []).slice();
+  items = items.filter(Boolean).sort(() => Math.random() - .5).slice(0, 12);
+  if (s.mode === "poll") items.sort(() => Math.random() - .5);
+  const sid = s.id, tok = DEMO.tok;
+  items.forEach((body, k) => DEMO.timers.push(setTimeout(() => {
+    if (!DEMO || DEMO.tok !== tok) return;
+    const who = DEMO_PEOPLE[k % DEMO_PEOPLE.length];
+    DEMO.ans[sid].push({ who: k < DEMO_PEOPLE.length ? who : { name: "", ini: "", col: "#5f7f75" }, body, at: Date.now() });
+    demoRender(true);
+  }, 900 + k * (s.mode ? 650 : 1500) + Math.random() * 400)));
+}
+async function demoSlide() {
+  const st = DEMO.st, s = st.steps[DEMO.i] || {}, kn = (LKINDS[s.kind] || LKINDS.point)[0];
+  const d = { v: 1, title: st.title, passage: lPassageLabel(st.passage), i: DEMO.i, n: st.steps.length, scale: DEMO.scale, cover: DEMO.cover,
+    here: DEMO_PEOPLE.length + 1, join: { host: location.host, code: "", qr: qrSVG(location.origin + location.pathname + "?demo=" + st.id) },
+    lobby: { group: "Demo class", date: new Date().toLocaleDateString(undefined, { month: "long", day: "numeric" }), people: [{ ini: "Me", col: "#2e6b5e" }, ...DEMO_PEOPLE] },
+    step: { kind: s.kind, label: s.kind === "q" ? ST_KIND(s) + (s.ref ? " · " + lRefLabel(s.ref) : "") : kn, title: s.title || kn, body: s.body || "" } };
+  if (s.ref) d.verses = await lPass(s.ref, s.to, "a", {});
+  if (s.kind === "ref" && s.target) { const b = await lPass(s.target, s.tto, "b", {}); if (b) { d.compare = { a: d.verses || { label: "", items: [] }, b }; d.verses = null; } }
+  const A = DEMO.ans[s.id] || [];
+  if (lCollects(s)) {
+    const pick = A.filter(a => (DEMO.shown[s.id] || []).includes(a.body) || DEMO.spot[s.id] === a.body);
+    const pp = a => ({ name: a.who.name, ini: a.who.ini, col: a.who.col, body: a.body, spot: DEMO.spot[s.id] === a.body });
+    if (s.kind === "pray") d.pray = { list: pick.map(pp), next: s.next || "" };
+    else if (s.mode === "word") { const c = {}; A.forEach(a => { const k = lWordKey(a.body); c[k] = (c[k] || 0) + 1; }); const w = Object.entries(c).sort((x, y) => y[1] - x[1]), out = []; w.forEach((x, k) => k % 2 ? out.push(x) : out.unshift(x)); d.cloud = { count: A.length, words: out }; }
+    else if (s.mode === "poll") { const o = lOpts(s); d.poll = { count: A.length, opts: o.map(x => [x, A.filter(a => a.body === x).length]) }; }
+    else d.answers = { count: A.length, total: DEMO_PEOPLE.length, list: pick.map(pp) };
+  } else if (s.kind === "pray" && s.next) d.pray = { list: [], next: s.next };
+  return d;
+}
+function demoConsoleHTML() {
+  const st = DEMO.st, s = st.steps[DEMO.i], n = st.steps.length, A = DEMO.ans[s.id] || [], left = lCollects(s) ? Math.max(0, (s.mode === "poll" ? (s.demo || []).reduce((a, b) => a + b, 0) : (s.demo || []).length) - A.length) : 0;
+  const strip = `<div class="dmstrip">${st.steps.map((x, k) => `<i class="${k < DEMO.i || (!DEMO.cover && k === DEMO.i) ? "on" : ""}"></i>`).join("")}</div>`;
+  let ans = "";
+  if (lCollects(s)) {
+    if (s.mode === "word" || s.mode === "poll") {
+      const agg = s.mode === "poll" ? (() => { const o = lOpts(s), tot = A.length; return `<div class="lagg">${o.map(x => { const c = A.filter(a => a.body === x).length; return `<div class="lbarx"><span>${esc(x)}</span><i><b style="width:${tot ? Math.round(c / tot * 100) : 0}%"></b></i><em>${c}</em></div>`; }).join("")}</div>`; })()
+        : `<div class="lagg lwc">${A.map(a => `<span>${esc(a.body)}</span>`).join("")}</div>`;
+      ans = `<div class="dmans"><div class="lahd"><b>${s.mode === "poll" ? "Votes" : "Words"}</b><span>${A.length}</span><span class="sp"></span><span class="tip" style="margin:0">On the TV as they come in · no names</span></div>${agg}</div>`;
+    } else {
+      const shown = DEMO.shown[s.id] || [];
+      ans = `<div class="dmans"><div class="lahd"><b>${s.kind === "pray" ? "Prayer requests" : "Answers"}</b><span>${A.length}${s.kind === "pray" ? "" : " of " + DEMO_PEOPLE.length}</span><span class="sp"></span>${A.length ? `<button class="linkb" data-a="dmall">Show all on TV</button>` : ""}</div>
+        ${A.map((a, k) => { const on = shown.includes(a.body), sp = DEMO.spot[s.id] === a.body; return `<div class="lan2"><span class="lav" style="background:${a.who.col}">${esc(a.who.ini)}</span><div class="lanb"><b>${esc(a.who.name)}</b><p>${esc(a.body)}</p></div><span class="lanbt">${s.kind === "pray" ? "" : `<button class="ltv lsp${sp ? " on" : ""}" data-a="dmspot" data-k="${k}" aria-pressed="${sp}" aria-label="Spotlight">${LTI.star}${sp ? "Spotlight" : ""}</button>`}<button class="ltv" data-a="dmshow" data-k="${k}" aria-pressed="${on}">${LIC.tv}${on ? "On TV" : "Show"}</button></span></div>`; }).join("")}
+        ${left ? `<p class="dmtyping"><span></span><span></span><span></span>${left === 1 ? "Someone is" : "Others are"} typing…</p>` : ""}</div>`;
+    }
+  }
+  const nx = DEMO.cover ? "Start" : DEMO.i < n - 1 ? `Next: ${ST_KIND(st.steps[DEMO.i + 1])}` : "Finish";
+  return `<div class="dmcon">
+    <div class="dmtop"><span class="dmlive"><i></i>LIVE</span><b>${esc(st.title)}</b><span class="sp"></span><span class="tip" style="margin:0">${DEMO.cover ? "Title slide" : `Step ${DEMO.i + 1} of ${n}`} · 6 here</span></div>${strip}
+    ${DEMO.cover ? `<div class="dmcover"><h3>People are arriving</h3><p>The TV shows the lesson title and a code to join. When everyone’s ready, start the lesson.</p></div>`
+      : `<div class="dmstep"><div class="dmk">${esc(ST_KIND(s))}${stRefLine(s) ? " · " + esc(stRefLine(s)) : ""}</div><h3>${esc(s.title)}</h3>${s.body ? `<p>${esc(s.body)}</p>` : ""}${s.tip ? `<div class="lpriv2">${LIC.lock}<span><b>Only you see this:</b> ${esc(s.tip)}</span></div>` : ""}${ans}</div>`}
+    <div class="dmnav"><button class="btn ghost" data-a="dmstep" data-d="-1"${DEMO.cover ? " disabled" : ""} aria-label="Back">${LIC.back}</button><button class="btn" data-a="dmstep" data-d="1">${esc(nx)}</button></div></div>`;
+}
+function demoPhoneHTML() {
+  const s = DEMO.st.steps[DEMO.i];
+  if (DEMO.cover) return `<div class="dmph"><div class="dmk">Joining</div><b>${esc(DEMO.st.title)}</b><p class="tip">Phones join with the group’s link and follow along.</p></div>`;
+  const box = !lCollects(s) ? `<p class="tip">They read along on their own phone, in their own translation and text size.</p>` : s.mode === "poll" ? lOpts(s).map(o => `<span class="dmpo">${esc(o)}</span>`).join("") : `<span class="dmin">${s.kind === "pray" ? "A prayer request…" : s.mode === "word" ? "One word…" : "Your answer…"}</span>`;
+  return `<div class="dmph"><div class="dmk">${esc(ST_KIND(s))}</div><b>${esc(s.title)}</b>${box}</div>`;
+}
+let DEMO_RT = 0;
+async function demoRender(soft) {
+  const el = $("#demo"); if (!el || !DEMO) return;
+  const tok = ++DEMO_RT, d = await demoSlide(); if (tok !== DEMO_RT || !DEMO) return;
+  const sc = $(".dmcon", el) ? $(".dmcol1", el).scrollTop : 0;
+  el.innerHTML = `<div class="dmbar">${LIC.play}<span><b>Demo class.</b> These people and answers are examples. Nothing is saved.</span><span class="sp"></span>${CLOUD_ON && ME && GID && isLeader() ? `<button class="dmb" data-a="stuse" data-id="${esc(DEMO.st.id)}">Use this lesson with my group</button>` : CLOUD_ON && !(ME && GID) ? `<button class="dmb" data-a="obstart">Start a group</button>` : ""}<button class="dmb x" data-a="dmexit">Exit demo</button></div>
+    <div class="dmmain"><div class="dmcol1">${demoConsoleHTML()}</div>
+    <div class="dmcol2"><div class="dmlbl">What the TV shows</div><div class="demotv">${fsSlideHTML(d)}</div><div class="dmlbl dmlbl2">What phones show</div>${demoPhoneHTML()}</div></div>`;
+  const c1 = $(".dmcol1", el); if (c1 && soft) c1.scrollTop = sc;
+}
+async function stAction(a, d, t) {
+  switch (a) {
+    case "stopen": stOv(d.id); return true;
+    case "stuse": demoClose(); stUseOv(d.id); return true;
+    case "stgo": { const st = stFind(d.id); if (st) await stUse(st, t); return true; }
+    case "demo": demoOpen(d.id); return true;
+    case "dmexit": demoClose(); return true;
+    case "dmstep": {
+      if (!DEMO) return true; const n = DEMO.st.steps.length;
+      if (+d.d > 0) { if (DEMO.cover) DEMO.cover = false; else if (DEMO.i < n - 1) DEMO.i++; else { demoClose(); toast("That’s the demo. Ready to try it with your group?"); if (DEMO_ID_FROM_URL && typeof obWanted === "function" && !(ME && GID)) welcomeOv(); return true; } }
+      else { if (DEMO.i > 0) DEMO.i--; else DEMO.cover = true; }
+      DEMO.tok++; demoQueue(); demoRender(); const c1 = $("#demo .dmcol1"); if (c1) c1.scrollTop = 0; return true;
+    }
+    case "dmshow": case "dmspot": case "dmall": {
+      if (!DEMO) return true; const s = DEMO.st.steps[DEMO.i], A = DEMO.ans[s.id] || [], sh = new Set(DEMO.shown[s.id] || []);
+      if (a === "dmall") A.forEach(x => sh.add(x.body));
+      else { const b = (A[+d.k] || {}).body; if (b == null) return true; if (a === "dmshow") sh.has(b) ? sh.delete(b) : sh.add(b); else { DEMO.spot[s.id] = DEMO.spot[s.id] === b ? null : b; sh.add(b); } }
+      DEMO.shown[s.id] = [...sh]; demoRender(true); return true;
+    }
+  }
+  return false;
+}
+let DEMO_ID_FROM_URL = "";
+try { const q = new URLSearchParams(location.search); if (q.has("demo")) { DEMO_ID_FROM_URL = q.get("demo") || "born-from-above"; history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
+document.addEventListener("keydown", e => { if (!DEMO || e.target.closest("input,textarea")) return; if (e.key === "ArrowRight") { e.preventDefault(); stAction("dmstep", { d: 1 }); } else if (e.key === "ArrowLeft") { e.preventDefault(); stAction("dmstep", { d: -1 }); } else if (e.key === "Escape") demoClose(); });
 
 /* ---------- home ---------- */
 const HIC = { book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg>', chev: '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>', lesson: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>', users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>' };
@@ -1689,6 +1848,7 @@ function privMsg(e) {
 async function cloudAction(a, d, t) {
   if (await obAction(a, d, t)) return true;
   if (await prAction(a, d, t)) return true;
+  if (await stAction(a, d, t)) return true;
   if (typeof lessonAction === "function" && await lessonAction(a, d, t)) return true;
   const host = panelHost();
   const fail = (e, msg) => { toast(msg || privMsg(e) || (e && e.message) || "Something went wrong"); };
@@ -2192,6 +2352,7 @@ function lLine(l) {
   return `${l.steps.length} step${l.steps.length === 1 ? "" : "s"} · edited ${ago(Date.parse(l.updated_at || l.created_at || "") || Date.now())}`;
 }
 function lessonListHTML() {
+  if (LLIB.tab === "ready") return stGridHTML();
   const lead = isLeader(), q = LLIB.q.trim().toLowerCase();
   let all = Object.values(LESSONS).sort((a, b) => (a.status === "live" ? -1 : 0) - (b.status === "live" ? -1 : 0) || String(b.taught_at || b.updated_at || "").localeCompare(String(a.taught_at || a.updated_at || "")));
   if (LLIB.tab === "draft") all = all.filter(l => l.status === "draft"); else if (LLIB.tab === "done") all = all.filter(l => l.status === "done");
@@ -2211,12 +2372,13 @@ function lessonsOv() {
   if (!GID) { toast("Join or start a group to use lessons"); return; }
   if (LESSON_OFF) { openOv(`<div class="dh"><h3>Lessons</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"><p>Lessons need the latest database update. In Supabase, open <b>SQL Editor</b>, paste the whole <i>schema.sql</i>, and run it.</p></div>`); return; }
   const lead = isLeader(), all = Object.values(LESSONS);
-  if (!lead) LLIB.tab = "all";
+  if (!lead && LLIB.tab !== "ready") LLIB.tab = "all";
+  if (lead && !LLIB.seen) { LLIB.seen = 1; if (!all.length) LLIB.tab = "ready"; }
   const cnt = { all: all.length, draft: all.filter(l => l.status === "draft").length, done: all.filter(l => l.status === "done").length };
-  const tabs = lead ? `<div class="ltabs" role="group" aria-label="Show">${[["all", "All"], ["draft", "Drafts"], ["done", "Taught"]].map(([k, t]) => `<button data-a="ltab" data-t="${k}" aria-pressed="${LLIB.tab === k}">${t} · ${cnt[k]}</button>`).join("")}</div>` : "";
+  const tabs = lead ? `<div class="ltabs" role="group" aria-label="Show">${[["all", "All"], ["draft", "Drafts"], ["done", "Taught"], ["ready", "Ready to teach"]].map(([k, t]) => `<button data-a="ltab" data-t="${k}" aria-pressed="${LLIB.tab === k}">${t}${k === "ready" ? "" : " · " + cnt[k]}</button>`).join("")}</div>` : "";
   openOv(`<div class="dh"><h3>Lessons</h3>${lead ? `<button class="btn lnewb" data-a="lnew">+ New lesson</button>` : ""}<button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   ${tabs}${all.length > 3 ? `<input class="field lq" id="lq" type="search" placeholder="Search lessons" aria-label="Search lessons" value="${esc(LLIB.q)}">` : ""}
-   ${lead ? `<p class="tip" style="margin:0 0 10px">New lessons start on the chapter you’re reading (${esc(chapterTitle())}).</p>` : ""}
+   ${tabs}${all.length > 3 && LLIB.tab !== "ready" ? `<input class="field lq" id="lq" type="search" placeholder="Search lessons" aria-label="Search lessons" value="${esc(LLIB.q)}">` : ""}
+   ${lead && LLIB.tab !== "ready" ? `<p class="tip" style="margin:0 0 10px">New lessons start on the chapter you’re reading (${esc(chapterTitle())}).</p>` : ""}
    <div id="llist">${lessonListHTML()}</div></div>`);
 }
 async function lCopyLesson(l, gid, title) {
@@ -2421,7 +2583,7 @@ function tvPush(now) {
   clearTimeout(TV_T); TV_T = setTimeout(async () => {
     const v = lPresView(); if (!v || !TVC || !TVC.ok) return;
     const d = await lSlide(v); if (!TVC || !TVC.ok) return;
-    TVC.ch.send({ type: "broadcast", event: "m", payload: { t: "slide", sid: TVC.sid, d } });
+    tvSend(TVC, { t: "slide", sid: TVC.sid, d });
     TVC.sent = Date.now();
   }, now ? 0 : 160);
 }
@@ -2435,32 +2597,38 @@ function tvOv(msg) {
     <p class="tip" style="margin-top:12px">Your phone becomes the remote. Nothing to sign in to on the TV.</p></div>`);
   setTimeout(() => { const c = $("#tvcode", dlg); if (c) c.focus(); }, 60);
 }
+// Two channels with the same messages: an open one, and a private one that works when the project
+// turns off open channels (schema.sql allows it for TV codes only). Whichever connects carries the lesson.
+const tvChans = code => [SB.channel("tv-" + code, { config: { broadcast: { self: false } } }), SB.channel("tv:" + code, { config: { private: true, broadcast: { self: false } } })];
+const tvSend = (c, m) => { for (const ch of c.chs) if (ch.__ok) { try { ch.send({ type: "broadcast", event: "m", payload: m }); } catch (e) {} } };
 async function tvConnect(code) {
   if (TVC) tvOff(true);
   const sid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) + "";
-  const ch = SB.channel("tv-" + code, { config: { broadcast: { self: false } } });
-  const me = { code, ch, sid, ok: false, heard: 0 };
+  const me = { code, chs: tvChans(code), sid, ok: false, heard: 0, live: 0, bad: 0 };
   TVC = me;
   return await new Promise(res => {
     let tries = 0, iv = 0, fin = false;
-    const end = ok => { if (fin) return; fin = true; clearInterval(iv); if (!ok) { try { SB.removeChannel(ch); } catch (e) {} if (TVC === me) TVC = null; } res(ok); };
-    ch.on("broadcast", { event: "m" }, ({ payload: p }) => {
+    const end = r => { if (fin) return; fin = true; clearInterval(iv); if (r !== true) { for (const ch of me.chs) { try { SB.removeChannel(ch); } catch (e) {} } if (TVC === me) TVC = null; } res(r); };
+    const on = ({ payload: p }) => {
       if (!p || TVC !== me) return;
       if (p.t === "ok" && p.sid === sid) { me.ok = true; me.heard = Date.now(); me.lost = false; end(true); }
       else if (p.t === "alive" && p.sid === sid) { me.heard = Date.now(); if (me.lost) { me.lost = false; lessonRefresh(); tvPush(true); } }
-      else if (p.t === "busy" && p.sid !== sid && !me.ok) end(false);
-    }).subscribe(st => {
-      if (st !== "SUBSCRIBED") { if (/CHANNEL_ERROR|TIMED_OUT|CLOSED/.test(st)) end(false); return; }
-      const ping = () => { if (++tries > 10) return end(false); ch.send({ type: "broadcast", event: "m", payload: { t: "pair", sid, name: PROF ? fullName(PROF) : "" } }); };
-      ping(); iv = setInterval(ping, 800);
-    });
-    setTimeout(() => end(false), 12000);
+      else if (p.t === "busy" && p.sid !== sid && !me.ok) end("busy");
+    };
+    const ping = () => { if (++tries > 12) return end(me.live ? "none" : "offline"); tvSend(me, { t: "pair", sid, name: PROF ? fullName(PROF) : "" }); };
+    for (const ch of me.chs) {
+      ch.on("broadcast", { event: "m" }, on).subscribe(st => {
+        if (st === "SUBSCRIBED") { if (!ch.__ok) { ch.__ok = true; me.live++; if (me.live === 1) { ping(); iv = setInterval(ping, 800); } } }
+        else if (/CHANNEL_ERROR|TIMED_OUT/.test(st) && !ch.__bad) { ch.__bad = true; if (++me.bad >= me.chs.length && !me.live) end("offline"); }
+      });
+    }
+    setTimeout(() => end(me.live ? "none" : "offline"), 14000);
   });
 }
 function tvOff(quiet) {
   if (!TVC) return; const c = TVC; TVC = null;
-  try { c.ch.send({ type: "broadcast", event: "m", payload: { t: "bye", sid: c.sid } }); } catch (e) {}
-  setTimeout(() => { try { SB.removeChannel(c.ch); } catch (e) {} }, 400);
+  tvSend(c, { t: "bye", sid: c.sid });
+  setTimeout(() => { for (const ch of c.chs) { try { SB.removeChannel(ch); } catch (e) {} } }, 400);
   if (!quiet) { toast("The TV is disconnected"); lessonRefresh(); }
 }
 /* tools on the leader's console */
@@ -2509,7 +2677,7 @@ async function presAction(a, d, t) {
       if (c.length !== 6) { const m = $("#tvmsg", dlg); if (m) m.textContent = "Type the 6 numbers shown on the TV."; return true; }
       t.disabled = true; t.textContent = "Connecting…";
       const ok = await tvConnect(c);
-      if (!ok) { tvOv("No TV answered with that code. Check the numbers on the TV and try again."); return true; }
+      if (ok !== true) { tvOv(ok === "busy" ? "That TV is already connected to someone else’s phone." : ok === "offline" ? "This phone couldn’t open a live connection. Check the internet connection. If it keeps happening, whoever set up Fellowscript needs to run the latest schema.sql in Supabase." : "No TV answered with that code. Check the numbers on the TV, make sure its page is still open, and try again."); return true; }
       closeOv(); toast("Connected. Your phone is the remote."); LPRES = false; renderPresenter();
       if (lessonLive() && lessonLive().at === 0) LTV.cover = true;
       tvPush(true); lessonRefresh(); return true;

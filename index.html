@@ -8,11 +8,11 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612071747" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612071747" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612071747">
-<link rel="stylesheet" href="slides.css?v=202612071747">
-<link rel="manifest" href="manifest.webmanifest?v=202612071747">
+<link rel="icon" href="favicon.ico?v=202612090949" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612090949" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612090949">
+<link rel="stylesheet" href="slides.css?v=202612090949">
+<link rel="manifest" href="manifest.webmanifest?v=202612090949">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1399,12 +1399,61 @@ body.preson{overflow:hidden}
 .tvov{padding:22px}.tvico svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.8}.tvov h2{margin:6px 0 10px;font:800 22px var(--ui);color:var(--ink)}
 .tvsteps{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.6;color:var(--ink2)}
 .field.tvcode{height:58px;font:700 30px var(--ui);letter-spacing:.3em;text-align:center;margin-bottom:6px}
+
+/* v3.4 ready-to-teach lessons */
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.stcard{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);padding:0}
+.stcard:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.stband{display:flex;flex-direction:column;justify-content:space-between;gap:14px;height:72px;padding:11px 13px;background:var(--sb);box-sizing:border-box}
+.stband i{align-self:flex-start;font:700 10px var(--ui);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--sc);background:rgba(255,255,255,.7);border-radius:99px;padding:3px 8px}
+.stband small{font:600 12px var(--ui);color:var(--sc)}
+.stbody{padding:10px 13px 12px}.stbody b{display:block;font:700 15px/1.25 var(--ui);color:var(--ink)}.stbody small{display:block;margin-top:3px;font-size:12px;color:var(--mute)}
+.stshare{margin-top:14px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);display:flex;flex-direction:column;gap:3px}.stshare b{font-size:14px;color:var(--ink)}.stshare span{font-size:13px;color:var(--mute)}.stshare .linkb{align-self:flex-start;margin:4px 0 0}
+.sthd{position:relative;padding:18px 22px 20px;background:linear-gradient(160deg,var(--sc),color-mix(in srgb,var(--sc) 70%,#000));color:#fff}
+.sthd .ib{color:#fff;margin:-6px 0 6px -8px}.sthd .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.sttag{position:absolute;right:18px;top:18px;font:700 10.5px var(--ui);letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.2);border-radius:99px;padding:4px 10px}
+.sthd h2{margin:6px 0 0;font:800 26px/1.1 var(--ui);letter-spacing:-.02em;color:#fff}.sthd p{margin:6px 0 0;font-size:14px;opacity:.85}
+.stsum{margin:0 0 6px;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.ststeps{list-style:none;margin:8px 0 8px;padding:0;counter-reset:st}
+.ststeps li{counter-increment:st;position:relative;padding:10px 0 10px 38px;border-top:1px solid var(--line)}
+.ststeps li::before{content:counter(st);position:absolute;left:0;top:11px;width:24px;height:24px;border-radius:50%;background:var(--accbg);color:var(--acc);font:700 12px var(--ui);display:grid;place-items:center}
+.ststeps b{display:block;font-size:14.5px;color:var(--ink)}.ststeps small{display:block;font-size:12px;color:var(--mute)}
+.stk{display:block;font:700 10.5px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}.stk.k-q{color:#2f4f86}.stk.k-ref{color:#8a4b1f}.stk.m-word,.stk.m-poll{color:#7a3e5d}.stk.k-pray{color:#8a6510}
+.stbtns{gap:8px;flex-wrap:wrap;margin-top:6px}.stbtns .btn{display:inline-flex;align-items:center;gap:6px}.stbtns svg{width:16px;height:16px}
+/* the demo class */
+#demo{position:fixed;inset:0;z-index:320;background:var(--bg);display:flex;flex-direction:column}
+body.demoon{overflow:hidden}
+.dmbar{flex:none;display:flex;align-items:center;gap:10px;padding:9px 16px;background:#fdf3d8;border-bottom:1px solid #f0dfa8;color:#6b5410;font-size:13px}
+.dmbar>svg{width:15px;height:15px;flex:none}.dmbar .sp{flex:1}
+.dmb{padding:6px 12px;border-radius:99px;background:#fff;border:1px solid #e8d49a;font:600 12.5px var(--ui);color:#6b5410;white-space:nowrap}.dmb.x{background:none;border-color:transparent}
+.dmmain{flex:1;min-height:0;display:flex}
+.dmcol1{width:min(46%,620px);flex:none;overflow-y:auto;background:var(--card);border-right:1px solid var(--line)}
+.dmcol2{flex:1;min-width:0;overflow-y:auto;padding:20px;background:var(--hover)}
+.dmlbl{margin:4px 0 10px;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.demotv{position:relative;width:100%;max-width:900px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:6px solid #0c0d0d;box-shadow:0 14px 40px rgba(0,0,0,.2);container-type:inline-size;margin-bottom:20px}
+.demotv .fsdeck{font-size:calc(1.12cqw * var(--fs,1))}
+.dmcon{min-height:100%;display:flex;flex-direction:column;padding:20px 24px;box-sizing:border-box}
+.dmtop{display:flex;align-items:center;gap:10px}.dmtop b{font-size:16px;color:var(--ink)}.dmtop .sp{flex:1}
+.dmlive{display:inline-flex;align-items:center;gap:6px;font:700 11px var(--ui);color:#fff;background:#d9443a;border-radius:99px;padding:4px 10px}.dmlive i{width:6px;height:6px;border-radius:50%;background:#fff}
+.dmstrip{display:flex;gap:5px;margin:14px 0 4px}.dmstrip i{flex:1;height:6px;border-radius:9px;background:var(--line)}.dmstrip i.on{background:var(--acc)}
+.dmstep,.dmcover{flex:1;padding-top:14px}.dmcover h3,.dmstep h3{margin:6px 0 0;font:800 23px/1.2 var(--ui);color:var(--ink)}.dmcover p,.dmstep>p{margin:8px 0 0;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.dmk{font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.dmstep .lpriv2{margin-top:12px}
+.dmans{margin-top:16px}.dmans .lahd{display:flex;align-items:center;gap:8px;font-size:14px}.dmans .lahd .sp{flex:1}.dmans .lahd .linkb{margin:0}
+.lan2{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.lan2 .lav{width:30px;height:30px;border-radius:50%;flex:none;color:#fff;font:700 11px var(--ui);display:grid;place-items:center}
+.lanb{flex:1;min-width:0}.lanb b{font-size:13px;color:var(--ink)}.lanb p{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)}
+.dmtyping{display:flex;align-items:center;gap:4px;margin:8px 0 0;font-size:13px;color:var(--mute)}.dmtyping span{width:7px;height:7px;border-radius:50%;background:#c8c8c4;animation:dmb 1.2s infinite}.dmtyping span:nth-child(2){animation-delay:.2s}.dmtyping span:nth-child(3){animation-delay:.4s;margin-right:6px}
+@keyframes dmb{0%,60%,100%{opacity:.35}30%{opacity:1}}
+.dmnav{display:flex;gap:10px;margin-top:20px;position:sticky;bottom:0;padding:12px 0 4px;background:var(--card)}.dmnav .btn{height:54px;border-radius:15px;font-size:17px}.dmnav .btn.ghost{width:90px}.dmnav .btn:not(.ghost){flex:1}
+.dmph{max-width:320px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}.dmph b{font-size:15px;color:var(--ink)}.dmph .tip{margin:0}
+.dmin{border:1.5px solid var(--acc);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}.dmpo{border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font:600 14px var(--ui);color:var(--ink)}
+@media (max-width:899px){.dmmain{flex-direction:column;overflow-y:auto}.dmcol1{width:auto;border-right:0;border-bottom:1px solid var(--line);overflow:visible;order:2}.dmcol2{overflow:visible;padding:14px;order:1}.dmcol2 .dmlbl2,.dmcol2 .dmph{display:none}.demotv{margin-bottom:0;border-width:4px}.dmbar{flex-wrap:wrap}.dmbar>span:not(.sp){flex-basis:calc(100% - 30px)}}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612071747" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612090949" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1419,8 +1468,8 @@ body.preson{overflow:hidden}
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612071747" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612071747" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612090949" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612090949" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1457,10 +1506,11 @@ body.preson{overflow:hidden}
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612071747"></script>
-<script src="config.js?v=202612071747"></script>
-<script src="slides.js?v=202612071747"></script>
-<script src="cloud.js?v=202612071747"></script>
-<script src="app.js?v=202612071747"></script>
+<script src="supabase.js?v=202612090949"></script>
+<script src="config.js?v=202612090949"></script>
+<script src="slides.js?v=202612090949"></script>
+<script src="starters.js?v=202612090949"></script>
+<script src="cloud.js?v=202612090949"></script>
+<script src="app.js?v=202612090949"></script>
 </body>
 </html>

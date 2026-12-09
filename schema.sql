@@ -418,6 +418,14 @@ create policy group_presence_read on realtime.messages for select to authenticat
 drop policy if exists group_presence_write on realtime.messages;
 create policy group_presence_write on realtime.messages for insert to authenticated
   with check (realtime.topic() like 'group:%' and public.is_member(substr(realtime.topic(), 7)::uuid) and public.can_write());
+-- v3.3: "Show on a TV". The TV page isn't signed in, so it talks to the leader's phone on a private channel
+-- named by the 6-digit code it shows (tv:123456). Only short-lived broadcast messages, nothing stored.
+drop policy if exists tv_link_read on realtime.messages;
+create policy tv_link_read on realtime.messages for select to anon, authenticated
+  using (realtime.topic() ~ '^tv:[0-9]{6}$' and realtime.messages.extension = 'broadcast');
+drop policy if exists tv_link_write on realtime.messages;
+create policy tv_link_write on realtime.messages for insert to anon, authenticated
+  with check (realtime.topic() ~ '^tv:[0-9]{6}$' and realtime.messages.extension = 'broadcast');
 
 -- ───────────────────────── v2: this week's passage, feedback ─────────────────────────
 -- passage is "book.chapter" or "book.chapter.verse" or "book.chapter.verse-verse" (book 0-65)
