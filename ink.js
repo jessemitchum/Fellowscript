@@ -1,0 +1,330 @@
+/* Fellowscript · manuscript view, pen ink, live ink and pointers (v3.5)
+   Ink is saved with the word it's drawn beside (translation, verse, word number) and its points are
+   measured in "em" from that word, so it lands in the right place on any screen size or text size.
+   Live strokes and pointers travel as short broadcast messages on the group's private channel; nothing
+   about them is stored. Finished ink is stored in the "ink" table (schema.sql, v10). */
+
+const INKC = ["", "#b3261e", "#2f4f86", "#2e6b5e", "#7a3e5d", "#1d1d1f"];
+const INKN = ["", "Red", "Blue", "Green", "Purple", "Black"];
+let PEN = false, PEN_STYLUS = false, INK_OFF = false, INK_WARNED = false, GINK = {}, LIVE = {}, PTRS = {}, INK_UNDO = [], INK_RO = null;
+if (!S.ink || typeof S.ink !== "object") S.ink = {};
+if (S.inkCol == null) S.inkCol = 1;
+if (S.inkSnap == null) S.inkSnap = true;
+/* new "On the text" switches default to on, also for people who saved a layout before they existed */
+DEFLAY.text.ptr = 1; DEFLAY.text.ink = 1;
+if (S.lay && S.lay.text) { if (!("ptr" in S.lay.text)) S.lay.text.ptr = 1; if (!("ink" in S.lay.text)) S.lay.text.ink = 1; }
+
+const inkUid = () => (typeof ME !== "undefined" && ME ? ME.id : "me");
+const inkInGroup = () => typeof GID !== "undefined" && !!GID && typeof PRES !== "undefined" && !!PRES;
+const inkName = () => (typeof PROF !== "undefined" && PROF && typeof fullName === "function" ? fullName(PROF) : "Someone");
+const inkColor = uid => (typeof pcolor === "function" ? pcolor(uid) : "#2e6b5e");
+const msOn = () => !!S.ms && S.tr !== "BX" && S.tr !== "BOTH";
+const inkTr = () => (S.tr === "KJV" ? "KJV" : S.tr === "BSB" || S.tr === "BOTH" || S.tr === "BX" ? "BSB" : null);
+const PT_RE = /^-?\d{1,3}(\.\d{1,2})?,-?\d{1,3}(\.\d{1,2})?( -?\d{1,3}(\.\d{1,2})?,-?\d{1,3}(\.\d{1,2})?){0,499}$/;
+function inkId() { try { return crypto.randomUUID(); } catch (e) { return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); } }
+
+/* ---------- drawing a path ---------- */
+function inkPath(p) {
+  const a = String(p).split(" ").map(s => s.split(",").map(Number));
+  if (!a.length) return "";
+  if (a.length === 1) return `M${a[0][0]} ${a[0][1]}l.01 0`;
+  let d = `M${a[0][0]} ${a[0][1]}`;
+  for (let i = 1; i < a.length - 1; i++) { const mx = (a[i][0] + a[i + 1][0]) / 2, my = (a[i][1] + a[i + 1][1]) / 2; d += `Q${a[i][0]} ${a[i][1]} ${mx.toFixed(2)} ${my.toFixed(2)}`; }
+  const z = a[a.length - 1]; return d + `L${z[0]} ${z[1]}`;
+}
+function inkTxt() { return typeof readEl !== "undefined" && readEl ? $(".txt", readEl) : null; }
+function inkWordEl(tr, ref, w) {
+  const [b, c, v] = String(ref).split(".").map(Number);
+  if (b !== S.b || c !== S.c) return null;
+  const el = $(`.v[data-v="${v}"][data-tr="${tr}"] .w[data-i="${w}"]`, readEl);
+  return el && el.getClientRects().length ? el : null;
+}
+function inkSvg(it, txtR, em, extra) {
+  const el = inkWordEl(it.tr, it.ref, it.w); if (!el) return "";
+  const r = el.getBoundingClientRect(), x = r.left - txtR.left, y = r.top - txtR.top;
+  const col = INKC[it.col] || INKC[1];
+  let tag = "";
+  if (extra && extra.name) {
+    const a = String(it.p).split(" "), z = a[a.length - 1].split(",").map(Number);
+    tag = `<span class="inktag" style="left:${(x + z[0] * em).toFixed(1)}px;top:${(y + z[1] * em).toFixed(1)}px;--pc:${extra.pc}"><i></i><b>${esc(extra.name)}</b></span>`;
+  }
+  return `<svg class="ink${extra && extra.cls ? " " + extra.cls : ""}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" width="1" height="1" aria-hidden="true"><path d="${inkPath(it.p)}" transform="scale(${em})" stroke="${col}" vector-effect="non-scaling-stroke"/></svg>` + tag;
+}
+function inkChapterItems() {
+  const out = [], pre = `${S.b}.${S.c}.`;
+  for (const it of Object.values(S.ink)) if (it.ref.startsWith(pre)) out.push([it, null]);
+  if (typeof GID !== "undefined" && GID && txtOn("gmk")) for (const it of Object.values(GINK)) if (it.ref.startsWith(pre) && !S.ink[it.id]) out.push([it, { cls: "g" }]);
+  if (txtOn("ink")) for (const [uid, it] of Object.entries(LIVE)) if (it.ref.startsWith(pre)) out.push([it, { cls: "live", name: it.n, pc: inkColor(uid) }]);
+  return out;
+}
+
+/* ---------- the layers over the text ---------- */
+function applyInk() {
+  if (typeof cur === "undefined" || !cur) return;
+  inkChrome();
+  const txt = inkTxt(); if (!txt) return;
+  let L = $(".inkl", txt);
+  if (!L) {
+    L = document.createElement("div"); L.className = "inkl"; L.setAttribute("aria-hidden", "true"); txt.append(L);
+    const P = document.createElement("div"); P.className = "ptrl"; P.setAttribute("aria-hidden", "true"); txt.append(P);
+    if (INK_RO) INK_RO.disconnect();
+    if (typeof ResizeObserver === "function") { let t = 0; INK_RO = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); }); }); INK_RO.observe(txt); }
+  }
+  inkDrawAll(); ptrDraw();
+}
+function inkDrawAll() {
+  const txt = inkTxt(), L = txt && $(".inkl", txt); if (!L) return;
+  const tr = txt.getBoundingClientRect(), em = parseFloat(getComputedStyle(txt).fontSize) || 20;
+  L.innerHTML = inkChapterItems().map(([it, ex]) => inkSvg(it, tr, em, ex)).join("");
+}
+
+/* Manuscript and Pen buttons beside the chapter title */
+function inkChrome() {
+  document.body.classList.toggle("ms", msOn());
+  const chh = $(".chh", readEl); if (!chh) return;
+  let bar = $(".msbar", chh);
+  if (!bar) { bar = document.createElement("div"); bar.className = "msbar"; chh.append(bar); }
+  const canMs = S.tr !== "BX" && S.tr !== "BOTH", canPen = !!inkTr();
+  bar.innerHTML = (canMs ? `<button class="msb" data-a="mstog" aria-pressed="${!!S.ms}" title="Just the words, with wide margins for marking"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>Manuscript</button>` : "")
+    + (canPen ? `<button class="msb" data-a="pentog" aria-pressed="${PEN}" title="Draw on the text with a pen or finger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Pen</button>` : "");
+}
+
+/* ---------- the pen ---------- */
+function penBar() {
+  let bar = $("#penbar");
+  if (!PEN) { if (bar) bar.remove(); document.body.classList.remove("pen"); return; }
+  document.body.classList.add("pen");
+  if (!bar) { bar = document.createElement("div"); bar.id = "penbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Pen"); document.body.append(bar); }
+  const inG = typeof GID !== "undefined" && GID;
+  bar.innerHTML = `<div class="pcols">${[1, 2, 3, 4, 5].map(i => `<button class="pcol" data-a="pencol" data-c="${i}" style="--c:${INKC[i]}" aria-label="${INKN[i]} ink" aria-pressed="${S.inkCol === i}"></button>`).join("")}</div>
+    <button class="pbtn" data-a="pensnap" aria-pressed="${!!S.inkSnap}" title="Turn a circle around a word, or a line under words, into a neat mark">${S.inkSnap ? "Neat marks" : "Freehand"}</button>
+    <button class="pbtn" data-a="penundo"${INK_UNDO.length ? "" : " disabled"}>Undo</button>
+    ${inG ? `<button class="pbtn" data-a="mkvis" data-g="${S.mkGroup ? 0 : 1}" title="Who sees your ink and markup">${S.mkGroup ? "Group sees it" : "Only me"}</button>` : ""}
+    <button class="pbtn pdone" data-a="pentog">Done</button>`;
+}
+let STROKE = null, LIVE_T = 0;
+function inkWords() { const txt = inkTxt(); return txt ? $$(".w", txt).filter(w => { const v = w.closest(".v"); return v && (v.dataset.tr === "BSB" || v.dataset.tr === "KJV") && w.getClientRects().length; }) : []; }
+function inkNearest(x, y, words) {
+  let best = null, bd = 1e12;
+  for (const w of words) { const r = w.getBoundingClientRect(), cx = Math.max(r.left, Math.min(x, r.right)), cy = Math.max(r.top, Math.min(y, r.bottom)), d = (cx - x) ** 2 + (cy - y) ** 2 * 1.6; if (d < bd) { bd = d; best = w; } }
+  return best;
+}
+function inkAnchor(w) {
+  const v = w.closest(".v"); return { tr: v.dataset.tr, ref: `${S.b}.${S.c}.${v.dataset.v}`, w: +w.dataset.i, el: w };
+}
+function inkRel(pts, a, em) {
+  const r = a.el.getBoundingClientRect(), out = []; let lx = 1e9, ly = 1e9;
+  for (const [x, y] of pts) {
+    const ex = (x - r.left) / em, ey = (y - r.top) / em;
+    if (out.length && Math.hypot(ex - lx, ey - ly) < 0.06) continue;
+    out.push(`${Math.max(-999, Math.min(999, ex)).toFixed(2)},${Math.max(-999, Math.min(999, ey)).toFixed(2)}`); lx = ex; ly = ey;
+    if (out.length >= 500) break;
+  }
+  return out.join(" ").replace(/\.00(?=[, ]|$)/g, "").replace(/(\.\d)0(?=[, ]|$)/g, "$1");
+}
+function penDown(e) {
+  if (!PEN || e.button > 0) return;
+  /* with a stylus (Apple Pencil and the like), the pen draws and a finger still scrolls */
+  if (e.pointerType === "pen" && !PEN_STYLUS) { PEN_STYLUS = true; document.body.classList.add("stylus"); }
+  if (e.pointerType === "touch" && PEN_STYLUS) return;
+  const txt = inkTxt(); if (!txt || !txt.contains(e.target) && !e.target.closest(".col")) return;
+  if (e.target.closest(".chh,.chnav,button,a,input,textarea")) return;
+  e.preventDefault(); e.stopPropagation();
+  const words = inkWords(); if (!words.length) return;
+  const em = parseFloat(getComputedStyle(txt).fontSize) || 20;
+  const a = inkAnchor(inkNearest(e.clientX, e.clientY, words));
+  STROKE = { id: e.pointerId, pts: [[e.clientX, e.clientY]], words, em, a, col: S.inkCol };
+  try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
+  let svg = $("#penlive");
+  if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "penlive"; svg.innerHTML = `<path/>`; document.body.append(svg); }
+  const p = svg.firstChild; p.setAttribute("stroke", INKC[S.inkCol]); p.setAttribute("d", "");
+}
+function penMove(e) {
+  if (!STROKE || e.pointerId !== STROKE.id) return;
+  e.preventDefault();
+  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const c of ev.length ? ev : [e]) STROKE.pts.push([c.clientX, c.clientY]);
+  if (STROKE.pts.length > 1500) STROKE.pts.length = 1500;
+  const svg = $("#penlive"); if (svg) svg.firstChild.setAttribute("d", "M" + STROKE.pts.map(q => q[0] + " " + q[1]).join("L"));
+  const now = Date.now();
+  if (now - LIVE_T > 120) { LIVE_T = now; inkSendLive(false); }
+}
+function penUp(e) {
+  if (!STROKE || e.pointerId !== STROKE.id) return;
+  e.preventDefault(); e.stopPropagation();
+  const st = STROKE; STROKE = null;
+  const svg = $("#penlive"); if (svg) svg.remove();
+  if (st.pts.length < 2) { inkSendLive(true, st, null); return; }
+  if (S.inkSnap && inkSnap(st)) { inkSendLive(true, st, null); return; }
+  /* save it beside the word nearest its middle, so it stays with the words it's about */
+  let sx = 0, sy = 0; for (const [x, y] of st.pts) { sx += x; sy += y; }
+  const a = inkAnchor(inkNearest(sx / st.pts.length, sy / st.pts.length, st.words));
+  const p = inkRel(st.pts, a, st.em); if (!PT_RE.test(p)) { inkSendLive(true, st, null); return; }
+  const it = { id: inkId(), tr: a.tr, ref: a.ref, w: a.w, col: st.col, p, at: Date.now() };
+  S.ink[it.id] = it; save(); INK_UNDO.push({ ink: it.id }); inkSaveCloud(it);
+  inkSendLive(true, st, it); inkDrawAll(); penBar();
+}
+/* a rough circle around one word, or a line under words, becomes the neat mark */
+function inkSnap(st) {
+  const xs = st.pts.map(p => p[0]), ys = st.pts.map(p => p[1]), em = st.em;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
+  const f = st.pts[0], l = st.pts[st.pts.length - 1], closed = Math.hypot(f[0] - l[0], f[1] - l[1]) <= 0.45 * Math.max(w, h);
+  let set = [];
+  if (closed && h < 2.6 * em && h > 0.5 * em && w > 0.6 * em) {
+    const inside = st.words.filter(el => { const r = el.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; return cx > x0 && cx < x1 && cy > y0 && cy < y1; });
+    if (inside.length === 1) set = [[inside[0], "c"]];
+  } else if (h < 0.6 * em && w > 0.9 * em) {
+    const ym = (y0 + y1) / 2;
+    const under = st.words.filter(el => { const r = el.getBoundingClientRect(), ov = Math.min(r.right, x1) - Math.max(r.left, x0); return ov > 0.5 * r.width && r.bottom > ym - 0.9 * em && r.bottom < ym + 0.45 * em; });
+    if (under.length && under.length <= 15) set = under.map(el => [el, "u"]);
+  }
+  if (!set.length) return false;
+  const undo = [];
+  for (const [el, m] of set) {
+    const a = inkAnchor(el), key = `${a.tr}|${a.ref}.${a.w}`;
+    undo.push([key, S.mk[key] || ""]);
+    if (S.mk[key] !== m) setMark("style", key, m);
+  }
+  INK_UNDO.push({ mk: undo }); penBar();
+  return true;
+}
+function penUndo() {
+  const u = INK_UNDO.pop(); if (!u) return;
+  if (u.ink) { const it = S.ink[u.ink]; if (it) { delete S.ink[u.ink]; save(); inkDelCloud(u.ink); inkSend({ k: "inkdel", id: u.ink }); } inkDrawAll(); }
+  else if (u.mk) for (const [key, prev] of u.mk) setMark("style", key, prev);
+  penBar();
+}
+
+/* ---------- live strokes and pointers (broadcast, nothing stored) ---------- */
+function inkSend(payload) {
+  if (!inkInGroup()) return;
+  try { PRES.send({ type: "broadcast", event: "fs", payload: { ...payload, u: inkUid(), n: inkName() } }); } catch (e) {}
+}
+function inkSendLive(done, st, item) {
+  st = st || STROKE; if (!st) return;
+  if (!S.mkGroup) return;                          /* "Only me": nobody sees it, not even while drawing */
+  if (done) { inkSend({ k: "ink", done: 1, item: item ? { id: item.id, tr: item.tr, ref: item.ref, w: item.w, col: item.col, p: item.p } : null }); return; }
+  const p = inkRel(st.pts, st.a, st.em); if (!PT_RE.test(p)) return;
+  inkSend({ k: "ink", tr: st.a.tr, ref: st.a.ref, w: st.a.w, col: st.col, p });
+}
+let PTR_T = 0, PTR_LAST = "";
+function ptrMove(e) {
+  if (e.pointerType !== "mouse" || STROKE || !inkInGroup() || !txtOn("cur")) return;
+  const now = Date.now(); if (now - PTR_T < 160) return; PTR_T = now;
+  const txt = inkTxt(); if (!txt) return;
+  const r0 = txt.getBoundingClientRect();
+  if (e.clientX < r0.left - 60 || e.clientX > r0.right + 60 || e.clientY < r0.top || e.clientY > r0.bottom) return ptrLeave();
+  const words = inkWords(); if (!words.length) return;
+  const el = e.target.closest && e.target.closest(".w") && words.includes(e.target.closest(".w")) ? e.target.closest(".w") : inkNearest(e.clientX, e.clientY, words);
+  const a = inkAnchor(el), em = parseFloat(getComputedStyle(txt).fontSize) || 20, r = el.getBoundingClientRect();
+  const x = +((e.clientX - r.left) / em).toFixed(2), y = +((e.clientY - r.top) / em).toFixed(2);
+  const key = `${a.tr}|${a.ref}|${a.w}|${x}|${y}`; if (key === PTR_LAST) return; PTR_LAST = key;
+  inkSend({ k: "ptr", tr: a.tr, ref: a.ref, w: a.w, x, y });
+}
+function ptrLeave() { if (PTR_LAST && PTR_LAST !== "off") { PTR_LAST = "off"; inkSend({ k: "ptr", off: 1 }); } }
+function ptrDraw() {
+  const txt = inkTxt(), P = txt && $(".ptrl", txt); if (!P) return;
+  if (!txtOn("ptr") || !txtOn("cur")) { P.innerHTML = ""; return; }
+  const tr = txt.getBoundingClientRect(), em = parseFloat(getComputedStyle(txt).fontSize) || 20, now = Date.now();
+  let h = "";
+  for (const [uid, p] of Object.entries(PTRS)) {
+    if (now - p.at > 6000) { delete PTRS[uid]; continue; }
+    const el = inkWordEl(p.tr, p.ref, p.w); if (!el) continue;
+    const r = el.getBoundingClientRect(), x = r.left - tr.left + p.x * em, y = r.top - tr.top + p.y * em;
+    h += `<span class="ptr" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--pc:${inkColor(uid)}"><svg viewBox="0 0 20 22" width="18" height="20"><path d="M2 2l15 8-6.5 1.6L7.5 18z"/></svg><b>${esc(p.n || "Someone")}</b></span>`;
+  }
+  P.innerHTML = h;
+}
+setInterval(() => { if (Object.keys(PTRS).length) ptrDraw(); let ch = false; for (const [u, it] of Object.entries(LIVE)) if (Date.now() - it.at > 8000) { delete LIVE[u]; ch = true; } if (ch) inkDrawAll(); }, 1500);
+
+const okRef = r => /^\d{1,2}\.\d{1,3}\.\d{1,3}$/.test(String(r || ""));
+const okTr = t => t === "BSB" || t === "KJV";
+function inkRecv(m) {
+  if (!m || typeof m !== "object" || !m.u || (typeof ME !== "undefined" && ME && m.u === ME.id)) return;
+  if (typeof PEERS !== "undefined" && PEERS && !PEERS[m.u] && typeof MEMBERS !== "undefined" && !MEMBERS.some(x => x.id === m.u)) return;
+  const n = String(m.n || "Someone").slice(0, 40);
+  if (m.k === "ptr") {
+    if (m.off) delete PTRS[m.u];
+    else if (okTr(m.tr) && okRef(m.ref) && Number.isInteger(m.w) && isFinite(m.x) && isFinite(m.y) && Math.abs(m.x) < 200 && Math.abs(m.y) < 200) PTRS[m.u] = { tr: m.tr, ref: m.ref, w: m.w, x: +m.x, y: +m.y, n, at: Date.now() };
+    ptrDraw(); return;
+  }
+  if (m.k === "ink") {
+    if (m.done) {
+      delete LIVE[m.u];
+      const it = m.item;
+      if (it && okTr(it.tr) && okRef(it.ref) && Number.isInteger(it.w) && PT_RE.test(String(it.p)) && /^[0-9a-f-]{36}$/i.test(String(it.id))) GINK[it.id] = { id: it.id, tr: it.tr, ref: it.ref, w: it.w, col: Math.min(5, Math.max(1, it.col | 0)), p: String(it.p), u: m.u };
+    } else if (okTr(m.tr) && okRef(m.ref) && Number.isInteger(m.w) && PT_RE.test(String(m.p))) LIVE[m.u] = { tr: m.tr, ref: m.ref, w: m.w, col: Math.min(5, Math.max(1, m.col | 0)), p: String(m.p), n, at: Date.now() };
+    inkDrawAll(); return;
+  }
+  if (m.k === "inkdel" && m.id) { delete GINK[m.id]; inkDrawAll(); }
+}
+
+/* ---------- saving (Supabase table "ink"; works on this device only until it exists) ---------- */
+function inkFail(error) {
+  const off = /ink|relation|schema cache|does not exist/i.test((error && error.message) || "");
+  if (off) INK_OFF = true;
+  if (!INK_WARNED) { INK_WARNED = true; toast(off ? "Pen marks are saved on this device. To share them, run the v10 part of schema.sql in Supabase." : "Pen mark saved on this device only"); }
+}
+function inkRow(it) { return { id: it.id, tr: it.tr, ref: it.ref, word: it.w, color: it.col, pts: it.p, group_id: S.mkGroup && typeof GID !== "undefined" && GID ? GID : null }; }
+function inkSaveCloud(it) {
+  if (typeof SB === "undefined" || !SB || typeof ME === "undefined" || !ME || INK_OFF) return;
+  SB.from("ink").upsert(inkRow(it)).then(({ error }) => { if (error) inkFail(error); });
+}
+function inkDelCloud(id) {
+  if (typeof SB === "undefined" || !SB || typeof ME === "undefined" || !ME || INK_OFF) return;
+  SB.from("ink").delete().eq("id", id).then(({ error }) => { if (error) inkFail(error); });
+}
+async function inkSyncMine() {
+  if (typeof SB === "undefined" || !SB || !ME || INK_OFF) return;
+  try {
+    const rows = await fetchAll(() => SB.from("ink").select("id,tr,ref,word,color,pts").eq("user_id", ME.id)), seen = new Set();
+    for (const r of rows) { S.ink[r.id] = { id: r.id, tr: r.tr, ref: r.ref, w: r.word, col: r.color, p: r.pts }; seen.add(r.id); }
+    const up = Object.values(S.ink).filter(it => !seen.has(it.id)).map(inkRow);
+    if (up.length) { const { error } = await SB.from("ink").upsert(up); if (error) throw error; }
+    save(); inkDrawAll();
+  } catch (e) { if (/ink|relation|schema cache|does not exist/i.test((e && e.message) || "")) INK_OFF = true; }
+}
+async function inkLoadGroup() {
+  GINK = {}; LIVE = {}; PTRS = {};
+  if (typeof SB === "undefined" || !SB || !ME || !GID || INK_OFF) { inkDrawAll(); return; }
+  try { (await fetchAll(() => SB.from("ink").select("id,tr,ref,word,color,pts,user_id").eq("group_id", GID).neq("user_id", ME.id))).forEach(r => { GINK[r.id] = { id: r.id, tr: r.tr, ref: r.ref, w: r.word, col: r.color, p: r.pts, u: r.user_id }; }); }
+  catch (e) { if (/ink|relation|schema cache|does not exist/i.test((e && e.message) || "")) INK_OFF = true; }
+  inkDrawAll();
+}
+function inkReset() { GINK = {}; LIVE = {}; PTRS = {}; inkDrawAll(); ptrDraw(); }
+/* signing in also brings your pen marks across devices */
+if (typeof syncMyMarks === "function") { const _sm = syncMyMarks; syncMyMarks = async function () { await _sm.apply(this, arguments); await inkSyncMine(); }; }
+/* "Show my marks to" also moves your pen marks */
+if (typeof reshareMarks === "function") {
+  const _rs = reshareMarks;
+  reshareMarks = async function () {
+    await _rs.apply(this, arguments);
+    if (typeof SB !== "undefined" && SB && ME && !INK_OFF) { const { error } = await SB.from("ink").update({ group_id: S.mkGroup && GID ? GID : null }).eq("user_id", ME.id); if (error) inkFail(error); }
+    penBar();
+  };
+}
+
+/* ---------- actions ---------- */
+function inkAction(a, d) {
+  switch (a) {
+    case "mstog": S.ms = !S.ms; save(); inkChrome(); requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); }); return true;
+    case "pentog": PEN = !PEN; if (PEN && S.tr === "X") { PEN = false; toast("The pen works with the BSB and KJV"); } penBar(); inkChrome(); if (PEN && !S.pentip) { S.pentip = 1; save(); toast(S.inkSnap ? "Draw on the text. A circle around a word or a line under words becomes a neat mark." : "Draw on the text with your pen or finger"); } return true;
+    case "pencol": S.inkCol = Math.min(5, Math.max(1, +d.c || 1)); save(); penBar(); return true;
+    case "pensnap": S.inkSnap = !S.inkSnap; save(); penBar(); return true;
+    case "penundo": penUndo(); return true;
+  }
+  return false;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-a]"); if (!t) return;
+  if (["mstog", "pentog", "pencol", "pensnap", "penundo"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, t.dataset); }
+}, true);
+/* while the pen is on, taps on the text draw instead of selecting words */
+document.addEventListener("click", e => { if (PEN && e.target.closest && e.target.closest(".txt") && !e.target.closest(".chh,button,a")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener("pointerdown", penDown, { capture: true, passive: false });
+document.addEventListener("pointermove", e => { penMove(e); ptrMove(e); }, { capture: true, passive: false });
+document.addEventListener("pointerup", penUp, { capture: true, passive: false });
+document.addEventListener("pointercancel", e => { if (STROKE && e.pointerId === STROKE.id) { STROKE = null; const s = $("#penlive"); if (s) s.remove(); } }, true);
+document.addEventListener("mouseleave", ptrLeave);
+document.addEventListener("keydown", e => { if (!PEN) return; if (e.key === "Escape") { PEN = false; penBar(); inkChrome(); } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); penUndo(); } });
+if (typeof cur !== "undefined" && cur) applyInk();

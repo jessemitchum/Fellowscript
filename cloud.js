@@ -126,7 +126,7 @@ async function handleInvite() {
 async function afterAuth() { AUTHING++; try { return await afterAuth0(); } finally { AUTHING--; } }
 async function afterAuth0() {
   const tok = ++authTok;
-  stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null; PRIV = null; MINORS = {};
+  if (typeof inkReset === "function") inkReset(); stopChannels(); NOTES = {}; REPLIES = {}; REACTS = {}; GHL = {}; GMK = {}; PEERS = {}; MEMBERS = []; GROUPS = []; GID = null; PROF = null; ROLE = null; PRIV = null; MINORS = {};
   NOTIFS = []; if (typeof notifBadge === "function") notifBadge();
   if (!ME) { renderAll(); return; }
   JSTEP = 1; JDRAFT = { first: "", last: "", code: "" };
@@ -198,6 +198,7 @@ async function selectGroup(gid) {
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
   await loadLessons(); await loadReports();
   if (GID && !MK_OFF) { try { (await fetchAll(() => SB.from("marks").select("*").eq("group_id", GID).neq("user_id", ME.id))).forEach(m => { GMK[mkKey(m)] = m; }); } catch (e) { MK_OFF = true; } }
+  if (typeof inkLoadGroup === "function") await inkLoadGroup();
   startChannels();
   renderAll();
   notifStart();
@@ -242,6 +243,7 @@ function startChannels() {
   RT.subscribe();
   if (GID) {
     PRES = SB.channel("group:" + GID, { config: { private: true, presence: { key: ME.id } } });
+    PRES.on("broadcast", { event: "fs" }, ({ payload }) => { if (typeof inkRecv === "function") inkRecv(payload); });
     PRES.on("presence", { event: "sync" }, () => {
       const st = PRES.presenceState(), next = {};
       for (const [k, arr] of Object.entries(st)) { const m = arr && arr[arr.length - 1]; if (m && k !== ME.id) next[k] = m; }

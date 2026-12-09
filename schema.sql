@@ -932,3 +932,36 @@ begin
 end $$;
 drop trigger if exists feedback_limit on public.feedback;
 create trigger feedback_limit before insert on public.feedback for each row execute function public.feedback_limit();
+
+-- ───────────────────────── v10: pen ink (v3.5) ─────────────────────────
+-- A pen mark drawn on the text. It's saved beside one word (translation, verse, word number) and its points
+-- are measured from that word in "em", so it lands in the right place on any screen. Live strokes and mouse
+-- pointers aren't stored; they pass between members on the group's private channel (group:...), which the
+-- group_presence policies above already cover. Optional: without this part, pen marks stay on each device.
+create table if not exists public.ink (
+  id         uuid primary key,
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  tr         text not null check (tr in ('BSB', 'KJV')),
+  ref        text not null check (ref ~ '^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}$'),
+  word       int  not null check (word >= 0 and word < 400),
+  color      int  not null default 1 check (color between 1 and 5),
+  pts        text not null check (char_length(pts) between 3 and 8000 and pts ~ '^[-0-9., ]+$'),
+  group_id   uuid references public.groups (id) on delete set null,   -- null = only me
+  created_at timestamptz not null default now()
+);
+create index if not exists ink_user on public.ink (user_id);
+create index if not exists ink_group on public.ink (group_id);
+alter table public.ink enable row level security;
+drop policy if exists ink_read on public.ink;
+create policy ink_read on public.ink for select to authenticated
+  using (user_id = auth.uid() or (group_id is not null and is_member(group_id)));
+drop policy if exists ink_write on public.ink;
+create policy ink_write on public.ink for insert to authenticated
+  with check (user_id = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
+drop policy if exists ink_change on public.ink;
+create policy ink_change on public.ink for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and can_write() and (group_id is null or is_member(group_id)));
+drop policy if exists ink_remove on public.ink;
+create policy ink_remove on public.ink for delete to authenticated using (user_id = auth.uid());
+revoke all on public.ink from anon;
+grant select, insert, update, delete on public.ink to authenticated;
