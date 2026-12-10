@@ -1491,6 +1491,8 @@ body.nocur .ptrl{display:none}
 .msb .msg{margin-left:2px;font:700 10px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;background:var(--acc);color:#fff;border-radius:99px;padding:3px 6px}
 #msmenu{position:fixed;z-index:70;min-width:250px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}
 #msmenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+#msmenu button:disabled{opacity:.45;cursor:default}
+#msmenu .mmnote{padding:8px 12px 6px;font:500 12px/1.4 var(--ui);color:var(--mut,#76767c);border-top:1px solid var(--line);margin-top:4px;max-width:270px}
 #msmenu button:hover{background:var(--hover,#f2f2ef)}
 #msmenu b{font:600 14px var(--ui)}#msmenu span{font:500 12px var(--ui);color:var(--mut,#76767c)}
 @media print{.inkl,.ptrl,#penbar,.msbar,#msmenu{display:none!important}}
