@@ -37,6 +37,12 @@
       return `<div class="fsslide fsq"><div class="fsqh"><div>${eyebrow(s.label)}<h2>${E(s.title)}</h2></div><span>${d.poll.count} answer${d.poll.count === 1 ? "" : "s"}</span></div>
         <div class="fspoll">${d.poll.opts.map(([o, c]) => `<div class="fsbar${c === mx && c ? " fswin" : ""}"><span class="fsbl">${E(o)}</span><span class="fsbt"><i style="width:${tot ? Math.round(c / tot * 100) : 0}%"></i></span><b>${tot ? Math.round(c / tot * 100) : 0}%</b></div>`).join("")}</div></div>`;
     }
+    if (d.msx) {
+      const M = d.msx, top = M.hot[0];
+      return `<div class="fsslide fsms"><div class="fsmsp">${d.verses ? `<div class="fsey">${E(d.verses.label)}</div><div class="fsmst">${verses(d.verses)}</div>` : ""}${top ? `<span class="fshot">${M.hot.map(([w, c]) => `<span><b>${E(w)}</b> ${c} ${c === 1 ? "person" : "people"}</span>`).join("")}</span>` : ""}</div>
+        <div class="fsmsr"><div class="fsph">${["o", "i", "a"].map(k => `<span class="${k === M.ph ? "on" : ""}">${{ o: "Observe", i: "Interpret", a: "Apply" }[k]}</span>`).join("")}</div><h2>${E(M.prompt)}</h2>
+        <div class="fsobs">${M.obs.length ? M.obs.map(a => `<div class="fsob${a.spot ? " spot" : ""}">${a.ini ? AV(a) : ""}<p>${E(a.body)}</p></div>`).join("") : `<p class="fswait">What people notice will appear here.</p>`}</div></div></div>`;
+    }
     if (d.answers && d.answers.list.length) {
       const L = d.answers.list, sp = L.find(a => a.spot), rest = L.filter(a => a !== sp).slice(0, sp ? 4 : 6);
       const card = (a, big) => `<div class="fsans${big ? " spot" : ""}">${a.ini ? AV(a) : ""}<div>${a.name ? `<b>${E(a.name)}</b>` : ""}<p>${E(a.body)}</p></div></div>`;

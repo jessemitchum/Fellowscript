@@ -8,11 +8,11 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612101130" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612101130" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612101130">
-<link rel="stylesheet" href="slides.css?v=202612101130">
-<link rel="manifest" href="manifest.webmanifest?v=202612101130">
+<link rel="icon" href="favicon.ico?v=202612101420" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612101420" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612101420">
+<link rel="stylesheet" href="slides.css?v=202612101420">
+<link rel="manifest" href="manifest.webmanifest?v=202612101420">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1466,13 +1466,17 @@ svg.ink.live path{stroke-dasharray:none;opacity:.9}
 .msb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:600 13px var(--ui);cursor:pointer}
 .msb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .msb[aria-pressed=true]{background:var(--accbg,#eaf3f0);border-color:var(--acc);color:var(--acc)}
-@media (max-width:600px){.msbar{margin-left:0}}
+@media (max-width:600px){.msbar{margin-left:0;flex-direction:row;align-self:flex-start;width:auto}.msbar .msb{flex:0 0 auto;width:auto}}
 body.ms .vn,body.ms .sh,body.ms .msym{display:none}
-body.ms .txt{background:#fffdf7;border:1px solid #ece6d6;border-radius:6px;padding:2.2em 3.4em;line-height:2.15;color:#2a2a2a;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+body.ms .txt{background:#fffdf7;border:1px solid #ece6d6;border-radius:6px;padding:2.6em 6.2em 2.6em 5.4em;line-height:2.2;color:#2a2a2a;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+body.ms .txt,body.ms .txt .v,body.ms .txt .w{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif!important}
+body.ms .txt::before,body.ms .txt::after{content:"";position:absolute;top:1.4em;bottom:1.4em;border-left:1px dashed #e2d8c0;pointer-events:none}
+body.ms .txt::before{left:4.6em}body.ms .txt::after{right:5.4em}
+body.ms .txt .w.inksel{background:rgba(46,107,94,.16);border-radius:3px}
 body.ms .txt .pg{margin-bottom:1em}
 :root[data-theme=dark] body.ms .txt,:root[data-theme=dark].ms .txt{background:#1f201c;border-color:#34332c;color:var(--ink)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.ms .txt{background:#1f201c;border-color:#34332c;color:var(--ink)}}
-@media (max-width:600px){body.ms .txt{padding:1.4em 1.3em}}
+@media (max-width:600px){body.ms .txt{padding:1.6em 2.7em 1.6em 2.4em}body.ms .txt::before{left:1.7em}body.ms .txt::after{right:2em}}
 body.pen .txt{cursor:crosshair;-webkit-user-select:none;user-select:none}
 body.pen:not(.stylus) .txt{touch-action:none}
 body.pen.stylus .txt{touch-action:pan-y}
@@ -1495,7 +1499,35 @@ body.nocur .ptrl{display:none}
 #msmenu .mmnote{padding:8px 12px 6px;font:500 12px/1.4 var(--ui);color:var(--mut,#76767c);border-top:1px solid var(--line);margin-top:4px;max-width:270px}
 #msmenu button:hover{background:var(--hover,#f2f2ef)}
 #msmenu b{font:600 14px var(--ui)}#msmenu span{font:500 12px var(--ui);color:var(--mut,#76767c)}
-@media print{.inkl,.ptrl,#penbar,.msbar,#msmenu{display:none!important}}
+svg.ink.shape{overflow:visible}
+svg.ink.shape ellipse,svg.ink.shape rect:not(.hl),svg.ink.shape path{fill:none;stroke-width:2.2;stroke-linecap:round}
+svg.ink.shape rect.hl{stroke:none;opacity:.26}
+.inkl .inknote{position:absolute;pointer-events:auto;border:0;background:none;padding:0;text-align:left;font:italic 600 12px/1.3 var(--ui);color:var(--c);cursor:pointer;transform:translateY(.2em);overflow-wrap:anywhere}
+.inkl .inknote.l{text-align:right}
+.inkl .inknote.dot{width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--c) 14%,#fff);font:700 11px/20px var(--ui);text-align:center;transform:none}
+#inkpop{position:fixed;z-index:72;width:min(320px,calc(100vw - 20px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:8px}
+#inkpop b{font:600 13.5px var(--ui)}
+.inkl .inknote.pv{outline:1.5px dashed var(--c);outline-offset:3px;border-radius:3px;pointer-events:none}
+.inkpvrow{display:flex;align-items:center;gap:8px}.inkpvrow .sp{flex:1}
+.pcol.sm{width:20px;height:20px}
+.inkcnt{font:500 12px var(--ui);color:var(--mut,#76767c)}
+#inkpop .inkpvnote{font-size:12.5px;color:var(--mut,#76767c)}#inkpop p{margin:0;font-size:14px}
+#inkpop .frow{display:flex;gap:8px;align-items:center}
+.ptools{display:flex;gap:2px;padding-right:6px;border-right:1px solid var(--line);margin-right:2px}
+.ptool{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;padding:5px 4px;border:0;border-radius:10px;background:none;color:var(--mut,#76767c);font:600 10.5px var(--ui);cursor:pointer}
+.ptool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ptool[aria-pressed=true]{background:var(--accbg,#eaf3f0);color:var(--acc)}
+.phint{font:500 12px var(--ui);color:var(--mut,#76767c)}
+body.pen .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));pointer-events:none}
+@media (max-width:600px){.ptools{width:100%;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin:0}.ptool{min-width:0;flex:1}.phint{display:none}}
+@media print{.inkl,.ptrl,#penbar,.msbar,#msmenu,#inkpop{display:none!important}}
+/* v3.7 manuscript study step */
+.lmsph{display:flex;gap:4px;background:var(--hover,#f1f1ef);border-radius:11px;padding:3px;margin:10px 0}
+.lmsph>*{flex:1;text-align:center;padding:7px 0;border-radius:9px;font:600 13px var(--ui);color:var(--mut,#76767c);border:0;background:none}
+.lmsph>.on,.lmsph>[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lmsph button{cursor:pointer}
+.lmsq{margin:4px 0 10px}.lmsq b{display:block;font-size:17px}.lmsq span{display:block;font-size:13px;color:var(--mut,#76767c);margin-top:2px}
+.lmsgo{display:inline-flex;align-items:center;gap:8px;margin-bottom:6px}.lmsgo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
 /* v3.6 video steps and class recordings */
 .lvid{position:relative;display:block;width:100%;aspect-ratio:16/9;margin:10px 0 4px;border:0;border-radius:14px;overflow:hidden;background:#1b211f;cursor:pointer;padding:0}
 .lvid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1525,7 +1557,7 @@ body.nocur .ptrl{display:none}
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612101130" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612101420" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1540,8 +1572,8 @@ body.nocur .ptrl{display:none}
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612101130" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612101130" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612101420" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612101420" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1578,12 +1610,12 @@ body.nocur .ptrl{display:none}
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612101130"></script>
-<script src="config.js?v=202612101130"></script>
-<script src="slides.js?v=202612101130"></script>
-<script src="starters.js?v=202612101130"></script>
-<script src="cloud.js?v=202612101130"></script>
-<script src="app.js?v=202612101130"></script>
-<script src="ink.js?v=202612101130"></script>
+<script src="supabase.js?v=202612101420"></script>
+<script src="config.js?v=202612101420"></script>
+<script src="slides.js?v=202612101420"></script>
+<script src="starters.js?v=202612101420"></script>
+<script src="cloud.js?v=202612101420"></script>
+<script src="app.js?v=202612101420"></script>
+<script src="ink.js?v=202612101420"></script>
 </body>
 </html>

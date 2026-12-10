@@ -10,6 +10,10 @@ let PEN = false, PEN_STYLUS = false, INK_OFF = false, INK_WARNED = false, GINK =
 if (!S.ink || typeof S.ink !== "object") S.ink = {};
 if (S.inkCol == null) S.inkCol = 1;
 if (S.inkSnap == null) S.inkSnap = true;
+if (!["pen", "c", "b", "u", "h", "n"].includes(S.inkTool)) S.inkTool = "pen";
+let INK_PV = null;   /* the note being written, shown in the margin before it is saved */
+let INK_V12 = true;   /* false once we learn the ink table has no kind/span/body columns yet (schema v12) */
+const INK_KINDS = ["c", "b", "u", "h", "n"];
 /* new "On the text" switches default to on, also for people who saved a layout before they existed */
 DEFLAY.text.ptr = 1; DEFLAY.text.ink = 1;
 if (S.lay && S.lay.text) { if (!("ptr" in S.lay.text)) S.lay.text.ptr = 1; if (!("ink" in S.lay.text)) S.lay.text.ink = 1; }
@@ -43,21 +47,59 @@ function inkWordEl(tr, ref, w) {
   const el = $(`.v[data-v="${v}"][data-tr="${tr}"] .w[data-i="${w}"]`, readEl);
   return el && el.getClientRects().length ? el : null;
 }
+/* the words a mark covers, grouped into one box per line */
+function inkSpanBoxes(it, txtR, em) {
+  const a = inkWordEl(it.tr, it.ref, it.w); if (!a) return [];
+  const n = Math.max(1, Math.min(30, it.n || 1)), v = a.closest(".v");
+  const els = n === 1 ? [a] : $$(".w", v).filter(w => +w.dataset.i >= it.w && +w.dataset.i < it.w + n && w.getClientRects().length);
+  const lines = [];
+  for (const el of els) {
+    const r = el.getBoundingClientRect(), box = { l: r.left - txtR.left, t: r.top - txtR.top, r: r.right - txtR.left, b: r.bottom - txtR.top };
+    const ln = lines.find(x => Math.abs(x.t - box.t) < em * 0.5);
+    if (ln) { ln.l = Math.min(ln.l, box.l); ln.r = Math.max(ln.r, box.r); ln.b = Math.max(ln.b, box.b); } else lines.push(box);
+  }
+  return lines;
+}
 function inkSvg(it, txtR, em, extra) {
+  const col = INKC[it.col] || INKC[1], cls = `ink${extra && extra.cls ? " " + extra.cls : ""}`;
+  if (it.k === "n") return inkNoteHTML(it, txtR, em, extra);
+  if (it.k) {
+    const f = n => n.toFixed(1);
+    const shapes = inkSpanBoxes(it, txtR, em).map(x => {
+      const w = x.r - x.l, h = x.b - x.t;
+      if (it.k === "c") return `<ellipse cx="${f(x.l + w / 2)}" cy="${f(x.t + h / 2)}" rx="${f(w / 2 + em * 0.3)}" ry="${f(h / 2 + em * 0.12)}" stroke="${col}"/>`;
+      if (it.k === "b") return `<rect x="${f(x.l - em * 0.14)}" y="${f(x.t - em * 0.04)}" width="${f(w + em * 0.28)}" height="${f(h + em * 0.08)}" rx="3" stroke="${col}"/>`;
+      if (it.k === "u") return `<path d="M${f(x.l)} ${f(x.b + em * 0.02)}H${f(x.r)}" stroke="${col}"/>`;
+      return `<rect class="hl" x="${f(x.l - em * 0.06)}" y="${f(x.t + h * 0.1)}" width="${f(w + em * 0.12)}" height="${f(h * 0.85)}" rx="2" fill="${col}"/>`;
+    }).join("");
+    return shapes ? `<svg class="${cls} shape" style="left:0;top:0" width="1" height="1" aria-hidden="true">${shapes}</svg>` : "";
+  }
   const el = inkWordEl(it.tr, it.ref, it.w); if (!el) return "";
   const r = el.getBoundingClientRect(), x = r.left - txtR.left, y = r.top - txtR.top;
-  const col = INKC[it.col] || INKC[1];
   let tag = "";
   if (extra && extra.name) {
     const a = String(it.p).split(" "), z = a[a.length - 1].split(",").map(Number);
     tag = `<span class="inktag" style="left:${(x + z[0] * em).toFixed(1)}px;top:${(y + z[1] * em).toFixed(1)}px;--pc:${extra.pc}"><i></i><b>${esc(extra.name)}</b></span>`;
   }
-  return `<svg class="ink${extra && extra.cls ? " " + extra.cls : ""}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" width="1" height="1" aria-hidden="true"><path d="${inkPath(it.p)}" transform="scale(${em})" stroke="${col}" vector-effect="non-scaling-stroke"/></svg>` + tag;
+  return `<svg class="${cls}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" width="1" height="1" aria-hidden="true"><path d="${inkPath(it.p)}" transform="scale(${em})" stroke="${col}" vector-effect="non-scaling-stroke"/></svg>` + tag;
+}
+/* a typed note sits in the margin beside its word: the left margin for words on the left half, else the right */
+function inkNoteHTML(it, txtR, em, extra) {
+  const el = inkWordEl(it.tr, it.ref, it.w); if (!el || !it.t) return "";
+  const txt = inkTxt(), cs = getComputedStyle(txt), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+  const r = el.getBoundingClientRect(), left = (r.left + r.right) / 2 - txtR.left < txtR.width / 2;
+  const room = (left ? pl : pr) - 14, y = r.top - txtR.top, col = INKC[it.col] || INKC[1];
+  const who = extra && extra.cls === "g" && it.u && typeof nameOf === "function" ? nameOf(it.u) : "";
+  const side = left ? `left:6px;width:${Math.max(0, room).toFixed(0)}px` : `right:6px;width:${Math.max(0, room).toFixed(0)}px`;
+  const pv = extra && extra.cls === "pv" ? " pv" : "";
+  if (room < 64) return `<button class="inknote dot${pv} ${left ? "l" : "r"}" style="top:${y.toFixed(1)}px;${left ? "left" : "right"}:${Math.max(2, room / 2 - 2).toFixed(0)}px;--c:${col}" data-a="inknote" data-id="${esc(it.id)}" aria-label="Note${who ? " from " + esc(who) : ""}: ${esc(it.t)}">✎</button>`;
+  return `<button class="inknote ${left ? "l" : "r"}${pv}" style="top:${y.toFixed(1)}px;${side};--c:${col}" data-a="inknote" data-id="${esc(it.id)}" title="${who ? esc(who) : "Your note"}">${esc(it.t)}</button>`;
 }
 function inkChapterItems() {
   const out = [], pre = `${S.b}.${S.c}.`;
   if (!msOn()) return out;                         /* pen marks belong to Manuscript view; the normal Bible view stays clean */
-  for (const it of Object.values(S.ink)) if (it.ref.startsWith(pre)) out.push([it, null]);
+  for (const it of Object.values(S.ink)) if (it.ref.startsWith(pre) && !(INK_PV && INK_PV.id === it.id)) out.push([it, null]);
+  if (INK_PV && INK_PV.t && INK_PV.ref.startsWith(pre)) out.push([INK_PV, { cls: "pv" }]);
   if (typeof GID !== "undefined" && GID && txtOn("gmk")) for (const it of Object.values(GINK)) if (it.ref.startsWith(pre) && !S.ink[it.id]) out.push([it, { cls: "g" }]);
   if (txtOn("ink")) for (const [uid, it] of Object.entries(LIVE)) if (it.ref.startsWith(pre)) out.push([it, { cls: "live", name: it.n, pc: inkColor(uid) }]);
   return out;
@@ -102,8 +144,9 @@ function penBar() {
   document.body.classList.add("pen");
   if (!bar) { bar = document.createElement("div"); bar.id = "penbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Pen"); document.body.append(bar); }
   const inG = typeof GID !== "undefined" && GID;
-  bar.innerHTML = `<div class="pcols">${[1, 2, 3, 4, 5].map(i => `<button class="pcol" data-a="pencol" data-c="${i}" style="--c:${INKC[i]}" aria-label="${INKN[i]} ink" aria-pressed="${S.inkCol === i}"></button>`).join("")}</div>
-    <button class="pbtn" data-a="pensnap" aria-pressed="${!!S.inkSnap}" title="Turn a circle around a word, or a line under words, into a neat mark">${S.inkSnap ? "Neat marks" : "Freehand"}</button>
+  const T = [["pen", "Pen", '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'], ["c", "Circle", '<ellipse cx="12" cy="12" rx="8" ry="6"/>'], ["b", "Box", '<rect x="4" y="7" width="16" height="10" rx="1.5"/>'], ["u", "Underline", '<path d="M5 19h14M8 5v6a4 4 0 008 0V5"/>'], ["h", "Highlight", '<path d="M4 20h16M7 15l8-8 3 3-8 8H7z"/>'], ["n", "Note", '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>']];
+  bar.innerHTML = `<div class="ptools" role="group" aria-label="Tool">${T.map(([k, t, ic]) => `<button class="ptool" data-a="pentool" data-k="${k}" aria-pressed="${S.inkTool === k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${t}</span></button>`).join("")}</div><div class="pcols">${[1, 2, 3, 4, 5].map(i => `<button class="pcol" data-a="pencol" data-c="${i}" style="--c:${INKC[i]}" aria-label="${INKN[i]} ink" aria-pressed="${S.inkCol === i}"></button>`).join("")}</div>
+    ${S.inkTool === "pen" ? `<button class="pbtn" data-a="pensnap" aria-pressed="${!!S.inkSnap}" title="Turn a circle around a word, or a line under words, into a neat mark">${S.inkSnap ? "Neat marks" : "Freehand"}</button>` : `<span class="phint">${S.inkTool === "n" ? "Tap a word to add a note" : "Tap a word, or drag across words"}</span>`}
     <button class="pbtn" data-a="penundo"${INK_UNDO.length ? "" : " disabled"}>Undo</button>
     <button class="pbtn" data-a="penclr"${Object.keys(S.ink).length ? "" : " disabled"}>Clear</button>
     ${inG ? `<button class="pbtn" data-a="mkvis" data-g="${S.mkGroup ? 0 : 1}" title="Who sees your ink and markup">${S.mkGroup ? "Group sees it" : "Only me"}</button>` : ""}
@@ -135,11 +178,12 @@ function penDown(e) {
   if (e.pointerType === "pen" && !PEN_STYLUS) { PEN_STYLUS = true; document.body.classList.add("stylus"); }
   if (e.pointerType === "touch" && PEN_STYLUS) return;
   const txt = inkTxt(); if (!txt || !txt.contains(e.target) && !e.target.closest(".col")) return;
-  if (e.target.closest(".chh,.chnav,button,a,input,textarea")) return;
+  if (e.target.closest(".chh,.chnav,button,a,input,textarea,.inknote,#inkpop")) return;
   e.preventDefault(); e.stopPropagation();
   const words = inkWords(); if (!words.length) return;
   const em = parseFloat(getComputedStyle(txt).fontSize) || 20;
   const a = inkAnchor(inkNearest(e.clientX, e.clientY, words));
+  if (S.inkTool !== "pen") { STROKE = { id: e.pointerId, tool: S.inkTool, a, b: a, words, em }; try { e.target.setPointerCapture(e.pointerId); } catch (x) {} inkSel(); return; }
   STROKE = { id: e.pointerId, pts: [[e.clientX, e.clientY]], words, em, a, col: S.inkCol };
   try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
   let svg = $("#penlive");
@@ -149,6 +193,12 @@ function penDown(e) {
 function penMove(e) {
   if (!STROKE || e.pointerId !== STROKE.id) return;
   e.preventDefault();
+  if (STROKE.tool) {   /* drag across words in the same verse */
+    if (STROKE.tool === "n") return;
+    const v = STROKE.a.el.closest(".v"), el = inkNearest(e.clientX, e.clientY, STROKE.words.filter(w => w.closest(".v") === v));
+    if (el && el !== STROKE.b.el) { STROKE.b = inkAnchor(el); inkSel(); }
+    return;
+  }
   const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const c of ev.length ? ev : [e]) STROKE.pts.push([c.clientX, c.clientY]);
   if (STROKE.pts.length > 1500) STROKE.pts.length = 1500;
@@ -160,6 +210,7 @@ function penUp(e) {
   if (!STROKE || e.pointerId !== STROKE.id) return;
   e.preventDefault(); e.stopPropagation();
   const st = STROKE; STROKE = null;
+  if (st.tool) { inkSel(true); inkToolDone(st); return; }
   const svg = $("#penlive"); if (svg) svg.remove();
   if (st.pts.length < 2) { inkSendLive(true, st, null); return; }
   if (S.inkSnap && inkSnap(st)) return;
@@ -169,36 +220,112 @@ function penUp(e) {
   const p = inkRel(st.pts, a, st.em); if (!PT_RE.test(p)) { inkSendLive(true, st, null); return; }
   const it = { id: inkId(), tr: a.tr, ref: a.ref, w: a.w, col: st.col, p, at: Date.now() };
   S.ink[it.id] = it; save(); INK_UNDO.push({ ink: it.id }); inkSaveCloud(it);
-  inkSendLive(true, st, it); inkDrawAll(); penBar();
+  inkSendLive(true, st, it); inkDrawAll(); penBar(); inkMsTick();
 }
-/* a rough circle around one word, or a line under words, becomes a neat pen mark */
+/* a rough circle around one word, or a line under words, becomes a neat circle or underline */
 function inkSnap(st) {
   const xs = st.pts.map(p => p[0]), ys = st.pts.map(p => p[1]), em = st.em;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
   const f = st.pts[0], l = st.pts[st.pts.length - 1], closed = Math.hypot(f[0] - l[0], f[1] - l[1]) <= 0.45 * Math.max(w, h);
-  let anchor = null, p = "";
-  const f2 = n => (+n.toFixed(2)).toString();
+  let els = null, k = "";
   if (closed && h < 2.6 * em && h > 0.5 * em && w > 0.6 * em) {
     const inside = st.words.filter(el => { const r = el.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; return cx > x0 && cx < x1 && cy > y0 && cy < y1; });
-    if (inside.length === 1) {
-      const r = inside[0].getBoundingClientRect(), ww = r.width / em, hh = r.height / em, cx = ww / 2, cy = hh / 2, rx = ww / 2 + 0.28, ry = hh / 2 + 0.12, pts = [];
-      for (let a = -100; a <= 280; a += 12) { const t = a * Math.PI / 180; pts.push(f2(cx + rx * Math.cos(t)) + "," + f2(cy + ry * Math.sin(t))); }
-      anchor = inside[0]; p = pts.join(" ");
-    }
+    if (inside.length === 1) { els = inside; k = "c"; }
   } else if (h < 0.6 * em && w > 0.9 * em) {
     const ym = (y0 + y1) / 2;
-    const under = st.words.filter(el => { const r = el.getBoundingClientRect(), ov = Math.min(r.right, x1) - Math.max(r.left, x0); return ov > 0.5 * r.width && r.bottom > ym - 0.9 * em && r.bottom < ym + 0.45 * em; });
-    if (under.length && under.length <= 15) {
-      const a = under[0].getBoundingClientRect(), z = under[under.length - 1].getBoundingClientRect(), yy = a.height / em + 0.08;
-      anchor = under[0]; p = `0,${f2(yy)} ${f2((z.right - a.left) / 2 / em)},${f2(yy)} ${f2((z.right - a.left) / em)},${f2(yy)}`;
-    }
+    let under = st.words.filter(el => { const r = el.getBoundingClientRect(), ov = Math.min(r.right, x1) - Math.max(r.left, x0); return ov > 0.5 * r.width && r.bottom > ym - 0.9 * em && r.bottom < ym + 0.45 * em; });
+    if (under.length) { const v = under[0].closest(".v"); under = under.filter(x => x.closest(".v") === v); }
+    if (under.length && under.length <= 15) { els = under; k = "u"; }
   }
-  if (!anchor || !PT_RE.test(p)) return false;
-  const a = inkAnchor(anchor), it = { id: inkId(), tr: a.tr, ref: a.ref, w: a.w, col: st.col, p, at: Date.now() };
-  S.ink[it.id] = it; save(); INK_UNDO.push({ ink: it.id }); inkSaveCloud(it);
-  inkSendLive(true, st, it); inkDrawAll(); penBar();
+  if (!els) return false;
+  const a = inkAnchor(els[0]), it = { id: inkId(), tr: a.tr, ref: a.ref, w: Math.min(...els.map(x => +x.dataset.i)), col: st.col, p: "0,0", k, n: els.length, at: Date.now() };
+  inkAdd(it, st);
   return true;
 }
+function inkAdd(it, st) {
+  S.ink[it.id] = it; save(); INK_UNDO.push({ ink: it.id }); inkSaveCloud(it);
+  inkSendLive(true, st || { a: null }, it); inkDrawAll(); penBar(); inkMsTick();
+}
+function inkRemove(it) {
+  delete S.ink[it.id]; save(); INK_UNDO.push({ clr: [it] }); inkDelCloud(it.id); inkSend({ k: "inkdel", id: it.id }); inkDrawAll(); penBar(); inkMsTick();
+}
+/* the words picked so far with Circle, Box, Underline, Highlight or Note */
+function inkSel(clear) {
+  $$(".w.inksel", readEl).forEach(w => w.classList.remove("inksel"));
+  if (clear || !STROKE || !STROKE.tool) return;
+  const v = STROKE.a.el.closest(".v"), lo = Math.min(STROKE.a.w, STROKE.b.w), hi = Math.max(STROKE.a.w, STROKE.b.w);
+  $$(".w", v).forEach(w => { const i = +w.dataset.i; if (i >= lo && i <= hi) w.classList.add("inksel"); });
+}
+function inkToolDone(st) {
+  const lo = Math.min(st.a.w, st.b.w), hi = Math.max(st.a.w, st.b.w), n = Math.min(30, hi - lo + 1);
+  if (st.tool === "n") { inkNoteOpen(null, st.a); return; }
+  /* tapping the same words with the same tool takes the mark off again */
+  const same = Object.values(S.ink).find(x => x.k === st.tool && x.tr === st.a.tr && x.ref === st.a.ref && x.w === lo && (x.n || 1) === n);
+  if (same) { inkRemove(same); return; }
+  inkAdd({ id: inkId(), tr: st.a.tr, ref: st.a.ref, w: lo, col: S.inkCol, p: "0,0", k: st.tool, n, at: Date.now() });
+}
+/* writing or changing a note */
+function inkNoteOpen(id, a) {
+  inkNoteClose();
+  const it = id ? (S.ink[id] || GINK[id]) : null, mine = !it || !!S.ink[id];
+  const el = it ? inkWordEl(it.tr, it.ref, it.w) : a.el; if (!el) return;
+  const p = document.createElement("div"); p.id = "inkpop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Note");
+  p.dataset.id = id || ""; if (a) { p.dataset.tr = a.tr; p.dataset.ref = a.ref; p.dataset.w = a.w; }
+  const who = it && !mine && typeof nameOf === "function" ? nameOf(it.u) : "";
+  const col0 = it ? it.col : S.inkCol;
+  p.innerHTML = mine ? `<b>Note beside “${esc(el.textContent)}”</b><textarea class="field" maxlength="140" rows="3" placeholder="What do you notice?">${it ? esc(it.t || "") : ""}</textarea>
+    <div class="inkpvrow"><span class="pcols">${[1, 2, 3, 4, 5].map(i => `<button class="pcol sm" data-a="inkncol" data-c="${i}" style="--c:${INKC[i]}" aria-label="${INKN[i]}" aria-pressed="${col0 === i}"></button>`).join("")}</span><span class="sp"></span><span class="inkcnt">${it ? (it.t || "").length : 0}/140</span></div>
+    <p class="inkpvnote" hidden></p><div class="frow"><button class="btn" data-a="inknsave">Save</button>${it ? `<button class="btn ghost" data-a="inkndel">Delete</button>` : ""}<span class="sp"></span><button class="linkb" data-a="inknx">Cancel</button></div>`
+    : `<b>${esc(who || "Someone")}’s note beside “${esc(el.textContent)}”</b><p>${esc(it.t || "")}</p><div class="frow"><span class="sp"></span><button class="linkb" data-a="inknx">Close</button></div>`;
+  document.body.append(p);
+  const ta = $("textarea", p);
+  if (ta) {
+    const anc = it ? { tr: it.tr, ref: it.ref, w: it.w } : { tr: a.tr, ref: a.ref, w: a.w };
+    INK_PV = { id: id || "pv", ...anc, col: col0, p: "0,0", k: "n", n: 1, t: it ? it.t || "" : "" };
+    ta.addEventListener("input", () => { INK_PV.t = ta.value.slice(0, 140); $(".inkcnt", p).textContent = INK_PV.t.length + "/140"; inkNotePv(); });
+    inkNotePv();
+  }
+  inkPopPlace();
+  if (ta) ta.focus();
+}
+/* show the note in the margin while it's written, exactly as it will look once saved */
+function inkNotePv() {
+  inkDrawAll();
+  const p = $("#inkpop"), L = inkTxt() && $(".inkl", inkTxt()), n = L && $(".inknote.pv", L), msg = p && $(".inkpvnote", p);
+  if (!msg) return;
+  if (n && n.classList.contains("dot")) { msg.hidden = false; msg.textContent = "This screen’s margins are narrow, so the note shows as ✎ beside the word. Tap it to read. On wider screens it’s written in the margin."; }
+  else if (INK_PV && INK_PV.t && !n) { msg.hidden = false; msg.textContent = "Scroll so the word is on screen to see how the note will look."; }
+  else msg.hidden = true;
+  inkPopPlace();
+}
+/* keep the box beside the word without covering the note in the margin */
+function inkPopPlace() {
+  const p = $("#inkpop"); if (!p || !INK_PV) return;
+  const el = inkWordEl(INK_PV.tr, INK_PV.ref, INK_PV.w); if (!el) return;
+  const r = el.getBoundingClientRect(), txt = inkTxt(), tr = txt.getBoundingClientRect(), n = $(".inkl .inknote.pv", txt);
+  let top = r.bottom + 10;
+  if (n) top = Math.max(top, n.getBoundingClientRect().bottom + 10);
+  if (top + p.offsetHeight > innerHeight - 10) top = Math.max(10, r.top - p.offsetHeight - 10);
+  const cs = getComputedStyle(txt), lo = tr.left + (parseFloat(cs.paddingLeft) || 0);
+  p.style.top = top + "px";
+  p.style.left = Math.max(10, Math.min(innerWidth - p.offsetWidth - 10, Math.max(lo, r.left - 40))) + "px";
+}
+function inkNoteClose() { const p = $("#inkpop"); if (p) p.remove(); if (INK_PV) { INK_PV = null; inkDrawAll(); } }
+function inkNoteSave(del) {
+  const p = $("#inkpop"); if (!p) return;
+  const id = p.dataset.id, t = (($("textarea", p) || {}).value || "").trim().slice(0, 140), col = INK_PV ? INK_PV.col : S.inkCol;
+  inkNoteClose();
+  if (id && S.ink[id]) {
+    const it = S.ink[id];
+    if (del || !t) { inkRemove(it); return; }
+    S.ink[id] = { ...it, t, col }; save(); inkSaveCloud(S.ink[id]); inkSendLive(true, { a: null }, S.ink[id]); inkDrawAll(); return;
+  }
+  if (!t || del) return;
+  inkAdd({ id: inkId(), tr: p.dataset.tr, ref: p.dataset.ref, w: +p.dataset.w, col, p: "0,0", k: "n", n: 1, t, at: Date.now() });
+}
+/* while a manuscript-study step is on the TV, new marks update the most-marked words there */
+let INK_MS_T = 0;
+function inkMsTick() { clearTimeout(INK_MS_T); INK_MS_T = setTimeout(() => { if (typeof lMsTick === "function") lMsTick(); }, 700); }
 /* clear my pen marks, on this chapter or everywhere (Undo brings them back) */
 function inkMine(all) { const pre = `${S.b}.${S.c}.`; return Object.values(S.ink).filter(it => all || it.ref.startsWith(pre)); }
 function penClearMenu(btn) {
@@ -231,8 +358,8 @@ function penUndo() {
     for (const it of u.clr) S.ink[it.id] = it;
     save();
     if (typeof SB !== "undefined" && SB && ME && !INK_OFF) for (let i = 0; i < u.clr.length; i += 100) SB.from("ink").upsert(u.clr.slice(i, i + 100).map(inkRow)).then(({ error }) => { if (error) inkFail(error); });
-    if (S.mkGroup) for (const it of u.clr.slice(0, 200)) inkSend({ k: "ink", done: 1, item: { id: it.id, tr: it.tr, ref: it.ref, w: it.w, col: it.col, p: it.p } });
-    inkDrawAll(); penBar(); return;
+    if (S.mkGroup) for (const it of u.clr.slice(0, 200)) inkSend({ k: "ink", done: 1, item: inkWire(it) });
+    inkDrawAll(); penBar(); inkMsTick(); return;
   }
   if (u.ink) { const it = S.ink[u.ink]; if (it) { delete S.ink[u.ink]; save(); inkDelCloud(u.ink); inkSend({ k: "inkdel", id: u.ink }); } inkDrawAll(); }
   else if (u.mk) for (const [key, prev] of u.mk) setMark("style", key, prev);
@@ -244,10 +371,11 @@ function inkSend(payload) {
   if (!inkInGroup()) return;
   try { PRES.send({ type: "broadcast", event: "fs", payload: { ...payload, u: inkUid(), n: inkName() } }); } catch (e) {}
 }
+const inkWire = it => { const o = { id: it.id, tr: it.tr, ref: it.ref, w: it.w, col: it.col, p: it.p }; if (it.k) { o.k = it.k; o.n = it.n || 1; } if (it.k === "n") o.t = it.t || ""; return o; };
 function inkSendLive(done, st, item) {
   st = st || STROKE; if (!st) return;
   if (!S.mkGroup) return;                          /* "Only me": nobody sees it, not even while drawing */
-  if (done) { inkSend({ k: "ink", done: 1, item: item ? { id: item.id, tr: item.tr, ref: item.ref, w: item.w, col: item.col, p: item.p } : null }); return; }
+  if (done) { inkSend({ k: "ink", done: 1, item: item ? inkWire(item) : null }); return; }
   const p = inkRel(st.pts, st.a, st.em); if (!PT_RE.test(p)) return;
   inkSend({ k: "ink", tr: st.a.tr, ref: st.a.ref, w: st.a.w, col: st.col, p });
 }
@@ -296,7 +424,11 @@ function inkRecv(m) {
     if (m.done) {
       delete LIVE[m.u];
       const it = m.item;
-      if (it && okTr(it.tr) && okRef(it.ref) && Number.isInteger(it.w) && PT_RE.test(String(it.p)) && /^[0-9a-f-]{36}$/i.test(String(it.id))) GINK[it.id] = { id: it.id, tr: it.tr, ref: it.ref, w: it.w, col: Math.min(5, Math.max(1, it.col | 0)), p: String(it.p), u: m.u };
+      if (it && okTr(it.tr) && okRef(it.ref) && Number.isInteger(it.w) && PT_RE.test(String(it.p)) && /^[0-9a-f-]{36}$/i.test(String(it.id)) && (!it.k || INK_KINDS.includes(it.k)) && (!GINK[it.id] || GINK[it.id].u === m.u)) {
+        const g = { id: it.id, tr: it.tr, ref: it.ref, w: it.w, col: Math.min(5, Math.max(1, it.col | 0)), p: String(it.p), u: m.u };
+        if (it.k) { g.k = it.k; g.n = Math.min(30, Math.max(1, it.n | 0)); } if (it.k === "n") g.t = String(it.t || "").slice(0, 140);
+        GINK[it.id] = g; inkMsTick();
+      }
     } else if (okTr(m.tr) && okRef(m.ref) && Number.isInteger(m.w) && PT_RE.test(String(m.p))) LIVE[m.u] = { tr: m.tr, ref: m.ref, w: m.w, col: Math.min(5, Math.max(1, m.col | 0)), p: String(m.p), n, at: Date.now() };
     inkDrawAll(); return;
   }
@@ -308,8 +440,8 @@ function inkRecv(m) {
     toast(m.on ? `${n} put the group in Manuscript view` : `${n} turned off Manuscript view`);
     return;
   }
-  if (m.k === "inkclr" && Array.isArray(m.ids)) { for (const id of m.ids.slice(0, 400)) if (GINK[id] && GINK[id].u === m.u) delete GINK[id]; inkDrawAll(); return; }
-  if (m.k === "inkdel" && m.id) { if (GINK[m.id] && GINK[m.id].u === m.u) delete GINK[m.id]; inkDrawAll(); }
+  if (m.k === "inkclr" && Array.isArray(m.ids)) { for (const id of m.ids.slice(0, 400)) if (GINK[id] && GINK[id].u === m.u) delete GINK[id]; inkDrawAll(); inkMsTick(); return; }
+  if (m.k === "inkdel" && m.id) { if (GINK[m.id] && GINK[m.id].u === m.u) delete GINK[m.id]; inkDrawAll(); inkMsTick(); }
 }
 
 /* ---------- saving (Supabase table "ink"; works on this device only until it exists) ---------- */
@@ -318,11 +450,23 @@ function inkFail(error) {
   if (off) INK_OFF = true;
   if (!INK_WARNED) { INK_WARNED = true; toast(off ? "Pen marks are saved on this device. To share them, run the v10 part of schema.sql in Supabase." : "Pen mark saved on this device only"); }
 }
-function inkRow(it) { return { id: it.id, tr: it.tr, ref: it.ref, word: it.w, color: it.col, pts: it.p, group_id: S.mkGroup && typeof GID !== "undefined" && GID ? GID : null }; }
+function inkRow(it) {
+  const r = { id: it.id, tr: it.tr, ref: it.ref, word: it.w, color: it.col, pts: it.p, group_id: S.mkGroup && typeof GID !== "undefined" && GID ? GID : null };
+  if (INK_V12) { r.kind = it.k || "pen"; r.span = it.n || 1; r.body = it.k === "n" ? it.t || "" : null; }
+  return r;
+}
+const inkRowOf = r => { const it = { id: r.id, tr: r.tr, ref: r.ref, w: r.word, col: r.color, p: r.pts }; if (r.user_id) it.u = r.user_id; if (r.kind && r.kind !== "pen" && INK_KINDS.includes(r.kind)) { it.k = r.kind; it.n = r.span || 1; if (r.kind === "n") it.t = r.body || ""; } return it; };
+const inkColErr = e => /kind|span|body|column/i.test((e && e.message) || "") && !/relation .*ink.* does not exist/i.test((e && e.message) || "");
+let INK_V12_WARNED = false;
 function inkSaveCloud(it) {
   if (typeof SB === "undefined" || !SB || typeof ME === "undefined" || !ME || INK_OFF) return;
-  SB.from("ink").upsert(inkRow(it)).then(({ error }) => { if (error) inkFail(error); });
+  if (it.k && !INK_V12) { inkV12Warn(); return; }
+  SB.from("ink").upsert(inkRow(it)).then(({ error }) => {
+    if (error && INK_V12 && inkColErr(error)) { INK_V12 = false; if (it.k) inkV12Warn(); else inkSaveCloud(it); return; }
+    if (error) inkFail(error);
+  });
 }
+function inkV12Warn() { if (!INK_V12_WARNED) { INK_V12_WARNED = true; toast("Circles, boxes, highlights and notes are saved on this device. To share them, run the v12 part of schema.sql in Supabase."); } }
 function inkDelCloud(id) {
   if (typeof SB === "undefined" || !SB || typeof ME === "undefined" || !ME || INK_OFF) return;
   SB.from("ink").delete().eq("id", id).then(({ error }) => { if (error) inkFail(error); });
@@ -330,9 +474,10 @@ function inkDelCloud(id) {
 async function inkSyncMine() {
   if (typeof SB === "undefined" || !SB || !ME || INK_OFF) return;
   try {
-    const rows = await fetchAll(() => SB.from("ink").select("id,tr,ref,word,color,pts").eq("user_id", ME.id)), seen = new Set();
-    for (const r of rows) { S.ink[r.id] = { id: r.id, tr: r.tr, ref: r.ref, w: r.word, col: r.color, p: r.pts }; seen.add(r.id); }
-    const up = Object.values(S.ink).filter(it => !seen.has(it.id)).map(inkRow);
+    const rows = await fetchAll(() => SB.from("ink").select("*").eq("user_id", ME.id)), seen = new Set();
+    if (rows.length && !("kind" in rows[0])) INK_V12 = false;
+    for (const r of rows) { const it = inkRowOf(r); delete it.u; if (!S.ink[r.id] || !S.ink[r.id].k || it.k) S.ink[r.id] = it; seen.add(r.id); }
+    const up = Object.values(S.ink).filter(it => !seen.has(it.id) && (INK_V12 || !it.k)).map(inkRow);
     if (up.length) { const { error } = await SB.from("ink").upsert(up); if (error) throw error; }
     save(); inkDrawAll();
   } catch (e) { if (/ink|relation|schema cache|does not exist/i.test((e && e.message) || "")) INK_OFF = true; }
@@ -380,7 +525,7 @@ async function inkLoadGroup() {
   GINK = {}; LIVE = {}; PTRS = {};
   await msLoadGroup(); inkChrome();
   if (typeof SB === "undefined" || !SB || !ME || !GID || INK_OFF) { inkDrawAll(); return; }
-  try { (await fetchAll(() => SB.from("ink").select("id,tr,ref,word,color,pts,user_id").eq("group_id", GID).neq("user_id", ME.id))).forEach(r => { GINK[r.id] = { id: r.id, tr: r.tr, ref: r.ref, w: r.word, col: r.color, p: r.pts, u: r.user_id }; }); }
+  try { (await fetchAll(() => SB.from("ink").select("*").eq("group_id", GID).neq("user_id", ME.id))).forEach(r => { GINK[r.id] = inkRowOf(r); }); }
   catch (e) { if (/ink|relation|schema cache|does not exist/i.test((e && e.message) || "")) INK_OFF = true; }
   inkDrawAll();
 }
@@ -406,7 +551,13 @@ function inkAction(a, d) {
     case "pentog": PEN = !PEN; if (PEN && S.tr === "X") { PEN = false; toast("The pen works with the BSB and KJV"); } if (PEN && !msOn()) { PEN = false; toast("Turn on Manuscript to use the pen"); } penBar(); inkChrome(); if (PEN && !S.pentip) { S.pentip = 1; save(); toast(S.inkSnap ? "Draw on the text. A circle around a word or a line under words becomes a neat mark." : "Draw on the text with your pen or finger"); } return true;
     case "pencol": S.inkCol = Math.min(5, Math.max(1, +d.c || 1)); save(); penBar(); return true;
     case "pensnap": S.inkSnap = !S.inkSnap; save(); penBar(); return true;
-    case "penundo": penUndo(); return true;
+    case "penundo": penUndo(); inkMsTick(); return true;
+    case "pentool": S.inkTool = ["pen", "c", "b", "u", "h", "n"].includes(d.k) ? d.k : "pen"; save(); penBar(); return true;
+    case "inknote": { const it = S.ink[d.id] || GINK[d.id]; if (it) inkNoteOpen(d.id); return true; }
+    case "inknsave": inkNoteSave(false); return true;
+    case "inkndel": inkNoteSave(true); return true;
+    case "inknx": inkNoteClose(); return true;
+    case "inkncol": if (INK_PV) { INK_PV.col = Math.min(5, Math.max(1, +d.c || 1)); $$("#inkpop .pcol").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.c === INK_PV.col))); inkNotePv(); } return true;
     case "penclr": penClearMenu(d.el); return true;
     case "penclrc": case "penclra": { const x = $("#msmenu"); if (x) x.remove(); penClear(a === "penclra"); return true; }
   }
@@ -414,7 +565,7 @@ function inkAction(a, d) {
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-a]"); if (!t) return;
-  if (["mstog", "msme", "msgrp", "pentog", "pencol", "pensnap", "penundo", "penclr", "penclrc", "penclra"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, Object.assign({ el: t }, t.dataset)); }
+  if (["mstog", "msme", "msgrp", "pentog", "pencol", "pensnap", "penundo", "penclr", "penclrc", "penclra", "pentool", "inknote", "inknsave", "inkndel", "inknx", "inkncol"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, Object.assign({ el: t }, t.dataset)); }
 }, true);
 /* while the pen is on, taps on the text draw instead of selecting words */
 document.addEventListener("click", e => { if (PEN && e.target.closest && e.target.closest(".txt") && !e.target.closest(".chh,button,a")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -423,5 +574,6 @@ document.addEventListener("pointermove", e => { penMove(e); ptrMove(e); }, { cap
 document.addEventListener("pointerup", penUp, { capture: true, passive: false });
 document.addEventListener("pointercancel", e => { if (STROKE && e.pointerId === STROKE.id) { STROKE = null; const s = $("#penlive"); if (s) s.remove(); } }, true);
 document.addEventListener("mouseleave", ptrLeave);
+document.addEventListener("keydown", e => { if ($("#inkpop") && e.target.closest && e.target.closest("#inkpop")) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); inkNoteClose(); } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); inkNoteSave(false); } return; } }, true);
 document.addEventListener("keydown", e => { if (!PEN) return; if (e.key === "Escape") { PEN = false; penBar(); inkChrome(); } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); penUndo(); } });
 if (typeof cur !== "undefined" && cur) applyInk();

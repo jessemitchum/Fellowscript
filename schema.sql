@@ -971,3 +971,12 @@ grant select, insert, update, delete on public.ink to authenticated;
 -- (groups_rename policy), and members see the change through the realtime groups feed.
 alter table public.groups add column if not exists ms_view boolean not null default false;
 alter table public.groups add column if not exists ms_set_at timestamptz;
+
+-- ───────────────────────── v12: marking tools (v3.7) ─────────────────────────
+-- Circle, Box, Underline, Highlight and Note marks. A shape covers "span" words starting at "word";
+-- a note keeps its words in "body". Without this part they're saved on each device only.
+alter table public.ink add column if not exists kind text not null default 'pen';
+alter table public.ink add column if not exists span int not null default 1;
+alter table public.ink add column if not exists body text;
+alter table public.ink drop constraint if exists ink_kind_ok;
+alter table public.ink add constraint ink_kind_ok check (kind in ('pen', 'c', 'b', 'u', 'h', 'n') and span between 1 and 30 and (body is null or char_length(body) <= 140));
