@@ -1478,8 +1478,8 @@ body.ms .txt .pg{margin-bottom:1em}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.ms .txt{background:#1f201c;border-color:#34332c;color:var(--ink)}}
 @media (max-width:600px){body.ms .txt{padding:1.6em 2.7em 1.6em 2.4em}body.ms .txt::before{left:1.7em}body.ms .txt::after{right:2em}}
 body.pen .txt{cursor:crosshair;-webkit-user-select:none;user-select:none}
-body.pen:not(.stylus) .txt{touch-action:none}
-body.pen.stylus .txt{touch-action:pan-y}
+body.pen .txt{touch-action:pan-y}
+body.pen.toolpen:not(.stylus) .txt{touch-action:none}
 #penlive{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60;overflow:visible}
 #penlive path{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #penbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.16);padding:8px 10px}
@@ -1519,6 +1519,7 @@ svg.ink.shape rect.hl{stroke:none;opacity:.26}
 .ptool[aria-pressed=true]{background:var(--accbg,#eaf3f0);color:var(--acc)}
 .phint{font:500 12px var(--ui);color:var(--mut,#76767c)}
 body.pen .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));pointer-events:none}
+.phint.touch{display:inline!important}
 @media (max-width:600px){.ptools{width:100%;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin:0}.ptool{min-width:0;flex:1}.phint{display:none}}
 @media print{.inkl,.ptrl,#penbar,.msbar,#msmenu,#inkpop{display:none!important}}
 /* v3.7 manuscript study step */

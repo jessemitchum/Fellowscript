@@ -11,7 +11,9 @@ if (!S.ink || typeof S.ink !== "object") S.ink = {};
 if (S.inkCol == null) S.inkCol = 1;
 if (S.inkSnap == null) S.inkSnap = true;
 if (!["pen", "c", "b", "u", "h", "n"].includes(S.inkTool)) S.inkTool = "pen";
-let INK_PV = null;   /* the note being written, shown in the margin before it is saved */
+let INK_PV = null, INK_TOUCH = matchMedia("(pointer: coarse)").matches;
+/* touch: one finger draws with the Pen; two fingers scroll. The other tools leave scrolling alone. */
+const TOUCHES = new Map(); let TWO = null;   /* the note being written, shown in the margin before it is saved */
 let INK_V12 = true;   /* false once we learn the ink table has no kind/span/body columns yet (schema v12) */
 const INK_KINDS = ["c", "b", "u", "h", "n"];
 /* new "On the text" switches default to on, also for people who saved a layout before they existed */
@@ -140,13 +142,14 @@ function inkChrome() {
 /* ---------- the pen ---------- */
 function penBar() {
   let bar = $("#penbar");
-  if (!PEN) { if (bar) bar.remove(); document.body.classList.remove("pen"); return; }
+  if (!PEN) { if (bar) bar.remove(); document.body.classList.remove("pen", "toolpen"); return; }
   document.body.classList.add("pen");
+  document.body.classList.toggle("toolpen", S.inkTool === "pen");
   if (!bar) { bar = document.createElement("div"); bar.id = "penbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Pen"); document.body.append(bar); }
   const inG = typeof GID !== "undefined" && GID;
   const T = [["pen", "Pen", '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'], ["c", "Circle", '<ellipse cx="12" cy="12" rx="8" ry="6"/>'], ["b", "Box", '<rect x="4" y="7" width="16" height="10" rx="1.5"/>'], ["u", "Underline", '<path d="M5 19h14M8 5v6a4 4 0 008 0V5"/>'], ["h", "Highlight", '<path d="M4 20h16M7 15l8-8 3 3-8 8H7z"/>'], ["n", "Note", '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>']];
   bar.innerHTML = `<div class="ptools" role="group" aria-label="Tool">${T.map(([k, t, ic]) => `<button class="ptool" data-a="pentool" data-k="${k}" aria-pressed="${S.inkTool === k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${t}</span></button>`).join("")}</div><div class="pcols">${[1, 2, 3, 4, 5].map(i => `<button class="pcol" data-a="pencol" data-c="${i}" style="--c:${INKC[i]}" aria-label="${INKN[i]} ink" aria-pressed="${S.inkCol === i}"></button>`).join("")}</div>
-    ${S.inkTool === "pen" ? `<button class="pbtn" data-a="pensnap" aria-pressed="${!!S.inkSnap}" title="Turn a circle around a word, or a line under words, into a neat mark">${S.inkSnap ? "Neat marks" : "Freehand"}</button>` : `<span class="phint">${S.inkTool === "n" ? "Tap a word to add a note" : "Tap a word, or drag across words"}</span>`}
+    ${S.inkTool === "pen" ? `<button class="pbtn" data-a="pensnap" aria-pressed="${!!S.inkSnap}" title="Turn a circle around a word, or a line under words, into a neat mark">${S.inkSnap ? "Neat marks" : "Freehand"}</button>${INK_TOUCH && !PEN_STYLUS ? `<span class="phint touch">Two fingers to scroll</span>` : ""}` : `<span class="phint">${S.inkTool === "n" ? "Tap a word to add a note" : "Tap a word, or drag across words"}</span>`}
     <button class="pbtn" data-a="penundo"${INK_UNDO.length ? "" : " disabled"}>Undo</button>
     <button class="pbtn" data-a="penclr"${Object.keys(S.ink).length ? "" : " disabled"}>Clear</button>
     ${inG ? `<button class="pbtn" data-a="mkvis" data-g="${S.mkGroup ? 0 : 1}" title="Who sees your ink and markup">${S.mkGroup ? "Group sees it" : "Only me"}</button>` : ""}
@@ -174,6 +177,14 @@ function inkRel(pts, a, em) {
 }
 function penDown(e) {
   if (!PEN || e.button > 0) return;
+  if (e.pointerType === "touch") {
+    INK_TOUCH = true; TOUCHES.set(e.pointerId, [e.clientX, e.clientY]);
+    if (TOUCHES.size >= 2 && S.inkTool === "pen" && !PEN_STYLUS) {   /* a second finger: stop drawing and scroll instead */
+      if (STROKE) { const st = STROKE; STROKE = null; const sv = $("#penlive"); if (sv) sv.remove(); inkSel(true); if (!st.tool) inkSendLive(true, st, null); }
+      const ys = [...TOUCHES.values()].map(p => p[1]); TWO = { y: ys.reduce((a, b) => a + b, 0) / ys.length };
+      e.preventDefault(); return;
+    }
+  }
   /* with a stylus (Apple Pencil and the like), the pen draws and a finger still scrolls */
   if (e.pointerType === "pen" && !PEN_STYLUS) { PEN_STYLUS = true; document.body.classList.add("stylus"); }
   if (e.pointerType === "touch" && PEN_STYLUS) return;
@@ -183,7 +194,7 @@ function penDown(e) {
   const words = inkWords(); if (!words.length) return;
   const em = parseFloat(getComputedStyle(txt).fontSize) || 20;
   const a = inkAnchor(inkNearest(e.clientX, e.clientY, words));
-  if (S.inkTool !== "pen") { STROKE = { id: e.pointerId, tool: S.inkTool, a, b: a, words, em }; try { e.target.setPointerCapture(e.pointerId); } catch (x) {} inkSel(); return; }
+  if (S.inkTool !== "pen") { STROKE = { id: e.pointerId, tool: S.inkTool, a, b: a, words, em, touch: e.pointerType === "touch", x0: e.clientX, y0: e.clientY }; if (!STROKE.touch) { try { e.target.setPointerCapture(e.pointerId); } catch (x) {} inkSel(); } return; }
   STROKE = { id: e.pointerId, pts: [[e.clientX, e.clientY]], words, em, a, col: S.inkCol };
   try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
   let svg = $("#penlive");
@@ -191,9 +202,15 @@ function penDown(e) {
   const p = svg.firstChild; p.setAttribute("stroke", INKC[S.inkCol]); p.setAttribute("d", "");
 }
 function penMove(e) {
+  if (e.pointerType === "touch" && TOUCHES.has(e.pointerId)) {
+    TOUCHES.set(e.pointerId, [e.clientX, e.clientY]);
+    if (TWO && TOUCHES.size >= 2) { const ys = [...TOUCHES.values()].map(p => p[1]), y = ys.reduce((a, b) => a + b, 0) / ys.length; readEl.scrollTop -= y - TWO.y; TWO.y = y; e.preventDefault(); return; }
+  }
   if (!STROKE || e.pointerId !== STROKE.id) return;
   e.preventDefault();
   if (STROKE.tool) {   /* drag across words in the same verse */
+    /* on a phone, a finger that moves up or down is scrolling, not marking */
+    if (STROKE.touch && (STROKE.scroll || Math.abs(e.clientY - STROKE.y0) > 14 && Math.abs(e.clientY - STROKE.y0) > Math.abs(e.clientX - STROKE.x0))) { STROKE.scroll = true; inkSel(true); return; }
     if (STROKE.tool === "n") return;
     const v = STROKE.a.el.closest(".v"), el = inkNearest(e.clientX, e.clientY, STROKE.words.filter(w => w.closest(".v") === v));
     if (el && el !== STROKE.b.el) { STROKE.b = inkAnchor(el); inkSel(); }
@@ -207,10 +224,11 @@ function penMove(e) {
   if (now - LIVE_T > 120) { LIVE_T = now; inkSendLive(false); }
 }
 function penUp(e) {
+  if (e.pointerType === "touch") { TOUCHES.delete(e.pointerId); if (TOUCHES.size < 2 && TWO) { if (!TOUCHES.size) TWO = null; e.preventDefault(); return; } }
   if (!STROKE || e.pointerId !== STROKE.id) return;
   e.preventDefault(); e.stopPropagation();
   const st = STROKE; STROKE = null;
-  if (st.tool) { inkSel(true); inkToolDone(st); return; }
+  if (st.tool) { inkSel(true); if (!st.scroll) inkToolDone(st); return; }
   const svg = $("#penlive"); if (svg) svg.remove();
   if (st.pts.length < 2) { inkSendLive(true, st, null); return; }
   if (S.inkSnap && inkSnap(st)) return;
@@ -572,7 +590,7 @@ document.addEventListener("click", e => { if (PEN && e.target.closest && e.targe
 document.addEventListener("pointerdown", penDown, { capture: true, passive: false });
 document.addEventListener("pointermove", e => { penMove(e); ptrMove(e); }, { capture: true, passive: false });
 document.addEventListener("pointerup", penUp, { capture: true, passive: false });
-document.addEventListener("pointercancel", e => { if (STROKE && e.pointerId === STROKE.id) { STROKE = null; const s = $("#penlive"); if (s) s.remove(); } }, true);
+document.addEventListener("pointercancel", e => { TOUCHES.delete(e.pointerId); if (!TOUCHES.size) TWO = null; if (STROKE && e.pointerId === STROKE.id) { STROKE = null; inkSel(true); const s = $("#penlive"); if (s) s.remove(); } }, true);
 document.addEventListener("mouseleave", ptrLeave);
 document.addEventListener("keydown", e => { if ($("#inkpop") && e.target.closest && e.target.closest("#inkpop")) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); inkNoteClose(); } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); inkNoteSave(false); } return; } }, true);
 document.addEventListener("keydown", e => { if (!PEN) return; if (e.key === "Escape") { PEN = false; penBar(); inkChrome(); } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); penUndo(); } });
