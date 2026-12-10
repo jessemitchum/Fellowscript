@@ -238,6 +238,7 @@ function startChannels() {
         const changed = p.new.passage_set_at && p.new.passage_set_at !== g.passage_set_at;
         Object.assign(g, { name: p.new.name, passage: p.new.passage || null, passage_note: p.new.passage_note || "", passage_set_at: p.new.passage_set_at || null, call_url: p.new.call_url || null });
         renderWeek(); if (changed && g.passage) toast("New passage for this week: " + passageLabel(g.passage));
+        if (typeof msGroupUpdate === "function") msGroupUpdate(p.new);
       });
   }
   RT.subscribe();

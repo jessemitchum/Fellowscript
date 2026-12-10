@@ -18,7 +18,11 @@ const inkUid = () => (typeof ME !== "undefined" && ME ? ME.id : "me");
 const inkInGroup = () => typeof GID !== "undefined" && !!GID && typeof PRES !== "undefined" && !!PRES;
 const inkName = () => (typeof PROF !== "undefined" && PROF && typeof fullName === "function" ? fullName(PROF) : "Someone");
 const inkColor = uid => (typeof pcolor === "function" ? pcolor(uid) : "#2e6b5e");
-const msOn = () => !!S.ms && S.tr !== "BX" && S.tr !== "BOTH";
+/* GMS: the leader's "everyone in Manuscript" switch for the current group ({on, at, by}) */
+let GMS = { on: false, at: null, by: null };
+const msGroupOn = () => typeof GID !== "undefined" && !!GID && GMS.on;
+const msOptedOut = () => msGroupOn() && S.msOut === GID + "|" + GMS.at;
+const msOn = () => (msGroupOn() ? !msOptedOut() : !!S.ms) && S.tr !== "BX" && S.tr !== "BOTH";
 const inkTr = () => (S.tr === "KJV" ? "KJV" : S.tr === "BSB" || S.tr === "BOTH" || S.tr === "BX" ? "BSB" : null);
 const PT_RE = /^-?\d{1,3}(\.\d{1,2})?,-?\d{1,3}(\.\d{1,2})?( -?\d{1,3}(\.\d{1,2})?,-?\d{1,3}(\.\d{1,2})?){0,499}$/;
 function inkId() { try { return crypto.randomUUID(); } catch (e) { return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); } }
@@ -85,7 +89,7 @@ function inkChrome() {
   let bar = $(".msbar", chh);
   if (!bar) { bar = document.createElement("div"); bar.className = "msbar"; chh.append(bar); }
   const canMs = S.tr !== "BX" && S.tr !== "BOTH", canPen = !!inkTr();
-  bar.innerHTML = (canMs ? `<button class="msb" data-a="mstog" aria-pressed="${!!S.ms}" title="Just the words, with wide margins for marking"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>Manuscript</button>` : "")
+  bar.innerHTML = (canMs ? `<button class="msb" data-a="mstog" aria-pressed="${msOn()}" aria-haspopup="${typeof isLeader === "function" && isLeader() && GID ? "menu" : "false"}" title="Just the words, with wide margins for marking"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>Manuscript${msGroupOn() ? `<span class="msg">group</span>` : ""}</button>` : "")
     + (canPen ? `<button class="msb" data-a="pentog" aria-pressed="${PEN}" title="Draw on the text with a pen or finger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Pen</button>` : "");
 }
 
@@ -256,6 +260,14 @@ function inkRecv(m) {
     } else if (okTr(m.tr) && okRef(m.ref) && Number.isInteger(m.w) && PT_RE.test(String(m.p))) LIVE[m.u] = { tr: m.tr, ref: m.ref, w: m.w, col: Math.min(5, Math.max(1, m.col | 0)), p: String(m.p), n, at: Date.now() };
     inkDrawAll(); return;
   }
+  if (m.k === "ms") {
+    const p = PEERS[m.u], leader = (p && p.lead) || (typeof MEMBERS !== "undefined" && MEMBERS.some(x => x.id === m.u && x.role === "leader"));
+    if (!leader || typeof m.at !== "string" || m.at.length > 40) return;
+    GMS = { on: !!m.on, at: m.at, by: m.u };
+    { inkChrome(); requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); }); }
+    toast(m.on ? `${n} put the group in Manuscript view` : `${n} turned off Manuscript view`);
+    return;
+  }
   if (m.k === "inkdel" && m.id) { delete GINK[m.id]; inkDrawAll(); }
 }
 
@@ -284,14 +296,54 @@ async function inkSyncMine() {
     save(); inkDrawAll();
   } catch (e) { if (/ink|relation|schema cache|does not exist/i.test((e && e.message) || "")) INK_OFF = true; }
 }
+async function msLoadGroup() {
+  GMS = { on: false, at: null, by: null };
+  if (typeof SB === "undefined" || !SB || !GID) return;
+  try { const { data, error } = await SB.from("groups").select("ms_view, ms_set_at").eq("id", GID).maybeSingle(); if (!error && data) GMS = { on: !!data.ms_view, at: data.ms_set_at || null, by: null }; } catch (e) {}
+}
+/* the groups row changed (realtime): pick up the leader's switch */
+function msGroupUpdate(row) {
+  if (!row || !("ms_view" in row)) return;
+  const was = msOn();
+  GMS = { on: !!row.ms_view, at: row.ms_set_at || null, by: GMS.by };
+  if (was !== msOn()) { inkChrome(); requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); }); }
+}
+function msSetGroup(on) {
+  const at = new Date().toISOString();
+  GMS = { on, at, by: inkUid() }; S.msOut = null; save();
+  inkChrome(); requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); });
+  inkSend({ k: "ms", on: on ? 1 : 0, at });
+  toast(on ? "Everyone in your group is now in Manuscript view" : "Manuscript view is off for the group");
+  if (typeof SB !== "undefined" && SB && ME) SB.from("groups").update({ ms_view: on, ms_set_at: at }).eq("id", GID).then(({ error }) => {
+    if (error) toast(/ms_view|column|schema cache/i.test(error.message || "") ? "People here now got it. To make it stick for everyone, run the v11 part of schema.sql in Supabase." : "Couldn't save that for the group");
+  });
+}
+function msMenu(btn) {
+  let m = $("#msmenu"); if (m) { m.remove(); return; }
+  m = document.createElement("div"); m.id = "msmenu"; m.setAttribute("role", "menu");
+  const g = msGroupOn();
+  m.innerHTML = `<button role="menuitem" data-a="msme"><b>${msOn() ? "Turn off for me" : "Just for me"}</b><span>${g ? "Everyone else stays in Manuscript" : "Only your screen changes"}</span></button>
+    <button role="menuitem" data-a="msgrp"><b>${g ? "Turn off for everyone" : "Everyone in the group"}</b><span>${g ? "Back to the normal Bible view" : "Phones, tablets and computers switch now"}</span></button>`;
+  document.body.append(m);
+  const r = btn.getBoundingClientRect();
+  m.style.top = Math.min(innerHeight - m.offsetHeight - 10, r.bottom + 6) + "px";
+  m.style.left = Math.max(10, Math.min(innerWidth - m.offsetWidth - 10, r.left)) + "px";
+  setTimeout(() => document.addEventListener("pointerdown", function off(e) { if (!e.target.closest("#msmenu")) { const x = $("#msmenu"); if (x) x.remove(); document.removeEventListener("pointerdown", off, true); } }, true), 0);
+}
+function msToggleMine() {
+  if (msGroupOn()) S.msOut = msOptedOut() ? null : GID + "|" + GMS.at;
+  else S.ms = !S.ms;
+  save(); inkChrome(); requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); });
+}
 async function inkLoadGroup() {
   GINK = {}; LIVE = {}; PTRS = {};
+  await msLoadGroup(); inkChrome();
   if (typeof SB === "undefined" || !SB || !ME || !GID || INK_OFF) { inkDrawAll(); return; }
   try { (await fetchAll(() => SB.from("ink").select("id,tr,ref,word,color,pts,user_id").eq("group_id", GID).neq("user_id", ME.id))).forEach(r => { GINK[r.id] = { id: r.id, tr: r.tr, ref: r.ref, w: r.word, col: r.color, p: r.pts, u: r.user_id }; }); }
   catch (e) { if (/ink|relation|schema cache|does not exist/i.test((e && e.message) || "")) INK_OFF = true; }
   inkDrawAll();
 }
-function inkReset() { GINK = {}; LIVE = {}; PTRS = {}; inkDrawAll(); ptrDraw(); }
+function inkReset() { GINK = {}; LIVE = {}; PTRS = {}; GMS = { on: false, at: null, by: null }; inkDrawAll(); ptrDraw(); }
 /* signing in also brings your pen marks across devices */
 if (typeof syncMyMarks === "function") { const _sm = syncMyMarks; syncMyMarks = async function () { await _sm.apply(this, arguments); await inkSyncMine(); }; }
 /* "Show my marks to" also moves your pen marks */
@@ -307,7 +359,9 @@ if (typeof reshareMarks === "function") {
 /* ---------- actions ---------- */
 function inkAction(a, d) {
   switch (a) {
-    case "mstog": S.ms = !S.ms; save(); inkChrome(); requestAnimationFrame(() => { inkDrawAll(); ptrDraw(); }); return true;
+    case "mstog": if (typeof isLeader === "function" && isLeader() && typeof GID !== "undefined" && GID) { msMenu(d.el); return true; } msToggleMine(); return true;
+    case "msme": { const x = $("#msmenu"); if (x) x.remove(); msToggleMine(); return true; }
+    case "msgrp": { const x = $("#msmenu"); if (x) x.remove(); msSetGroup(!msGroupOn()); return true; }
     case "pentog": PEN = !PEN; if (PEN && S.tr === "X") { PEN = false; toast("The pen works with the BSB and KJV"); } penBar(); inkChrome(); if (PEN && !S.pentip) { S.pentip = 1; save(); toast(S.inkSnap ? "Draw on the text. A circle around a word or a line under words becomes a neat mark." : "Draw on the text with your pen or finger"); } return true;
     case "pencol": S.inkCol = Math.min(5, Math.max(1, +d.c || 1)); save(); penBar(); return true;
     case "pensnap": S.inkSnap = !S.inkSnap; save(); penBar(); return true;
@@ -317,7 +371,7 @@ function inkAction(a, d) {
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-a]"); if (!t) return;
-  if (["mstog", "pentog", "pencol", "pensnap", "penundo"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, t.dataset); }
+  if (["mstog", "msme", "msgrp", "pentog", "pencol", "pensnap", "penundo"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, Object.assign({ el: t }, t.dataset)); }
 }, true);
 /* while the pen is on, taps on the text draw instead of selecting words */
 document.addEventListener("click", e => { if (PEN && e.target.closest && e.target.closest(".txt") && !e.target.closest(".chh,button,a")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);

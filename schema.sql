@@ -965,3 +965,9 @@ drop policy if exists ink_remove on public.ink;
 create policy ink_remove on public.ink for delete to authenticated using (user_id = auth.uid());
 revoke all on public.ink from anon;
 grant select, insert, update, delete on public.ink to authenticated;
+
+-- ───────────────────────── v11: Manuscript view for the whole group (v3.5) ─────────────────────────
+-- A leader can put everyone in the group in Manuscript view. Leaders can already update their group
+-- (groups_rename policy), and members see the change through the realtime groups feed.
+alter table public.groups add column if not exists ms_view boolean not null default false;
+alter table public.groups add column if not exists ms_set_at timestamptz;
