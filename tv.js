@@ -11,7 +11,7 @@
   function showCode(note) {
     root.innerHTML = `<div class="tvpair">${brand}<p>On the leader’s phone, tap <b>Show on a TV</b> and enter</p><div class="tvdig">${[...code.slice(0, 3)].map(d => `<span>${d}</span>`).join("")}<span class="gap"></span>${[...code.slice(3)].map(d => `<span>${d}</span>`).join("")}</div><p class="tvsmall">${E(note || "Keep this page open. The lesson will appear here.")}</p></div>`;
   }
-  function render() { if (last && window.fsSlideHTML) root.innerHTML = window.fsSlideHTML(last); }
+  function render() { if (last && window.fsMount) window.fsMount(root, last); else if (last && window.fsSlideHTML) root.innerHTML = window.fsSlideHTML(last); }
   let chs = [];
   const send = m => { for (const c of chs) if (c.__ok) { try { c.send({ type: "broadcast", event: "m", payload: m }); } catch (e) {} } };
   function onMsg({ payload: p }) {

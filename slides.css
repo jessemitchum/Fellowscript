@@ -60,3 +60,10 @@
 .fspeople{display:flex;align-items:center}.fspeople .fsav{font-size:1.15em;margin-left:-.5em;box-shadow:0 0 0 .2em var(--d0)}.fspeople .fsav:first-child{margin-left:0}.fspeople span{margin-left:1em;color:var(--tm);font-size:1.4em;font-weight:600}
 .fscvqr{display:flex;align-items:center;gap:1.2em;font-size:1.4em;font-weight:600;color:var(--t2);line-height:1.4}.fscvqr svg{width:6.5em;height:6.5em;background:#fff;border-radius:.5em;padding:.35em;display:block}.fscvqr small{color:var(--tm);font-size:.8em}
 .fsblank{align-items:center;justify-content:center;background:#0b0d0c}.fsblank img{width:4em;height:4em;opacity:.35;border-radius:.8em}
+
+/* v3.6 video */
+.fsvid{display:flex;flex-direction:column;gap:1em;height:100%;min-height:0}
+.fsvidf{flex:1;min-height:0;position:relative;border-radius:1.2em;overflow:hidden;background:#000}
+.fsvidf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fsvidc{display:flex;align-items:baseline;gap:1.2em;flex-wrap:wrap}.fsvidc .fsey{margin:0}.fsvidc h2{font-size:1.9em;margin:0}
+.fscred{margin-left:auto;color:var(--tm);font-size:1em}
