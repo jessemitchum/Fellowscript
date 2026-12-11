@@ -180,6 +180,9 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 .bw{white-space:nowrap;letter-spacing:inherit}
 .links a{white-space:nowrap}
 @media (max-width:1100px){nav .wrap{gap:18px}.links{gap:18px!important}.links a[href="#sources"]{display:none}}
+.uses{margin-top:140px}.usegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:32px}
+.usegrid a{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;text-decoration:none;transition:border-color .15s,transform .15s}
+.usegrid a:hover{border-color:var(--teal);transform:translateY(-2px)}.usegrid b{display:block;font:700 18px var(--ui);color:var(--ink)}.usegrid span{display:block;margin-top:4px;font-size:14.5px;color:var(--mute);line-height:1.45}
 @media (max-width:920px){.links a[href="#features"]{display:none}}
 </style>
 </head>
@@ -187,7 +190,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <header class="nav">
  <div class="wrap">
   <a class="logo" href="about" aria-label="Fellowscript home"><img src="icon.svg?v=29" alt="" width="36" height="36"><span class="wm"><span class="bw">fellow<i>script</i></span></span></a>
-  <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#lessons">Lessons</a><a href="#video">Video</a><a href="#features">Features</a><a href="#sources">Sources</a></nav>
+  <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#lessons">Lessons</a><a href="#video">Video</a><a href="#features">Features</a><a href="#uses">Uses</a><a href="#sources">Sources</a></nav>
   <span class="sp"></span>
   <a class="btn pri" href="./">Open the app</a>
  </div>
@@ -334,6 +337,12 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  </div>
 </section>
 
+<section class="wrap uses" id="uses">
+ <div class="eb">Ways to use it</div>
+ <h2>One app, many kinds of groups.</h2>
+ <div class="usegrid"><a href="small-group-bible-study-app"><b>Small groups</b><span>A free app for your small group Bible study</span></a><a href="online-bible-study-for-families"><b>Families and remote groups</b><span>Online Bible study for families and groups who live apart</span></a><a href="bible-study-on-tv"><b>Teaching on a TV</b><span>Show your Bible study on a TV or projector</span></a><a href="manuscript-bible-study"><b>Manuscript Bible study</b><span>Manuscript Bible study online, together</span></a><a href="interactive-bible-class"><b>Classes and youth groups</b><span>An interactive Bible class where everyone takes part</span></a></div>
+</section>
+
 <section class="wrap">
  <div class="cta">
   <img src="icon.svg?v=29" alt="" width="96" height="96">
@@ -351,6 +360,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <a href="./">Open the app</a>
   <a href="#maker">About the maker</a>
   <a href="#sources">Sources &amp; licenses</a>
+  <a href="#uses">Ways to use it</a>
   <a href="privacy.html">Privacy</a>
  </div>
  <div class="wrap" style="margin-top:14px;font-size:13px">© 2026 Jesse Mitchum and contributors · Free and open source under the MIT License</div>

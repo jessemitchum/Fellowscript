@@ -1346,6 +1346,9 @@ textarea.field.obf{height:auto;padding:12px 15px;font-size:15.5px;line-height:1.
  body.printing>*:not(#printv){display:none!important}
  body.printing{background:#fff!important;color:#111!important;overflow:visible!important;height:auto!important}
  body.printing #printv{display:block}
+ /* a chapter with its Scripture is longer than a page: let it flow from page 1 instead of jumping to page 2 */
+ #printv section.prch{break-inside:auto}
+ #printv .prdoc header{break-after:avoid}
  @page{margin:16mm 16mm 18mm}
 }
 .prdoc{font:12pt/1.55 Georgia,"Times New Roman",serif;color:#111;max-width:7.2in;margin:0 auto}

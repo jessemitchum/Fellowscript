@@ -125,6 +125,14 @@ function inkDrawAll() {
   const txt = inkTxt(), L = txt && $(".inkl", txt); if (!L) return;
   const tr = txt.getBoundingClientRect(), em = parseFloat(getComputedStyle(txt).fontSize) || 20;
   L.innerHTML = inkChapterItems().map(([it, ex]) => inkSvg(it, tr, em, ex)).join("");
+  /* notes next to each other in the same margin stack instead of overlapping */
+  for (const side of ["l", "r"]) {
+    let low = -1e9;
+    $$(`.inknote.${side}`, L).sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top)).forEach(n => {
+      const t = parseFloat(n.style.top); if (t < low) n.style.top = low + "px";
+      low = parseFloat(n.style.top) + n.offsetHeight + 6;
+    });
+  }
 }
 
 /* Manuscript and Pen buttons beside the chapter title */
