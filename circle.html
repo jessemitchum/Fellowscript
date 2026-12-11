@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which word would you circle? · Fellowscript</title>
+<meta name="description" content="One verse a week. Circle the word that stands out to you, say why, and see what everyone else circled. Free, with no sign-up.">
+<link rel="canonical" href="https://fellowscript.org/circle">
+<link rel="icon" href="favicon.ico?v=29" sizes="48x48">
+<link rel="icon" href="icon.svg?v=29" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=29">
+<meta name="theme-color" content="#2e6b5e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fellowscript">
+<meta property="og:title" content="Which word would you circle?">
+<meta property="og:description" content="One verse a week. Circle the word that stands out to you and see what everyone else circled.">
+<meta property="og:url" content="https://fellowscript.org/circle">
+<meta property="og:image" content="https://fellowscript.org/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--teal:#2e6b5e;--ink:#1d2433;--ink2:#3a4252;--mute:#6b7486;--line:#e9e3d3;--cream:#f6f1e4;--paper:#fffdf7;--red:#b3261e;--ui:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--ser:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 var(--ui);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto;padding:18px 20px 0}
+.top a{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font:700 18px var(--ui)}.top a i{color:var(--teal);font-style:normal}
+.top img{border-radius:8px}.top .sp{flex:1}.top .tag{font:700 13px var(--ui);color:#a08a55}
+main{max-width:640px;margin:0 auto;padding:22px 20px 60px}
+.eb{font:700 12px var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--teal)}
+h1{margin:6px 0 0;font:800 clamp(30px,7vw,44px)/1.08 var(--ui);letter-spacing:-.03em}
+h2{margin:6px 0 16px;font:800 24px/1.25 var(--ui);letter-spacing:-.02em}
+.ask{margin:18px 0 12px;font:600 17px var(--ui);color:var(--ink2)}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:24px 22px 16px;box-shadow:0 2px 10px rgba(60,50,20,.06)}
+.verse{font:400 clamp(21px,5.2vw,26px)/1.9 var(--ser);color:#2a2a2a}
+.cw{font:inherit;color:inherit;background:none;border:0;padding:0 2px;margin:0 -2px;border-radius:6px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.cw:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.cw.on::after{content:"";position:absolute;left:-10%;top:-8%;width:120%;height:116%;border:3px solid var(--red);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+.res .cw{cursor:default}.res .cw.hot{background:rgba(179,38,30,var(--h))}
+.vref{margin-top:10px;font:600 13px var(--ui);color:var(--mute)}
+.hint{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.why{display:block;margin-top:16px;font:600 14px var(--ui);color:var(--ink2)}.why span{font-weight:500;color:var(--mute)}
+.why textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid #ddd6c4;border-radius:12px;background:#fff;font:500 16px/1.4 var(--ui);color:var(--ink);resize:vertical}
+.go,.sec{display:flex;align-items:center;justify-content:center;width:100%;height:54px;margin-top:16px;border:0;border-radius:14px;background:var(--teal);color:#f6f1e4;font:700 17px var(--ui);cursor:pointer;text-decoration:none}
+.go:disabled{opacity:.45;cursor:default}
+.sec{background:#fff;color:var(--ink);border:1.5px solid #ddd6c4}
+.acts{display:flex;gap:10px}.acts>*{flex:1}
+.link{display:block;margin:14px auto 0;background:none;border:0;font:600 15px var(--ui);color:var(--teal);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.fine{margin:18px 0 0;font-size:13px;color:var(--mute);text-align:center}.fine a{color:var(--teal)}
+.count{margin:14px 0 0;font:700 12px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.note{margin:-6px 0 14px;font-size:14px;color:#8a5a12;background:#fbf0d6;border-radius:10px;padding:10px 12px}
+.bars{margin-top:18px}
+.bar{display:flex;align-items:center;gap:10px;margin-top:9px}.bar span{width:96px;font:600 15px var(--ui)}.bar.me span{color:var(--red);font-weight:800}
+.bar i{flex:1;height:10px;border-radius:9px;background:#ebe3cf}.bar b{display:block;height:10px;border-radius:9px;background:#c9a27a}.bar.me b{background:var(--red)}
+.bar em{width:42px;text-align:right;font:600 14px var(--ui);color:var(--mute);font-style:normal}
+.reasons{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.reasons blockquote{margin:0;padding:12px 14px;border-radius:12px;background:#f1eadb;font:italic 400 17px/1.45 var(--ser);color:var(--ink2)}.reasons cite{display:block;margin-top:4px;font:600 12.5px var(--ui);font-style:normal;color:var(--mute)}
+#flash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font:600 14px var(--ui)}
+footer{max-width:640px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:var(--mute);text-align:center}footer a{color:var(--teal)}
+</style>
+</head>
+<body>
+<header class="top"><a href="about"><img src="icon.svg?v=29" alt="" width="30" height="30"><span>fellow<i>script</i></span></a><span class="sp"></span><span class="tag">#CircleOneWord</span></header>
+<main>
+ <div class="eb">This week · <span id="ref">John 3:16</span></div>
+ <h1>Which word would you circle?</h1>
+ <div id="circle"><noscript><p class="ask">Turn on JavaScript to circle a word.</p></noscript></div>
+</main>
+<footer>Scripture from the Berean Standard Bible. <a href="about">Fellowscript</a> is a free app for studying the Bible together.</footer>
+<div id="flash" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js?v=202612102230"></script>
+<script src="circle-weeks.js?v=202612102230"></script>
+<script src="circle.js?v=202612102230"></script>
+</body>
+</html>

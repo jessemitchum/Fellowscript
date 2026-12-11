@@ -980,3 +980,56 @@ alter table public.ink add column if not exists span int not null default 1;
 alter table public.ink add column if not exists body text;
 alter table public.ink drop constraint if exists ink_kind_ok;
 alter table public.ink add constraint ink_kind_ok check (kind in ('pen', 'c', 'b', 'u', 'h', 'n') and span between 1 and 30 and (body is null or char_length(body) <= 140));
+
+-- ───────────────────────── v13: Circle One Word (fellowscript.org/circle) ─────────────────────────
+-- Anyone can circle one word of the week's verse, with no account. Each phone or computer gets one vote
+-- per week (it can change it), and each internet connection gets at most 30 votes an hour. Reasons people
+-- give are hidden until you approve them: in Supabase, Table Editor › circle_votes, tick "approved".
+-- Nobody can read the table directly; the page only gets totals and approved reasons.
+create table if not exists public.circle_votes (
+  week       date not null,
+  device     uuid not null,
+  word       int  not null check (word between 0 and 199),
+  reason     text check (reason is null or char_length(reason) <= 140),
+  approved   boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (week, device)
+);
+alter table public.circle_votes enable row level security;
+revoke all on public.circle_votes from anon, authenticated;
+create table if not exists public.circle_limits (ip text not null, hour timestamptz not null, n int not null default 0, primary key (ip, hour));
+alter table public.circle_limits enable row level security;
+revoke all on public.circle_limits from anon, authenticated;
+
+create or replace function public.circle_results(p_week date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'total',   (select count(*) from circle_votes where week = p_week),
+    'counts',  coalesce((select jsonb_object_agg(word, n) from (select word, count(*) n from circle_votes where week = p_week group by word) x), '{}'::jsonb),
+    'reasons', coalesce((select jsonb_agg(jsonb_build_object('w', word, 't', reason)) from (select word, reason from circle_votes where week = p_week and approved and reason is not null order by updated_at desc limit 8) y), '[]'::jsonb));
+$$;
+
+create or replace function public.circle_vote(p_week date, p_device uuid, p_word int, p_reason text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ip text := ''; k int; r text;
+begin
+  if p_week is null or p_week < current_date - 8 or p_week > current_date + 1 then raise exception 'That week is closed'; end if;
+  if p_device is null or p_word is null or p_word < 0 or p_word > 199 then raise exception 'Pick a word first'; end if;
+  r := nullif(btrim(coalesce(p_reason, '')), ''); if r is not null then r := left(r, 140); end if;
+  begin ip := btrim(split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)); exception when others then ip := ''; end;
+  if ip <> '' then
+    insert into circle_limits (ip, hour, n) values (md5(ip), date_trunc('hour', now()), 1)
+      on conflict (ip, hour) do update set n = circle_limits.n + 1 returning n into k;
+    if k > 30 then raise exception 'Too many from this connection. Try again in an hour.'; end if;
+  end if;
+  insert into circle_votes (week, device, word, reason) values (p_week, p_device, p_word, r)
+    on conflict (week, device) do update set word = excluded.word, reason = excluded.reason, updated_at = now(),
+      approved = case when circle_votes.reason is not distinct from excluded.reason then circle_votes.approved else false end;
+  delete from circle_limits where hour < now() - interval '1 day';
+  return circle_results(p_week);
+end $$;
+revoke all on function public.circle_vote(date, uuid, int, text) from public;
+revoke all on function public.circle_results(date) from public;
+grant execute on function public.circle_vote(date, uuid, int, text) to anon, authenticated;
+grant execute on function public.circle_results(date) to anon, authenticated;

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circle One Word poster · Fellowscript</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg?v=29" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+:root{--teal:#2e6b5e;--ink:#1d2433;--cream:#fbf6ea;--red:#b3261e;--ui:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--ser:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e5da;font:16px/1.5 var(--ui);color:var(--ink)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:8.5in;margin:20px auto;padding:0 10px}
+.bar b{flex:1;min-width:200px}.bar select,.bar button{height:40px;border-radius:10px;border:1px solid #cfc7b2;background:#fff;font:600 14px var(--ui);padding:0 12px}
+.bar button{background:var(--teal);color:#fff;border:0}
+.sheet{width:8.5in;height:11in;margin:0 auto 40px;background:var(--cream);position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.sheet.a4{width:210mm;height:297mm}
+.frame{position:absolute;inset:.42in;border:2px solid #e3d8bd;border-radius:4px}
+.in{position:absolute;inset:.95in .9in;display:flex;flex-direction:column}
+.eb{font:700 15px var(--ui);letter-spacing:.24em;text-transform:uppercase;color:var(--teal)}
+.tag{position:absolute;right:0;top:-4px;font:700 16px var(--ui);color:#a08a55;transform:rotate(5deg)}
+h1{margin:.18in 0 0;font:800 64px/1.02 var(--ui);letter-spacing:-.03em}
+.circ{position:relative;display:inline-block}.circ svg{position:absolute;left:-12%;top:-14%;width:124%;height:128%;overflow:visible}
+.verse{flex:1;display:flex;align-items:center;font:400 34px/1.6 var(--ser);color:#2a2a2a;padding:.25in 0}
+.ref{font:700 16px var(--ui);color:#7a6c4a;margin-top:-.1in}
+.foot{display:flex;gap:.35in;align-items:flex-end;margin-top:.3in}
+.qr{background:#fff;padding:12px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}.qr img{display:block;width:1.65in;height:1.65in}
+.cta b{display:block;font:800 30px/1.15 var(--ui)}.cta span{display:block;margin-top:4px;font:500 20px/1.35 var(--ui);color:#3a4252}
+.url{display:flex;align-items:center;gap:8px;margin-top:14px;font:700 19px var(--ui);color:var(--teal)}.url img{border-radius:6px}
+@media print{body{background:none}.bar{display:none}.sheet{margin:0;box-shadow:none}@page{size:letter;margin:0}}
+</style>
+<style id="pagesize"></style>
+</head>
+<body>
+<div class="bar"><b>Print this week’s poster for your church, school or café.</b>
+ <select id="wk" aria-label="Week"></select>
+ <select id="paper" aria-label="Paper size"><option value="letter">Letter</option><option value="a4">A4</option></select>
+ <button id="print">Print</button></div>
+<div class="sheet" id="sheet"><div class="frame"></div>
+ <div class="in">
+  <div style="position:relative"><div class="eb" id="eb">This week</div><div class="tag">#CircleOneWord</div></div>
+  <h1>Which word<br>would you <span class="circ">circle<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M10 24 C 6 10, 38 3, 68 5 C 94 7, 99 28, 74 35 C 48 41, 10 39, 6 24 C 4 15, 18 9, 30 9" fill="none" stroke="#b3261e" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>?</h1>
+  <div class="verse" id="verse"></div>
+  <div class="ref" id="ref"></div>
+  <div class="foot"><div class="qr"><img src="circle-qr.svg" alt="QR code for fellowscript.org/circle"></div>
+   <div class="cta"><b>Scan. Circle one word.</b><span>See what everyone else circled.</span><div class="url"><img src="icon.svg?v=29" alt="" width="26" height="26">fellowscript.org/circle</div></div></div>
+ </div>
+</div>
+<script src="circle-weeks.js?v=202612102230"></script>
+<script src="circle-poster.js?v=202612102230"></script>
+</body>
+</html>
