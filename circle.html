@@ -34,9 +34,9 @@ h2{margin:6px 0 16px;font:800 24px/1.25 var(--ui);letter-spacing:-.02em}
 .ask{margin:18px 0 12px;font:600 17px var(--ui);color:var(--ink2)}
 .paper{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:24px 22px 16px;box-shadow:0 2px 10px rgba(60,50,20,.06)}
 .verse{font:400 clamp(21px,5.2vw,26px)/1.9 var(--ser);color:#2a2a2a}
-.cw{font:inherit;color:inherit;background:none;border:0;padding:0 2px;margin:0 -2px;border-radius:6px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.cw{font:inherit;line-height:1.2;color:inherit;background:none;border:0;padding:0 2px;margin:0 -2px;border-radius:6px;cursor:pointer;position:relative;vertical-align:baseline;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
 .cw:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-.cw.on::after{content:"";position:absolute;left:-10%;top:-8%;width:120%;height:116%;border:3px solid var(--red);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+.cw.on::after{content:"";position:absolute;left:-5px;right:-5px;top:-3px;bottom:-3px;border:2.5px solid var(--red);border-radius:50%;transform:rotate(-2deg);pointer-events:none}
 .res .cw{cursor:default}.res .cw.hot{background:rgba(179,38,30,var(--h))}
 .vref{margin-top:10px;font:600 13px var(--ui);color:var(--mute)}
 .hint{margin:10px 0 0;font-size:14px;color:var(--mute)}
@@ -45,7 +45,8 @@ h2{margin:6px 0 16px;font:800 24px/1.25 var(--ui);letter-spacing:-.02em}
 .go,.sec{display:flex;align-items:center;justify-content:center;width:100%;height:54px;margin-top:16px;border:0;border-radius:14px;background:var(--teal);color:#f6f1e4;font:700 17px var(--ui);cursor:pointer;text-decoration:none}
 .go:disabled{opacity:.45;cursor:default}
 .sec{background:#fff;color:var(--ink);border:1.5px solid #ddd6c4}
-.acts{display:flex;gap:10px}.acts>*{flex:1}
+.acts{display:flex;gap:10px}.acts>*{flex:1;text-align:center;padding:0 10px;line-height:1.2}
+@media (max-width:420px){.acts{flex-direction:column;gap:0}.acts>*{flex:none}}
 .link{display:block;margin:14px auto 0;background:none;border:0;font:600 15px var(--ui);color:var(--teal);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .fine{margin:18px 0 0;font-size:13px;color:var(--mute);text-align:center}.fine a{color:var(--teal)}
 .count{margin:14px 0 0;font:700 12px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
@@ -72,6 +73,6 @@ footer{max-width:640px;margin:0 auto;padding:0 20px 40px;font-size:13px;color:va
 <script src="config.js"></script>
 <script src="supabase.js?v=202612102230"></script>
 <script src="circle-weeks.js?v=202612102230"></script>
-<script src="circle.js?v=202612102230"></script>
+<script src="circle.js?v=202612102135"></script>
 </body>
 </html>

@@ -58,7 +58,7 @@
     const list = [...byWord].sort((a, b) => b[1] - a[1]).slice(0, 5), top = list.length ? list[0][1] : 1;
     const myWord = pick != null ? bare(words[pick]) : "", myN = myWord ? byWord.get(myWord.toLowerCase()) || 0 : 0;
     const pct = total ? Math.round(100 * myN / total) : 0;
-    const head = !total ? "Be the first to circle a word this week." : pick == null ? `${total.toLocaleString()} ${total === 1 ? "person has" : "people have"} circled a word.` : myN <= 1 && total > 1 ? `You circled “${E(myWord)},” and you’re the only one so far.` : `You circled “${E(myWord)},” like ${pct}% of people.`;
+    const head = !total && pick != null ? `You circled “${E(myWord)}.”` : !total ? "Be the first to circle a word this week." : pick == null ? `${total.toLocaleString()} ${total === 1 ? "person has" : "people have"} circled a word.` : myN <= 1 && total > 1 ? `You circled “${E(myWord)},” and you’re the only one so far.` : `You circled “${E(myWord)},” like ${pct}% of people.`;
     const reasons = (results && results.reasons || []).filter(r => r && r.t);
     app.innerHTML = `<p class="count">${total ? `${total.toLocaleString()} ${total === 1 ? "person" : "people"} this week` : "This week"}</p>
       <h2>${head}</h2>${note ? `<p class="note">${E(note)}</p>` : ""}
@@ -83,7 +83,9 @@
     if (SB) {
       try {
         const { data, error } = await SB.rpc("circle_vote", { p_week: wk.week, p_device: device, p_word: pick, p_reason: mine.r || null });
-        if (error) note = /too many/i.test(error.message) ? "Lots of votes from this connection already. Yours is saved on this phone; try again later." : "We couldn’t reach the server, so your word is saved on this phone only.";
+        if (error) note = /too many/i.test(error.message) ? "Lots of votes from this connection already. Yours is saved on this phone; try again later."
+          : /circle_vote|schema cache|function|does not exist/i.test(error.message || "") ? "Results aren’t switched on yet, so your word is saved on this phone only."
+          : "We couldn’t reach the server, so your word is saved on this phone only.";
         else results = data;
       } catch (e) { note = "We couldn’t reach the server, so your word is saved on this phone only."; }
     } else note = "Results aren’t switched on yet, so your word is saved on this phone only.";
