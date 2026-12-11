@@ -1012,14 +1012,14 @@ $$;
 
 create or replace function public.circle_vote(p_week date, p_device uuid, p_word int, p_reason text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare ip text := ''; k int; r text;
+declare v_ip text := ''; k int; r text;
 begin
   if p_week is null or p_week < current_date - 8 or p_week > current_date + 1 then raise exception 'That week is closed'; end if;
   if p_device is null or p_word is null or p_word < 0 or p_word > 199 then raise exception 'Pick a word first'; end if;
   r := nullif(btrim(coalesce(p_reason, '')), ''); if r is not null then r := left(r, 140); end if;
-  begin ip := btrim(split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)); exception when others then ip := ''; end;
-  if ip <> '' then
-    insert into circle_limits (ip, hour, n) values (md5(ip), date_trunc('hour', now()), 1)
+  begin v_ip := btrim(split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)); exception when others then v_ip := ''; end;
+  if v_ip <> '' then
+    insert into circle_limits (ip, hour, n) values (md5(v_ip), date_trunc('hour', now()), 1)
       on conflict (ip, hour) do update set n = circle_limits.n + 1 returning n into k;
     if k > 30 then raise exception 'Too many from this connection. Try again in an hour.'; end if;
   end if;

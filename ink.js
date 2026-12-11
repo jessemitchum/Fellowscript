@@ -93,7 +93,7 @@ function inkNoteHTML(it, txtR, em, extra) {
   const room = (left ? pl : pr) - 14, y = r.top - txtR.top, col = INKC[it.col] || INKC[1];
   const who = extra && extra.cls === "g" && it.u && typeof nameOf === "function" ? nameOf(it.u) : "";
   const side = left ? `left:6px;width:${Math.max(0, room).toFixed(0)}px` : `right:6px;width:${Math.max(0, room).toFixed(0)}px`;
-  const pv = extra && extra.cls === "pv" ? " pv" : "";
+  const pv = extra && extra.cls === "pv" ? " pv" : extra && extra.cls === "g" ? " g" : "";
   if (room < 64) return `<button class="inknote dot${pv} ${left ? "l" : "r"}" style="top:${y.toFixed(1)}px;${left ? "left" : "right"}:${Math.max(2, room / 2 - 2).toFixed(0)}px;--c:${col}" data-a="inknote" data-id="${esc(it.id)}" aria-label="Note${who ? " from " + esc(who) : ""}: ${esc(it.t)}">✎</button>`;
   return `<button class="inknote ${left ? "l" : "r"}${pv}" style="top:${y.toFixed(1)}px;${side};--c:${col}" data-a="inknote" data-id="${esc(it.id)}" title="${who ? esc(who) : "Your note"}">${esc(it.t)}</button>`;
 }
@@ -148,20 +148,45 @@ function inkChrome() {
 }
 
 /* ---------- the pen ---------- */
+const PEN_T = [["pen", "Pen", '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'], ["c", "Circle", '<ellipse cx="12" cy="12" rx="8" ry="6"/>'], ["b", "Box", '<rect x="4" y="7" width="16" height="10" rx="1.5"/>'], ["u", "Underline", '<path d="M5 19h14M8 5v6a4 4 0 008 0V5"/>'], ["h", "Highlight", '<path d="M4 20h16M7 15l8-8 3 3-8 8H7z"/>'], ["n", "Note", '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>']];
+const PEN_IC = { undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>', more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>' };
+/* one row: the six tools, the color you're marking with, Undo, More, Done */
 function penBar() {
   let bar = $("#penbar");
-  if (!PEN) { if (bar) bar.remove(); document.body.classList.remove("pen", "toolpen"); return; }
+  if (!PEN) { if (bar) bar.remove(); inkPopClose(); document.body.classList.remove("pen", "toolpen"); return; }
   document.body.classList.add("pen");
   document.body.classList.toggle("toolpen", S.inkTool === "pen");
-  if (!bar) { bar = document.createElement("div"); bar.id = "penbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Pen"); document.body.append(bar); }
-  const inG = typeof GID !== "undefined" && GID;
-  const T = [["pen", "Pen", '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'], ["c", "Circle", '<ellipse cx="12" cy="12" rx="8" ry="6"/>'], ["b", "Box", '<rect x="4" y="7" width="16" height="10" rx="1.5"/>'], ["u", "Underline", '<path d="M5 19h14M8 5v6a4 4 0 008 0V5"/>'], ["h", "Highlight", '<path d="M4 20h16M7 15l8-8 3 3-8 8H7z"/>'], ["n", "Note", '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>']];
-  bar.innerHTML = `<div class="ptools" role="group" aria-label="Tool">${T.map(([k, t, ic]) => `<button class="ptool" data-a="pentool" data-k="${k}" aria-pressed="${S.inkTool === k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${t}</span></button>`).join("")}</div><div class="pcols">${[1, 2, 3, 4, 5].map(i => `<button class="pcol" data-a="pencol" data-c="${i}" style="--c:${INKC[i]}" aria-label="${INKN[i]} ink" aria-pressed="${S.inkCol === i}"></button>`).join("")}</div>
-    ${S.inkTool === "pen" ? `<button class="pbtn" data-a="pensnap" aria-pressed="${!!S.inkSnap}" title="Turn a circle around a word, or a line under words, into a neat mark">${S.inkSnap ? "Neat marks" : "Freehand"}</button>${INK_TOUCH && !PEN_STYLUS ? `<span class="phint touch">Two fingers to scroll</span>` : ""}` : `<span class="phint">${S.inkTool === "n" ? "Tap a word to add a note" : "Tap a word, or drag across words"}</span>`}
-    <button class="pbtn" data-a="penundo"${INK_UNDO.length ? "" : " disabled"}>Undo</button>
-    <button class="pbtn" data-a="penclr"${Object.keys(S.ink).length ? "" : " disabled"}>Clear</button>
-    ${inG ? `<button class="pbtn" data-a="mkvis" data-g="${S.mkGroup ? 0 : 1}" title="Who sees your ink and markup">${S.mkGroup ? "Group sees it" : "Only me"}</button>` : ""}
-    <button class="pbtn pdone" data-a="pentog">Done</button>`;
+  if (!bar) { bar = document.createElement("div"); bar.id = "penbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Marking tools"); document.body.append(bar); }
+  const hint = S.inkTool === "pen" ? (INK_TOUCH && !PEN_STYLUS ? "Draw with one finger · scroll with two" : S.inkSnap ? "Draw on the text · circles and lines tidy up" : "Draw on the text") : S.inkTool === "n" ? "Tap a word to add a note" : "Tap a word, or drag across words";
+  bar.innerHTML = `<div class="pbrow">
+    <div class="ptools" role="group" aria-label="Tool">${PEN_T.map(([k, t, ic]) => `<button class="ptool" data-a="pentool" data-k="${k}" aria-pressed="${S.inkTool === k}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${t}</span></button>`).join("")}</div>
+    <span class="psep" aria-hidden="true"></span>
+    <button class="ptool pcolb" data-a="pencolm" aria-haspopup="menu" aria-label="Color: ${INKN[S.inkCol]}. Change color" title="Color"><i style="--c:${INKC[S.inkCol]}"></i><span>Color</span></button>
+    <button class="ptool" data-a="penundo" aria-label="Undo" title="Undo"${INK_UNDO.length ? "" : " disabled"}><svg viewBox="0 0 24 24" aria-hidden="true">${PEN_IC.undo}</svg><span>Undo</span></button>
+    <button class="ptool" data-a="penmore" aria-haspopup="menu" aria-label="More: sharing, neat marks, clear" title="More"><svg viewBox="0 0 24 24" aria-hidden="true">${PEN_IC.more}</svg><span>More</span></button>
+    <button class="pdone2" data-a="pentog">Done</button></div>
+    <div class="phint2">${hint}</div>`;
+}
+/* small menus that open above the pen bar */
+function inkPop(btn, html) {
+  let m = $("#msmenu"); if (m) { const same = m.dataset.for === btn.dataset.a; m.remove(); if (same) return null; }
+  m = document.createElement("div"); m.id = "msmenu"; m.setAttribute("role", "menu"); m.dataset.for = btn.dataset.a; m.innerHTML = html;
+  document.body.append(m);
+  const r = btn.getBoundingClientRect();
+  m.style.top = Math.max(10, r.top - m.offsetHeight - 10) + "px";
+  m.style.left = Math.max(10, Math.min(innerWidth - m.offsetWidth - 10, r.left + r.width / 2 - m.offsetWidth / 2)) + "px";
+  setTimeout(() => document.addEventListener("pointerdown", function off(e) { if (!e.target.closest("#msmenu") && !e.target.closest("[data-a=pencolm],[data-a=penmore]")) { inkPopClose(); document.removeEventListener("pointerdown", off, true); } }, true), 0);
+  return m;
+}
+function inkPopClose() { const m = $("#msmenu"); if (m) m.remove(); }
+function penColMenu(btn) {
+  inkPop(btn, `<div class="mmhd">Marking color</div><div class="pcolgrid">${[1, 2, 3, 4, 5].map(i => `<button role="menuitemradio" data-a="pencol" data-c="${i}" aria-checked="${S.inkCol === i}"><i style="--c:${INKC[i]}"></i>${INKN[i]}</button>`).join("")}</div>`);
+}
+function penMoreMenu(btn) {
+  const inG = typeof GID !== "undefined" && GID, n = Object.keys(S.ink).length;
+  inkPop(btn, `${inG ? `<button role="menuitem" data-a="mkvis" data-g="${S.mkGroup ? 0 : 1}"><b>${S.mkGroup ? "Your group sees your marks" : "Only you see your marks"}</b><span>${S.mkGroup ? "Tap to keep them to yourself" : "Tap to share them with your group"}</span></button>` : ""}
+    <button role="menuitemcheckbox" data-a="pensnap" aria-checked="${!!S.inkSnap}"><b>Neat marks: ${S.inkSnap ? "on" : "off"}</b><span>${S.inkSnap ? "Pen circles and lines tidy up" : "Pen marks stay as you draw them"}</span></button>
+    <button role="menuitem" data-a="penclr"${n ? "" : " disabled"}><b>Clear my marks…</b><span>${n ? "This chapter or everywhere" : "Nothing to clear yet"}</span></button>`);
 }
 let STROKE = null, LIVE_T = 0;
 function inkWords() { const txt = inkTxt(); return txt ? $$(".w", txt).filter(w => { const v = w.closest(".v"); return v && (v.dataset.tr === "BSB" || v.dataset.tr === "KJV") && w.getClientRects().length; }) : []; }
@@ -355,7 +380,8 @@ function inkMsTick() { clearTimeout(INK_MS_T); INK_MS_T = setTimeout(() => { if 
 /* clear my pen marks, on this chapter or everywhere (Undo brings them back) */
 function inkMine(all) { const pre = `${S.b}.${S.c}.`; return Object.values(S.ink).filter(it => all || it.ref.startsWith(pre)); }
 function penClearMenu(btn) {
-  let m = $("#msmenu"); if (m) { m.remove(); return; }
+  inkPopClose(); btn = $("#penbar [data-a=penmore]") || btn;
+  let m;
   const here = inkMine(false).length, all = inkMine(true).length;
   m = document.createElement("div"); m.id = "msmenu"; m.setAttribute("role", "menu");
   const ch = (typeof B !== "undefined" && B[S.b] ? B[S.b][0] + " " : "") + S.c;
@@ -575,8 +601,10 @@ function inkAction(a, d) {
     case "msme": { const x = $("#msmenu"); if (x) x.remove(); msToggleMine(); return true; }
     case "msgrp": { const x = $("#msmenu"); if (x) x.remove(); msSetGroup(!msGroupOn()); return true; }
     case "pentog": PEN = !PEN; if (PEN && S.tr === "X") { PEN = false; toast("The pen works with the BSB and KJV"); } if (PEN && !msOn()) { PEN = false; toast("Turn on Manuscript to use the pen"); } penBar(); inkChrome(); if (PEN && !S.pentip) { S.pentip = 1; save(); toast(S.inkSnap ? "Draw on the text. A circle around a word or a line under words becomes a neat mark." : "Draw on the text with your pen or finger"); } return true;
-    case "pencol": S.inkCol = Math.min(5, Math.max(1, +d.c || 1)); save(); penBar(); return true;
-    case "pensnap": S.inkSnap = !S.inkSnap; save(); penBar(); return true;
+    case "pencol": S.inkCol = Math.min(5, Math.max(1, +d.c || 1)); save(); inkPopClose(); penBar(); return true;
+    case "pensnap": S.inkSnap = !S.inkSnap; save(); inkPopClose(); penBar(); return true;
+    case "pencolm": penColMenu(d.el); return true;
+    case "penmore": penMoreMenu(d.el); return true;
     case "penundo": penUndo(); inkMsTick(); return true;
     case "pentool": S.inkTool = ["pen", "c", "b", "u", "h", "n"].includes(d.k) ? d.k : "pen"; save(); penBar(); return true;
     case "inknote": { const it = S.ink[d.id] || GINK[d.id]; if (it) inkNoteOpen(d.id); return true; }
@@ -591,7 +619,7 @@ function inkAction(a, d) {
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-a]"); if (!t) return;
-  if (["mstog", "msme", "msgrp", "pentog", "pencol", "pensnap", "penundo", "penclr", "penclrc", "penclra", "pentool", "inknote", "inknsave", "inkndel", "inknx", "inkncol"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, Object.assign({ el: t }, t.dataset)); }
+  if (["mstog", "msme", "msgrp", "pentog", "pencol", "pensnap", "penundo", "penclr", "penclrc", "penclra", "pencolm", "penmore", "pentool", "inknote", "inknsave", "inkndel", "inknx", "inkncol"].includes(t.dataset.a)) { e.preventDefault(); e.stopImmediatePropagation(); inkAction(t.dataset.a, Object.assign({ el: t }, t.dataset)); }
 }, true);
 /* while the pen is on, taps on the text draw instead of selecting words */
 document.addEventListener("click", e => { if (PEN && e.target.closest && e.target.closest(".txt") && !e.target.closest(".chh,button,a")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);

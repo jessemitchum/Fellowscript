@@ -2314,9 +2314,22 @@ function lConsoleHTML(l, i) {
   <div class="wb lbody lcons"><div class="lct">${esc(l.title)}</div>${strip}<div class="lsub"><span>Step ${i + 1} of ${n}</span><span>Tap a step to jump to it</span></div>
   ${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s, l)}${priv}${lCollects(s) ? lLeadAnswersHTML(l, s) : ""}${s.kind === "ms" ? lLeadAnswersHTML(l, lMsStep(s, lMsPh(l, s))) : ""}
   ${nx ? `<button class="lnext" data-a="lstep" data-d="1"><span>Up next</span><b>${esc(nx.title || LKINDS[nx.kind][0])}${nx.ref ? ` · ${esc(lRefLabel(nx.ref))}` : ""}</b>${LIC.chev}</button>` : `<div class="lnext last"><span>Last step</span><b>End the lesson when you’re ready</b></div>`}
-  <div class="lbig"><button class="btn ghost lbk" data-a="lstep" data-d="-1"${i || ((TVC && TVC.ok || LPRES) && !LTV.cover) ? "" : " disabled"}>${LIC.back}Back</button>${nx ? `<button class="btn lnx" data-a="lstep" data-d="1">Next step${LIC.chev}</button>` : `<button class="btn lnx" data-a="lend">End lesson</button>`}</div>
   ${lToolsHTML(l, s)}
-  <div class="lfoot">${narrow() ? "" : `<span class="lkeys">← → keys work too</span>`}<span class="sp"></span>${nx ? `<button class="lfb lendx" data-a="lend">End lesson</button>` : ""}</div></div>`;
+  <div class="lfoot">${narrow() ? "" : `<span class="lkeys">← → keys work too</span>`}<span class="sp"></span>${nx ? `<button class="lfb lendx" data-a="lend">End lesson</button>` : ""}</div></div>
+  ${lPinBar(l, s, i, nx)}`;
+}
+/* v3.8: the leader's main controls stay pinned to the bottom */
+function lPinBar(l, s, i, nx) {
+  const tv = TVC && TVC.ok, hasText = !!(s && (s.ref || (s.kind === "ref" && s.target)));
+  const pb = (a, ic, t, on, dis, lab) => `<button class="lpb${on ? " on" : ""}" data-a="${a}" aria-pressed="${!!on}" aria-label="${lab || t}"${dis ? " disabled" : ""}>${ic}<span>${t}</span></button>`;
+  const backOk = i || ((tv || LPRES) && !LTV.cover);
+  return `<div class="lctl" role="toolbar" aria-label="Lesson controls">
+    <button class="lpb" data-a="lstep" data-d="-1" aria-label="Back"${backOk ? "" : " disabled"}>${LIC.back}<span>Back</span></button>
+    ${tv ? `<span class="lpb on lpst${TVC.lost ? " lost" : ""}" role="status">${LIC.tv}<span>${TVC.lost ? "Lost" : "On TV"}</span></span>` : pb("ltv", LIC.tv, "TV", false, false, "Show on a TV")}
+    ${pb("ltvblank", LTI.blank, "Blank", LTV.blank, false, "Blank the TV")}
+    ${pb("lhl", LTI.hl, "Highlight", LHL, !hasText, "Highlight words on the TV")}
+    ${nx ? `<button class="lpnx" data-a="lstep" data-d="1"><span class="k">Next</span><b>${esc(nx.title || LKINDS[nx.kind][0])}</b>${LIC.chev}</button>` : `<button class="lpnx end" data-a="lend"><b>End lesson</b></button>`}
+  </div>`;
 }
 function lLeadAnswersHTML(l, s) {
   const all = lAnsList(l, s), shown = lShown(l, s), allOn = shown === "all", total = Math.max(lHere().length, all.length);
@@ -2586,6 +2599,7 @@ function renderLessonBar() {
   let bar = $("#lbar");
   const v = !LEDIT && lessonView();
   document.body.classList.toggle("lbaron", !!(v && v.mode === "live" && narrow()));
+  document.body.classList.toggle("inles", !!(v && v.mode === "live"));
   if (!v || v.mode !== "live" || !narrow()) { if (bar) bar.hidden = true; return; }
   if (!bar) { bar = document.createElement("button"); bar.id = "lbar"; bar.className = "lbar"; bar.dataset.a = "lopen"; document.body.append(bar); }
   const s = v.l.steps[v.i]; bar.hidden = false;
@@ -2723,7 +2737,7 @@ function lToolsHTML(l, s) {
   const tv = TVC && TVC.ok, hasText = !!(s && (s.ref || (s.kind === "ref" && s.target)));
   const b = (a, ic, t, on, dis) => `<button class="ltool${on ? " on" : ""}" data-a="${a}" aria-pressed="${!!on}"${dis ? " disabled" : ""}>${ic}<span>${t}</span></button>`;
   return `<div class="ltvbar">${tv ? `<span class="ltvst${TVC.lost ? " lost" : ""}">${LIC.tv}${TVC.lost ? "TV not answering" : "On the TV"}</span><button class="linkb" data-a="ltvoff">Disconnect</button>` : `<button class="lfb" data-a="ltv">${LIC.tv}Show on a TV</button><button class="linkb" data-a="lpres">or this screen</button>`}</div>
-   <div class="ltools">${b("lhl", LTI.hl, "Highlight", LHL, !hasText)}${b("ltvcover", LTI.title, "Title", LTV.cover)}${b("ltvblank", LTI.blank, "Blank", LTV.blank)}<span class="ltsz"><button class="ltool" data-a="ltvsize" data-d="-1" aria-label="Smaller text on the TV">A−</button><button class="ltool" data-a="ltvsize" data-d="1" aria-label="Bigger text on the TV">A+</button></span></div>
+   <div class="ltools">${b("ltvcover", LTI.title, "Title", LTV.cover)}<span class="ltsz"><button class="ltool" data-a="ltvsize" data-d="-1" aria-label="Smaller text on the TV">A−</button><button class="ltool" data-a="ltvsize" data-d="1" aria-label="Bigger text on the TV">A+</button></span></div>
    ${s && s.kind === "vid" && fsVid(s.vid) ? `<div class="lvctl"><span class="lbl">Video on the screen</span><div class="ltools">${fsVid(s.vid).kind === "drive" ? `<p class="tip" style="margin:0">Google Drive videos can’t be started from your phone. Press play on the TV.</p>` : `${b("lvplay\" data-c=\"play", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>', "Play", LTV.vcmd && LTV.vcmd.sid === s.id && LTV.vcmd.c !== "pause")}${b("lvplay\" data-c=\"pause", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>', "Pause", LTV.vcmd && LTV.vcmd.sid === s.id && LTV.vcmd.c === "pause")}${b("lvplay\" data-c=\"restart", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7"/><path d="M4 4v4h4"/></svg>', "Restart")}`}</div>${tv || LPRES ? `<p class="tip" style="margin:6px 0 0">If it doesn’t start, press play once on the TV. Some TVs won’t play sound until someone taps the screen.</p>` : `<p class="tip" style="margin:6px 0 0">Connect a TV or open this screen’s presenter view to play it for the room.</p>`}</div>` : ""}
    ${LHL && hasText ? `<div class="lhlbox" data-l="${l.id}" data-s="${esc(s.id)}"><p class="tip" style="margin:0 0 6px">Tap words to light them up on the TV. Tap again to clear.</p><div class="lhlt" data-hl="1">…</div><button class="linkb" data-a="lhlclear">Clear all</button></div>` : ""}`;
 }

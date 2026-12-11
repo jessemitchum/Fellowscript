@@ -43,6 +43,7 @@
   };
 
   function pickView() {
+    document.body.classList.remove("res");
     app.innerHTML = `<p class="ask">Which word stands out to you?</p>
       <div class="paper"><div class="verse" role="group" aria-label="${E(wk.ref)}, tap a word to circle it">${verseHTML("pick")}</div><div class="vref">${E(wk.ref)} · Berean Standard Bible</div></div>
       <p class="hint">${pick == null ? "Tap a word to circle it. No sign-up." : "Tap another word to change it."}</p>
@@ -58,10 +59,14 @@
     const list = [...byWord].sort((a, b) => b[1] - a[1]).slice(0, 5), top = list.length ? list[0][1] : 1;
     const myWord = pick != null ? bare(words[pick]) : "", myN = myWord ? byWord.get(myWord.toLowerCase()) || 0 : 0;
     const pct = total ? Math.round(100 * myN / total) : 0;
-    const head = !total && pick != null ? `You circled “${E(myWord)}.”` : !total ? "Be the first to circle a word this week." : pick == null ? `${total.toLocaleString()} ${total === 1 ? "person has" : "people have"} circled a word.` : myN <= 1 && total > 1 ? `You circled “${E(myWord)},” and you’re the only one so far.` : `You circled “${E(myWord)},” like ${pct}% of people.`;
+    const topW = list.length ? list[0][0] : "", mine1 = myWord.toLowerCase();
+    const head = pick != null ? `You circled <span class="cwd">${E(myWord)}</span>` : !total ? "Be the first to circle a word this week." : `${total.toLocaleString()} ${total === 1 ? "person has" : "people have"} circled a word.`;
+    const sub = pick == null || !total ? "" : total === 1 && myN ? "You’re the first this week." : myN <= 1 ? `You’re the only one so far. Most circled “${E(topW)}.”` : topW === mine1 ? `So did ${pct}% of people. It’s the most circled word.` : `So did ${pct}% of people. Most circled “${E(topW)}.”`;
+    const days = Math.max(1, Math.ceil((monday.getTime() + 6048e5 - Date.now()) / 864e5));
     const reasons = (results && results.reasons || []).filter(r => r && r.t);
-    app.innerHTML = `<p class="count">${total ? `${total.toLocaleString()} ${total === 1 ? "person" : "people"} this week` : "This week"}</p>
-      <h2>${head}</h2>${note ? `<p class="note">${E(note)}</p>` : ""}
+    document.body.classList.add("res");
+    app.innerHTML = `<div class="rhd"><span class="count">${E(wk.ref)}${total ? ` · ${total.toLocaleString()} ${total === 1 ? "person" : "people"}` : ""}</span><span class="nxt">${days === 1 ? "New verse tomorrow" : `New verse in ${days} days`}</span></div>
+      <h2>${head}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${note ? `<p class="note">${E(note)}</p>` : ""}
       <div class="paper"><div class="verse res">${verseHTML("res")}</div><div class="vref">${E(wk.ref)} · Berean Standard Bible</div></div>
       ${list.length ? `<div class="bars">${list.map(([w, n]) => `<div class="bar${w === myWord.toLowerCase() ? " me" : ""}"><span>${E(w)}</span><i><b style="width:${Math.round(100 * n / top)}%"></b></i><em>${total ? Math.round(100 * n / total) : 0}%</em></div>`).join("")}</div>` : ""}
       ${reasons.length ? `<div class="reasons">${reasons.slice(0, 4).map(r => `<blockquote>“${E(r.t)}” <cite>circled “${E(bare(words[r.w] || ""))}”</cite></blockquote>`).join("")}</div>` : ""}

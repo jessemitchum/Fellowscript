@@ -8,11 +8,11 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612101420" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612101420" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612101420">
-<link rel="stylesheet" href="slides.css?v=202612101420">
-<link rel="manifest" href="manifest.webmanifest?v=202612101420">
+<link rel="icon" href="favicon.ico?v=202612111430" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612111430" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612111430">
+<link rel="stylesheet" href="slides.css?v=202612111430">
+<link rel="manifest" href="manifest.webmanifest?v=202612111430">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1525,9 +1525,65 @@ body.pen .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));pointer-ev
 .phint.touch{display:inline!important}
 @media (max-width:600px){.ptools{width:100%;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin:0}.ptool{min-width:0;flex:1}.phint{display:none}}
 @media print{.inkl,.ptrl,#penbar,.msbar,#msmenu,#inkpop{display:none!important}}
+/* v3.8 one-row pen bar */
+#penbar{flex-direction:column;flex-wrap:nowrap;gap:4px;padding:6px 8px 5px;width:auto}
+#penbar .pbrow{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
+#penbar .ptools{display:flex;gap:2px;padding:0;margin:0;border:0;width:auto}
+#penbar .ptool{flex:none;height:44px;min-width:52px;padding:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1;white-space:nowrap;box-sizing:border-box}
+#penbar .ptool span{font:600 10.5px/1 var(--ui)}
+#penbar .ptool:disabled{opacity:.35;cursor:default}
+#penbar .psep{width:1px;height:28px;background:var(--line);margin:0 4px;flex:none}
+#penbar .pcolb i{width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--c);display:block}
+#penbar .pdone2{flex:none;height:40px;margin-left:6px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font:600 14px/1 var(--ui);white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#penbar .phint2{font:500 11.5px/1.3 var(--ui);color:var(--mut,#76767c);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:600px){
+ #penbar{width:calc(100vw - 16px);padding:5px 4px 4px;border-radius:16px}
+ #penbar .pbrow{width:100%;justify-content:space-between;gap:0}
+ #penbar .ptools{flex:6;justify-content:space-between}
+ #penbar .ptool{min-width:0;flex:1;height:42px;padding:0}
+ #penbar .ptool span{display:none}
+ #penbar .pbrow>.ptool{flex:1}
+ #penbar .psep{margin:0 2px}
+ #penbar .pdone2{height:38px;padding:0 12px;margin-left:4px;font-size:13.5px}
+}
+@media (max-width:360px){#penbar .ptool svg{width:18px;height:18px}#penbar .pdone2{padding:0 9px}}
+#msmenu .mmhd{padding:8px 12px 4px;font:600 12px var(--ui);color:var(--mut,#76767c)}
+#msmenu .pcolgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+#msmenu .pcolgrid button{flex-direction:row;align-items:center;gap:10px;font:600 14px var(--ui)}
+#msmenu .pcolgrid i{width:20px;height:20px;border-radius:50%;background:var(--c);flex:none}
+#msmenu .pcolgrid button[aria-checked=true]{background:var(--accbg,#eaf3f0)}
+#msmenu .pcolgrid button[aria-checked=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--c)}
+body.pen:not(.inles) .side{display:none!important}
+/* v3.8 calmer manuscript: no cursors, group underlines or colour fills; others' marks quieter */
+body.ms .txt .pc{display:none}
+body.ms .txt .gh{text-decoration:none}
+body.ms .txt .v[class*=hl],body.ms .txt .w[class*=hl]{background:none}
+body.ms svg.ink.g path,body.ms svg.ink.g ellipse,body.ms svg.ink.g rect:not(.hl){opacity:.45;stroke-width:1.6}
+body.ms svg.ink.g rect.hl{opacity:.13}
+body.ms .inkl .inknote.g{opacity:.6}
+/* v3.8 highlights screen */
+.lnk{border:0;background:none;padding:6px 0;font:600 13px var(--ui);color:var(--acc);cursor:pointer}
+.hlsum{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;text-align:left;color:var(--ink)}
+.hlsum .chip{margin-left:auto;pointer-events:none}
+.hlst{display:flex;flex-direction:column;gap:1px}.hlst b{font:600 15px var(--ui)}.hlst small{font:500 12.5px var(--ui);color:var(--mute)}
+.hlsw{display:flex}.hlsw i{width:12px;height:12px;border-radius:50%;border:2px solid var(--card);margin-left:-4px}.hlsw i:first-child{margin-left:0}
+.hlf{display:flex;flex-wrap:nowrap;gap:5px;margin:0 -2px 12px;padding:0 2px;overflow-x:auto;scrollbar-width:none}
+.hlf button{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;height:36px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:500 13.5px/1 var(--ui);white-space:nowrap;cursor:pointer}
+.hlf button b{font-weight:600}.hlf button i{width:14px;height:14px;border-radius:50%}
+.hlf button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.hlbar{display:flex;align-items:center;justify-content:space-between;font:500 12.5px var(--ui);color:var(--mute);margin-bottom:4px}
+.hlbk{border-bottom:1px solid var(--line)}
+.hlbh{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 2px;border:0;background:none;cursor:pointer;color:var(--ink);text-align:left}
+.hlbh b{font:600 15px var(--ui);flex:1}
+.hlbh .car{display:inline-block;width:14px;font:600 18px/1 var(--ui);color:var(--mute);transition:transform .15s}
+.hlbk.on .car{transform:rotate(90deg)}
+.hlbh .n{min-width:26px;height:22px;padding:0 7px;border-radius:11px;background:var(--hover,#f2f2ef);font:600 12px/22px var(--ui);text-align:center;color:var(--mute);box-sizing:border-box}
+.hlbb{padding:0 0 8px 24px}.hlbb .hrow:last-of-type{border-bottom:0}
+.hlrmb{color:#b4443a}
+
 /* v3.7 manuscript study step */
-.lmsph{display:flex;gap:4px;background:var(--hover,#f1f1ef);border-radius:11px;padding:3px;margin:10px 0}
-.lmsph>*{flex:1;text-align:center;padding:7px 0;border-radius:9px;font:600 13px var(--ui);color:var(--mut,#76767c);border:0;background:none}
+.lmsph{display:flex;gap:4px;background:var(--hover,#f1f1ef);border-radius:12px;padding:4px;margin:12px 0}
+.lmsph>*{flex:1;text-align:center;min-height:40px;padding:9px 0;border-radius:9px;font:600 14.5px/1.2 var(--ui);color:var(--mut,#76767c);border:0;background:none}
 .lmsph>.on,.lmsph>[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .lmsph button{cursor:pointer}
 .lmsq{margin:4px 0 10px}.lmsq b{display:block;font-size:17px}.lmsq span{display:block;font-size:13px;color:var(--mut,#76767c);margin-top:2px}
@@ -1556,12 +1612,30 @@ body.pen .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));pointer-ev
 .lrech svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round;grid-row:span 2}
 .lrech b{font-size:15px}.lrech span{font-size:13px;color:var(--mut,#76767c)}
 .lrec .frow{display:flex;gap:8px}.lrec .frow .field{flex:1}
+
+/* v3.8 pinned leader bar */
+.lctl{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:4px;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 16px -10px rgba(0,0,0,.2)}
+.lpb{flex:none;width:56px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:none;color:var(--ink);font:600 11px/1 var(--ui);white-space:nowrap;cursor:pointer;padding:0;box-sizing:border-box}
+.lpb svg{width:20px;height:20px}
+.lpb.on{background:var(--accbg,#eaf3f0);color:var(--acc)}
+.lpb.lpst.lost{background:#fbeaea;color:#b4443a}
+.lpb:disabled{opacity:.35;cursor:default}
+.lpnx{flex:1;min-width:0;height:52px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border:0;border-radius:26px;background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap;margin-left:4px}
+.lpnx .k{font:700 14px/1 var(--ui);flex:none}
+.lpnx b{font:500 14px/1 var(--ui);opacity:.9;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lpnx svg{flex:none;width:18px;height:18px}
+.lpnx.end{background:var(--ink);color:var(--card)}.lpnx.end b{font-weight:700;opacity:1}
+.win.lwin{overflow:clip}
+.pb .lctl{bottom:-40px;margin:0 -18px;padding-left:14px;padding-right:14px}
+.sidecol .lctl{bottom:-24px}
+.lwin .lctl{border-radius:0 0 18px 18px}
+@media (max-width:420px){.lpb{width:46px}.lpb span{font-size:10px}.lpnx{padding:0 10px}.lpnx b{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612101420" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612111430" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1576,8 +1650,8 @@ body.pen .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));pointer-ev
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612101420" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612101420" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612111430" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612111430" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1614,12 +1688,12 @@ body.pen .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));pointer-ev
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612101420"></script>
-<script src="config.js?v=202612101420"></script>
-<script src="slides.js?v=202612101420"></script>
-<script src="starters.js?v=202612101420"></script>
-<script src="cloud.js?v=202612101420"></script>
-<script src="app.js?v=202612101420"></script>
-<script src="ink.js?v=202612101420"></script>
+<script src="supabase.js?v=202612111430"></script>
+<script src="config.js?v=202612111430"></script>
+<script src="slides.js?v=202612111430"></script>
+<script src="starters.js?v=202612111430"></script>
+<script src="cloud.js?v=202612111430"></script>
+<script src="app.js?v=202612111430"></script>
+<script src="ink.js?v=202612111430"></script>
 </body>
 </html>

@@ -643,8 +643,9 @@ async function runSearch(){
   $("#scnt").textContent=hits.length?`${hits.length.toLocaleString()} verse${hits.length===1?"":"s"}`:"";
 }
 /* settings */
+function hlAll(){return Object.entries(S.hl).map(([k,c])=>{const [b,ch,v]=k.split(".").map(Number);return{k,b,c:ch,v,col:c,type:"v"}}).concat(Object.entries(S.whl).map(([k,c])=>{const [tr,r]=k.split("|"),[b,ch,v,i]=r.split(".").map(Number);return{k,b,c:ch,v,i,tr,col:c,type:"w"}})).sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v)}
 function menuOv(){
-  const hl=Object.entries(S.hl).map(([k,c])=>{const [b,ch,v]=k.split(".").map(Number);return{k,b,c:ch,v,col:c,type:"v"}}).concat(Object.entries(S.whl).map(([k,c])=>{const [tr,r]=k.split("|"),[b,ch,v,i]=r.split(".").map(Number);return{k,b,c:ch,v,i,tr,col:c,type:"w"}})).sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v);
+  const hl=hlAll();HLV.on=false;
   openOv(`<div class="dh"><h3>Settings</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db"> ${typeof acctCardHTML==="function"&&typeof CLOUD_ON!=="undefined"&&CLOUD_ON?`<div class="lbl" style="margin-top:0">Account</div>${acctCardHTML()}${typeof accountSaveHTML==="function"?accountSaveHTML():""}<div style="height:10px"></div>`:""}
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="fs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="fs" data-d="1" aria-label="Larger text">A+</button></div></div>
    <div class="lbl" style="margin-top:16px">Scripture font</div><div class="fopts" role="group" aria-label="Scripture font">${Object.entries(RFONTS).map(([k,f])=>{loadRFont(k);return`<button class="fopt" data-a="rfont" data-f="${k}" aria-pressed="${(S.rfont||"friendly")===k}"><b>${f[0]}</b><span style="font-family:${f[1].replace(/"/g,"&quot;")}">For God so loved the world</span></button>`}).join("")}</div>
@@ -653,10 +654,25 @@ function menuOv(){
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
    <div class="set"><span>How to use Fellowscript</span><span style="display:flex;gap:6px"><button class="chip" data-a="help">Help &amp; tour</button><a class="chip" href="privacy.html" target="_blank" rel="noopener">Privacy</a></span></div>${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
-   <div class="lbl" style="margin-top:24px">Your highlights${hl.length?` · ${hl.length}`:""}</div>
-   <div id="hls">${hl.length?hl.map(x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight">${IC.x}</button></div>`).join("")+`<button class="chip" style="margin-top:12px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}</div>
-   <div class="about"><b>Fellowscript</b> · version 3.7 (Dec 10) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
-  (async()=>{for(const x of hl){const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
+   <div class="lbl" style="margin-top:24px">Your highlights</div>
+   ${hl.length?`<button class="hlsum" data-a="hlov"><span class="hlsw">${[1,2,3,4,5].filter(c=>hl.some(x=>x.col==c)).map(c=>`<i class="d${c}"></i>`).join("")}</span><span class="hlst"><b>${hl.length} highlight${hl.length===1?"":"s"}</b><small>in ${new Set(hl.map(x=>x.b)).size} book${new Set(hl.map(x=>x.b)).size===1?"":"s"}</small></span><span class="chip">Open</span></button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}
+   <div class="about"><b>Fellowscript</b> · version 3.8 (Dec 11) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+}
+/* highlights: their own screen, grouped by book, filter by color */
+const HLV={on:false,col:0,open:new Set()};
+function hlOv(){
+  HLV.on=true;
+  const all=hlAll(),list=HLV.col?all.filter(x=>x.col==HLV.col):all,by=new Map();
+  for(const x of list){if(!by.has(x.b))by.set(x.b,[]);by.get(x.b).push(x)}
+  if(by.size===1)HLV.open.add([...by.keys()][0]);
+  const cnt=c=>all.filter(x=>x.col==c).length;
+  const row=x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight at ${esc(refLabel(x.b,x.c,x.v))}">${IC.x}</button></div>`;
+  openOv(`<div class="dh"><button class="ib" data-a="menu" aria-label="Back to settings">‹</button><h3>Your highlights</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   ${all.length?`<div class="hlf" role="group" aria-label="Show color"><button data-a="hlcol" data-c="0" aria-pressed="${!HLV.col}">All <b>${all.length}</b></button>${[1,2,3,4,5].filter(cnt).map(c=>`<button data-a="hlcol" data-c="${c}" aria-pressed="${HLV.col==c}" aria-label="Color ${c}, ${cnt(c)}"><i class="d${c}"></i><b>${cnt(c)}</b></button>`).join("")}</div>
+   ${by.size>1?`<div class="hlbar"><span>${by.size} books</span><button class="lnk" data-a="hlexp" data-o="${HLV.open.size?0:1}">${HLV.open.size?"Collapse all":"Expand all"}</button></div>`:""}
+   ${[...by].map(([b,xs])=>{const op=HLV.open.has(b);return`<section class="hlbk${op?" on":""}"><button class="hlbh" data-a="hlbk" data-b="${b}" aria-expanded="${op}"><span class="car">›</span><b>${esc(bookName(b))}</b><span class="hlsw">${[...new Set(xs.map(x=>x.col))].sort().map(c=>`<i class="d${c}"></i>`).join("")}</span><span class="n">${xs.length}</span></button>${op?`<div class="hlbb">${xs.map(row).join("")}<button class="lnk hlrmb" data-a="hlrmbk" data-b="${b}">Remove ${HLV.col?"these":"all"} ${xs.length} in ${esc(bookName(b))}</button></div>`:""}</section>`}).join("")}
+   <button class="chip" style="margin-top:18px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">No highlights yet. Tap a verse number or a word, then pick a color.</p>`}</div>`);
+  (async()=>{for(const x of list){if(!HLV.open.has(x.b))continue;const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
 function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
 
@@ -975,7 +991,7 @@ document.addEventListener("click",async e=>{
     case"lnksave":{const i=$("#lnkin",dlg),r=parseRef((i?.value||"").trim());if(!r||!r.v){toast("Type a verse, like Romans 5:8");i?.focus();break}const k=vref(),have=String(S.lnk[k]||"").split(/\s+/).filter(Boolean),nr=`${r.b}.${r.c}.${r.v}`;if(!have.includes(nr))have.push(nr);setMark("link",k,have.slice(0,12).join(" "));lnkOv();panel();break}
     case"lnkdel":{const k=vref(),have=String(S.lnk[k]||"").split(/\s+/).filter(x=>x&&x!==d.r);setMark("link",k,have.join(" "));lnkOv();panel();break}
     case"mkopen":S.mkOpen=!S.mkOpen;save();if(narrow()&&S.mkOpen)sheet.classList.add("big");panel();break;
-    case"mkvis":{S.mkGroup=d.g==="1";save();if(typeof reshareMarks==="function")await reshareMarks();panel();break}
+    case"mkvis":{S.mkGroup=d.g==="1";save();if(typeof inkPopClose==="function")inkPopClose();if(typeof reshareMarks==="function")await reshareMarks();panel();if(typeof penBar==="function")penBar();break}
     case"mscope":S.mscope=d.s;save();panel();break;
     case"bigsheet":sheet.classList.toggle("big");break;
     case"hlv":{const k=`${S.b}.${S.c}.${S.v}`;if(+d.c)S.hl[k]=+d.c;else delete S.hl[k];save();refreshVerseCls();cloudHL("v",k,+d.c);panel();break}
@@ -1004,13 +1020,18 @@ document.addEventListener("click",async e=>{
     case"rfont":if(RFONTS[d.f]){S.rfont=d.f;save();applyLook();$$(".fopt").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===d.f))}break;
     case"lines":S.lines=d.l==="1";save();render({scroll:false});menuOv();break;
     case"theme":S.theme=d.t;save();applyLook();menuOv();break;
-    case"rmhl":{if(d.type==="v")delete S.hl[d.k];else delete S.whl[d.k];save();render({scroll:false});menuOv();break}
+    case"rmhl":{if(d.type==="v")delete S.hl[d.k];else delete S.whl[d.k];save();render({scroll:false});HLV.on?hlOv():menuOv();break}
+    case"hlov":HLV.col=0;hlOv();break;
+    case"hlcol":HLV.col=+d.c||0;hlOv();break;
+    case"hlbk":{const b=+d.b;HLV.open.has(b)?HLV.open.delete(b):HLV.open.add(b);hlOv();break}
+    case"hlexp":if(d.o==="1")hlAll().forEach(x=>HLV.open.add(x.b));else HLV.open.clear();hlOv();break;
+    case"hlrmbk":{const b=+d.b,xs=hlAll().filter(x=>x.b===b&&(!HLV.col||x.col==HLV.col));if(!confirm(`Remove ${xs.length} highlight${xs.length===1?"":"s"} in ${bookName(b)}?`))break;for(const x of xs){if(x.type==="v")delete S.hl[x.k];else delete S.whl[x.k]}save();render({scroll:false});hlOv();break}
     case"nsave":{const ta=$("#ntext",panelHost()),tx=(ta&&ta.value||"").trim();if(!tx){ta&&ta.focus();break}const id=ta.dataset.edit||("n"+Date.now().toString(36));const old=S.notes[id];const rg=!old&&nrangeOn(S.b,S.c,S.v||1)?NRANGE:null;S.notes[id]={r:old?old.r:!rg&&S.mscope==="chapter"?`${S.b}.${S.c}.0`:`${S.b}.${S.c}.${rg?rg.v1:S.v||1}`,t:tx.slice(0,4000),at:old?old.at:Date.now(),ed:old?1:0};if(rg)S.notes[id].e=rg.v2;else if(old&&old.e)S.notes[id].e=old.e;NRANGE=null;save();markNotes();panel();toast("Note saved");break}
     case"nedit":{const n=S.notes[d.id],ta=$("#ntext",panelHost());if(!n||!ta)break;ta.value=n.t;ta.dataset.edit=d.id;$("[data-a=nsave]",panelHost()).textContent="Update";ta.focus();break}
     case"ndel":{if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Tap to delete";break}delete S.notes[d.id];save();markNotes();panel();break}
     case"feedback":feedbackOv();break;
     case"fbsend":sendFeedback(t);break;
-    case"clearhl":if(confirmClear()){S.hl={};S.whl={};save();render({scroll:false});menuOv()}break;
+    case"clearhl":if(confirmClear()){S.hl={};S.whl={};save();render({scroll:false});HLV.on?hlOv():menuOv()}break;
   }
 });
 let clearArm=0;function confirmClear(){if(Date.now()-clearArm<4000)return true;clearArm=Date.now();toast("Tap again to remove every highlight");return false}
