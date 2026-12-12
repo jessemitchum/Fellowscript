@@ -8,11 +8,11 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612121535" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612121535" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612121535">
-<link rel="stylesheet" href="slides.css?v=202612121535">
-<link rel="manifest" href="manifest.webmanifest?v=202612121535">
+<link rel="icon" href="favicon.ico?v=202612121610" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612121610" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612121610">
+<link rel="stylesheet" href="slides.css?v=202612121610">
+<link rel="manifest" href="manifest.webmanifest?v=202612121610">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1771,12 +1771,49 @@ body.pen #trail,body.pen #trailm{display:none}
 .hfhs{display:block;font:500 15px/1.5 var(--ui);color:#fff}
 .hfhs b{display:block;font:700 12.5px var(--ui);color:rgba(255,255,255,.8);margin-top:4px}
 .hfhs i{font-style:normal;opacity:.55;margin:0 7px}
+
+/* ───────── v3.11 look & feel: paper, one visual system, evening theme ───────── */
+:root{--bg:#fbf9f4;--card:#fff;--line:#ece7dc;--hover:#f4f1e9;--ink:#232833;--ink2:#3a4050;--mute:#6b7280;--faint:#a8a59c;--accbg:#e6f1ed;--vnc:var(--acc);--hlmark:1}
+:root[data-theme=dark]{--bg:#15181e;--card:#1c2028;--line:#2a2f3a;--hover:#232833;--ink:#e9e6df;--ink2:#cfcabd;--mute:#9b9a96;--faint:#6a6a70;--accbg:#1d2a27;--vnc:#e2b23c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15181e;--card:#1c2028;--line:#2a2f3a;--hover:#232833;--ink:#e9e6df;--ink2:#cfcabd;--mute:#9b9a96;--faint:#6a6a70;--accbg:#1d2a27;--vnc:#e2b23c}}
+/* verse numbers step back; gold in the evening */
+.vn{color:var(--vnc);font-weight:700;opacity:.9}
+/* section headings: a small label with a rule */
+.txt .sh{display:flex;align-items:center;gap:10px;font:700 11px/1.35 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:28px 0 10px}
+.txt .sh::after{content:"";flex:1;min-width:24px;height:1px;background:var(--line)}
+:root[data-theme=dark] .txt .sh{color:#e2b23c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .txt .sh{color:#e2b23c}}
+/* highlights look like a marker stroke instead of a block */
+.txt .v.hl1,.txt .w.hl1{background:linear-gradient(transparent 46%,var(--h1) 46%,var(--h1) 94%,transparent 94%)}
+.txt .v.hl2,.txt .w.hl2{background:linear-gradient(transparent 46%,var(--h2) 46%,var(--h2) 94%,transparent 94%)}
+.txt .v.hl3,.txt .w.hl3{background:linear-gradient(transparent 46%,var(--h3) 46%,var(--h3) 94%,transparent 94%)}
+.txt .v.hl4,.txt .w.hl4{background:linear-gradient(transparent 46%,var(--h4) 46%,var(--h4) 94%,transparent 94%)}
+.txt .v.hl5,.txt .w.hl5{background:linear-gradient(transparent 46%,var(--h5) 46%,var(--h5) 94%,transparent 94%)}
+.txt .v[class*=hl],.txt .w[class*=hl]{-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:3px}
+/* "This week" becomes a slim card instead of a full-width band */
+.wk{margin:10px 16px 0;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:6px 6px 6px 14px;min-height:46px;box-shadow:0 1px 2px rgba(30,30,20,.04)}
+.wk .wkl{display:inline-flex;align-items:center;gap:7px;color:var(--mute);opacity:1;letter-spacing:.12em}
+.wk .wkl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold,#e2b23c);flex:none}
+.wk b{color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wk .wkn{color:var(--mute)}
+.wk .wkb{height:34px;padding:0 14px;border-radius:10px;background:var(--acc);color:var(--accink,#fff);font:700 13.5px var(--ui)}
+.wk .wkh{color:var(--acc);font:600 12.5px var(--ui);white-space:nowrap}
+@media (min-width:900px){.wk{margin:0 24px 10px}}
+@media (max-width:600px){.wk{margin:8px 12px 0;padding:5px 5px 5px 12px;min-height:44px}.wk .wkl{font-size:10px}}
+body.ms .wk,body.pen .wk{display:none}
+/* one button shape: same height, radius and weight everywhere */
+.btn{height:40px;padding:0 18px;border-radius:12px;font-size:14.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{border-color:var(--line);color:var(--ink);font-weight:600}
+.chip{height:34px;padding:0 13px;border-radius:17px;font-size:13px;font-weight:600;color:var(--ink)}
+.field{border-radius:12px;border-color:var(--line)}
+.dlg{border-radius:20px}
+.hcard{border-color:var(--line)}
 </style>
 </head>
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612121535" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612121610" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1791,8 +1828,8 @@ body.pen #trail,body.pen #trailm{display:none}
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612121535" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612121535" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612121610" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612121610" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1829,13 +1866,13 @@ body.pen #trail,body.pen #trailm{display:none}
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612121535"></script>
-<script src="config.js?v=202612121535"></script>
-<script src="slides.js?v=202612121535"></script>
-<script src="starters.js?v=202612121535"></script>
-<script src="cloud.js?v=202612121535"></script>
-<script src="app.js?v=202612121535"></script>
-<script src="ink.js?v=202612121535"></script>
-<script src="study.js?v=202612121535"></script>
+<script src="supabase.js?v=202612121610"></script>
+<script src="config.js?v=202612121610"></script>
+<script src="slides.js?v=202612121610"></script>
+<script src="starters.js?v=202612121610"></script>
+<script src="cloud.js?v=202612121610"></script>
+<script src="app.js?v=202612121610"></script>
+<script src="ink.js?v=202612121610"></script>
+<script src="study.js?v=202612121610"></script>
 </body>
 </html>
