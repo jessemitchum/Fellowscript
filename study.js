@@ -332,7 +332,7 @@ function trailPush(b, c, v) {
 let TRAIL_FRESH = 0;
 function trailGo(k) {   // jump back to TRAIL[k]; everything after it is dropped
   const x = TRAIL[k]; if (!x) return;
-  TRAIL = TRAIL.slice(0, k); trailSave(); trailMenuClose();
+  TRAIL = TRAIL.slice(0, k); trailSave(); trailMenuClose(); TRAIL_FRESH = Date.now();
   if (typeof closeOv === "function" && ov.classList.contains("open")) closeOv();
   go(x.b, x.c, x.v);
   renderTrail();
@@ -344,7 +344,7 @@ function renderTrail() {
   if (hidden) { if (el) el.remove(); trailMenuClose(); return; }
   if (!el) { el = document.createElement("div"); el.id = "trail"; el.setAttribute("role", "navigation"); el.setAttribute("aria-label", "Back through the references you followed"); document.body.append(el); }
   const last = TRAIL[TRAIL.length - 1], lab = refLabel(last.b, last.c, last.v);
-  el.innerHTML = `<button class="trb" data-tr="back" aria-label="Back to ${esc(lab)}"><span aria-hidden="true">‹</span><span class="trl">Back to <b>${esc(lab)}</b></span></button>${TRAIL.length > 1 ? `<button class="trn" data-tr="list" aria-haspopup="menu" aria-expanded="false" aria-label="All ${TRAIL.length} places you came from">${TRAIL.length}</button>` : ""}<button class="trx" data-tr="clear" aria-label="Clear the way back">×</button>`;
+  el.innerHTML = `<button class="trb" data-tr="back" aria-label="Back to ${esc(lab)}"><svg class="trc" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="trl"><span class="trw">Back to </span><b>${esc(lab)}</b></span></button>${TRAIL.length > 1 ? `<button class="trn" data-tr="list" aria-haspopup="menu" aria-expanded="false" aria-label="All ${TRAIL.length} places you came from">${TRAIL.length}</button>` : ""}<button class="trx" data-tr="clear" aria-label="Clear the way back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
   trailPlace();
   if (Date.now() - TRAIL_FRESH < 1500) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
 }
@@ -383,3 +383,13 @@ addEventListener("keydown", e => {
   if (TRAIL.length && !typing && e.altKey && e.key === "ArrowLeft") { e.preventDefault(); trailGo(TRAIL.length - 1); }
 });
 addEventListener("load", () => setTimeout(() => { try { renderTrail(); } catch (e) {} }, 60));
+
+/* v3.9.2: while you scroll the reading, the pill shrinks to "‹ Philippians 4:5" so it covers less; it grows back when you stop */
+let TRAIL_SCROLL_T = 0;
+addEventListener("scroll", e => {
+  const el = $("#trail"); if (!el) return;
+  const t = e.target; if (t && t.nodeType === 1 && t.closest && t.closest("#trailm,.sheet,.dlg,.side,#rlpop")) return;
+  if (Date.now() - TRAIL_FRESH < 1200) return;
+  el.classList.add("mini"); clearTimeout(TRAIL_SCROLL_T);
+  TRAIL_SCROLL_T = setTimeout(() => { const x = $("#trail"); if (x) x.classList.remove("mini"); }, 1100);
+}, { capture: true, passive: true });

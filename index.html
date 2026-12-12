@@ -8,11 +8,11 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fellowscript</title>
-<link rel="icon" href="favicon.ico?v=202612121215" sizes="48x48">
-<link rel="icon" href="icon.svg?v=202612121215" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612121215">
-<link rel="stylesheet" href="slides.css?v=202612121215">
-<link rel="manifest" href="manifest.webmanifest?v=202612121215">
+<link rel="icon" href="favicon.ico?v=202612121310" sizes="48x48">
+<link rel="icon" href="icon.svg?v=202612121310" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202612121310">
+<link rel="stylesheet" href="slides.css?v=202612121310">
+<link rel="manifest" href="manifest.webmanifest?v=202612121310">
 <meta name="apple-mobile-web-app-title" content="Fellowscript">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1732,11 +1732,20 @@ body.ms .bkl,body.pen .bkl{display:none}
 @keyframes trpop{0%{transform:translateX(-50%) scale(.9);opacity:.4}100%{transform:translateX(-50%) scale(1);opacity:1}}
 #trail button{border:0;background:none;color:inherit;cursor:pointer;font:600 14px/1 var(--ui);white-space:nowrap}
 #trail .trb{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 14px;border-radius:20px;min-width:0}
-#trail .trb>span:first-child{font:500 24px/1 var(--ui);margin-top:-3px}
+#trail .trc{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #trail .trl{overflow:hidden;text-overflow:ellipsis}
 #trail .trl b{font-weight:700}
 #trail .trn{min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:rgba(255,255,255,.16);font:700 13px/1 var(--ui)}
-#trail .trx{width:36px;height:36px;border-radius:18px;font:400 22px/1 var(--ui);opacity:.7}
+#trail .trx{width:36px;height:36px;border-radius:18px;padding:0;display:flex;align-items:center;justify-content:center;opacity:.75}
+#trail .trx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#trail .trb,#trail .trn,#trail .trx{line-height:1}
+#trail .trl{display:flex;align-items:center;line-height:1.1}
+#trail .trw{display:inline-block;max-width:80px;overflow:hidden;white-space:pre;transition:max-width .22s ease,opacity .18s ease}
+#trail{transition:opacity .2s ease}
+#trail.mini{opacity:.82}
+#trail.mini .trw{max-width:0;opacity:0}
+#trail.mini .trn,#trail.mini .trx{display:none}
+#trail.mini .trb{padding-right:14px}
 #trail button:hover{background:rgba(255,255,255,.1)}
 #trailm{position:fixed;z-index:32;min-width:220px;max-width:calc(100vw - 20px);max-height:50vh;overflow-y:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.2);padding:6px}
 #trailm .trh{padding:8px 10px 4px;font:700 11.5px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -1754,7 +1763,7 @@ body.pen #trail,body.pen #trailm{display:none}
 <body>
 <div class="app">
  <nav class="rail dsk" aria-label="Main">
-  <img class="rlogo" src="icon.svg?v=202612121215" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
+  <img class="rlogo" src="icon.svg?v=202612121310" alt="Fellowscript" width="40" height="40" title="Fellowscript — Scripture, studied together">
   <button class="rb2" data-a="home" aria-label="Home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button class="rb2" data-a="readv" aria-label="Read the Bible" data-nav="readv"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg><span>Read</span></button>
   <button class="rb2" data-a="lessons" aria-label="Lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Lessons</span></button>
@@ -1769,8 +1778,8 @@ body.pen #trail,body.pen #trailm{display:none}
  </nav>
  <div class="appc">
  <header class="top">
-  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612121215" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
-  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612121215" alt="" width="28" height="28"></span>
+  <div class="brand" title="Fellowscript — Scripture, studied together"><img src="icon.svg?v=202612121310" alt="" width="26" height="26"><span class="bw">fellow<i>script</i></span></div>
+  <span class="brandm" aria-hidden="true"><img src="icon.svg?v=202612121310" alt="" width="28" height="28"></span>
   <button class="ib" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button class="refb" data-a="pick" id="refb" aria-label="Choose book and chapter">…<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1807,13 +1816,13 @@ body.pen #trail,body.pen #trailm{display:none}
 <div class="farrows mbl" id="farrows"><button class="farr" data-a="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="farr" data-a="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
 <section class="sheet" id="sheet" aria-label="Study panel"><div class="grab" id="grab"><i></i></div><div id="sheetc" class="pan"></div></section>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
-<script src="supabase.js?v=202612121215"></script>
-<script src="config.js?v=202612121215"></script>
-<script src="slides.js?v=202612121215"></script>
-<script src="starters.js?v=202612121215"></script>
-<script src="cloud.js?v=202612121215"></script>
-<script src="app.js?v=202612121215"></script>
-<script src="ink.js?v=202612121215"></script>
-<script src="study.js?v=202612121215"></script>
+<script src="supabase.js?v=202612121310"></script>
+<script src="config.js?v=202612121310"></script>
+<script src="slides.js?v=202612121310"></script>
+<script src="starters.js?v=202612121310"></script>
+<script src="cloud.js?v=202612121310"></script>
+<script src="app.js?v=202612121310"></script>
+<script src="ink.js?v=202612121310"></script>
+<script src="study.js?v=202612121310"></script>
 </body>
 </html>
