@@ -157,16 +157,17 @@ async function afterProfile(tok) {
   const want = S.gid && GROUPS.some(g => g.id === S.gid) ? S.gid : (GROUPS[0] && GROUPS[0].id) || null;
   await selectGroup(want);
 }
-let PASSAGE_OFF = false;
+let PASSAGE_OFF = false, KEY_OFF = false;
 async function loadGroups() {
-  let { data, error } = await SB.from("members").select("role, groups(id, name, code, passage, passage_note, passage_set_at, call_url)").eq("user_id", ME.id);
+  let { data, error } = await SB.from("members").select("role, groups(id, name, code, passage, passage_note, passage_set_at, call_url, passage_key)").eq("user_id", ME.id);
+  if (error && /passage_key/i.test(error.message || "")) { KEY_OFF = true; ({ data, error } = await SB.from("members").select("role, groups(id, name, code, passage, passage_note, passage_set_at, call_url)").eq("user_id", ME.id)); } else if (!error) KEY_OFF = false;
   if (error && /passage|column/i.test(error.message || "")) {
     // the database hasn't had the latest schema.sql yet: carry on without "This week's passage"
     PASSAGE_OFF = true;
     ({ data, error } = await SB.from("members").select("role, groups(id, name, code)").eq("user_id", ME.id));
   } else if (!error) PASSAGE_OFF = false;
   if (error) throw error;
-  GROUPS = (data || []).filter(r => r.groups).map(r => ({ id: r.groups.id, name: r.groups.name, code: r.groups.code, passage: r.groups.passage || null, passage_note: r.groups.passage_note || "", passage_set_at: r.groups.passage_set_at || null, call_url: r.groups.call_url || null, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
+  GROUPS = (data || []).filter(r => r.groups).map(r => ({ id: r.groups.id, name: r.groups.name, code: r.groups.code, passage: r.groups.passage || null, passage_note: r.groups.passage_note || "", passage_set_at: r.groups.passage_set_at || null, call_url: r.groups.call_url || null, passage_key: r.groups.passage_key || null, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
 }
 async function fetchAll(make) {
   const out = []; let from = 0;
@@ -236,7 +237,7 @@ function startChannels() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "groups", filter: "id=eq." + GID }, p => {
         const g = GROUPS.find(x => x.id === GID); if (!g || !p.new) return;
         const changed = p.new.passage_set_at && p.new.passage_set_at !== g.passage_set_at;
-        Object.assign(g, { name: p.new.name, passage: p.new.passage || null, passage_note: p.new.passage_note || "", passage_set_at: p.new.passage_set_at || null, call_url: p.new.call_url || null });
+        Object.assign(g, { name: p.new.name, passage: p.new.passage || null, passage_note: p.new.passage_note || "", passage_set_at: p.new.passage_set_at || null, passage_key: p.new.passage_key || null, call_url: p.new.call_url || null });
         renderWeek(); if (changed && g.passage) toast("New passage for this week: " + passageLabel(g.passage));
         if (typeof msGroupUpdate === "function") msGroupUpdate(p.new);
       });
@@ -508,6 +509,21 @@ const parsePassages = p => String(p || "").split(",").map(parsePassage1).filter(
 function parsePassage(p) { return parsePassages(p)[0] || null; }
 const pLabel = x => refLabel(x.b, x.c, x.v, x.v2);
 const pKey = x => `${x.b}.${x.c}${x.v ? "." + x.v + (x.v2 > x.v ? "-" + x.v2 : "") : ""}`;
+/* v3.10: the week's key verse, e.g. "44.12.12" or "44.12.1-2" (up to 5 verses), always inside the week's reading */
+const keyLabel = k => { const x = parsePassage1(k); return x && B[x.b] ? (x.v2 > x.v ? rangeLabel(x.b, x.c, x.v, x.v2) : refLabel(x.b, x.c, x.v)) : ""; };
+function keyInside(x, passage) { return parsePassages(passage).some(p => p.b === x.b && p.c === x.c && (!p.v || (x.v >= p.v && (x.v2 || x.v) <= (p.v2 || p.v)))); }
+function keyExample(passage) { const p = parsePassages(passage)[0]; return p ? `${p.b}.${p.c}.${p.v || 1}` : "44.12.12"; }
+function keyFromText(t, passage) {
+  const first = parsePassages(passage)[0]; if (!first) return null;
+  let s = String(t).trim().replace(/^v(?:erses?|v?)?\.?\s*/i, "");
+  let x = null;
+  if (/^\d{1,3}(\s*[-–]\s*\d{1,3})?$/.test(s)) { const [a, b] = s.split(/\s*[-–]\s*/).map(Number); x = { b: first.b, c: first.c, v: a, v2: b || 0 }; }
+  else if (/^\d{1,3}:\d{1,3}(\s*[-–]\s*\d{1,3})?$/.test(s)) { const [ch, rest] = s.split(":"); const [a, b] = rest.split(/\s*[-–]\s*/).map(Number); x = { b: first.b, c: +ch, v: a, v2: b || 0 }; }
+  else { const p = passageFromText(s); x = p && !p.includes(",") ? parsePassage1(p) : null; }
+  if (!x || !B[x.b] || !x.v || (x.v2 && (x.v2 <= x.v || x.v2 - x.v > 4))) return null;
+  if (!keyInside(x, passage)) return null;
+  return pKey(x);
+}
 function passageLabel(p) { return parsePassages(p).map(pLabel).join(" · "); }
 const PASSAGE_MAX = 10;
 /* "John 3:1-21; John 4" or "John 3-4" or "Psalm 23, Romans 8" -> "42.3.1-21,42.4" */
@@ -1261,7 +1277,7 @@ function homeView() {
     } else if (parsePassages(g.passage).length) {
       const list = parsePassages(g.passage), many = list.length > 1;
       const here = peers.length ? `<span class="hhere">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hlive"><i></i>${peers.length} here now</span></span>` : "";
-      h += `<div class="hnow hweek"><div class="hlbl">This week · ${esc(g.name)}</div>${many ? `<div class="hplist">${list.map((x, i) => `<button class="hpi" data-a="wkgo" data-i="${i}"><span class="hpn">${i + 1}</span><b>${esc(pLabel(x))}</b>${HIC.chev}</button>`).join("")}</div>` : `<h2>${esc(pLabel(list[0]))}</h2>`}${g.passage_note ? `<p class="hpnote">${esc(g.passage_note)}</p>` : ""}<div class="hnr">${here}<span class="hsp"></span><button class="hbtn wt hgo" data-a="wkgo" data-i="0">${HIC.book}${many ? "Start with " + esc(pLabel(list[0])) : "Start reading"}</button>${callBtn}</div></div>`;
+      h += `<div class="hnow hweek"><div class="hlbl">This week · ${esc(g.name)}</div>${many ? `<div class="hplist">${list.map((x, i) => `<button class="hpi" data-a="wkgo" data-i="${i}"><span class="hpn">${i + 1}</span><b>${esc(pLabel(x))}</b>${HIC.chev}</button>`).join("")}</div>` : `<h2>${esc(pLabel(list[0]))}</h2>`}${typeof hFeatSlot === "function" ? hFeatSlot(g) : ""}${g.passage_note ? `<p class="hpnote">${esc(g.passage_note)}</p>` : ""}<div class="hnr">${here}<span class="hsp"></span><button class="hbtn wt hgo" data-a="wkgo" data-i="0">${HIC.book}${many ? "Start with " + esc(pLabel(list[0])) : "Start reading"}</button>${callBtn}</div></div>`;
     } else {
       h += `<div class="hnow"><div class="hlbl">Your group</div><h2>${esc(g.name)}</h2><p>${MEMBERS.length} member${MEMBERS.length === 1 ? "" : "s"}${peers.length ? ` · ${peers.length} here now` : ""}</p><div class="hnr">${avs ? `<span class="havs">${avs}</span>` : ""}<span class="hsp"></span><button class="hbtn wt" data-a="groupov">Open group</button>${callBtn}</div></div>`;
     }
@@ -1778,10 +1794,12 @@ function wkEdHTML() {
     <div class="frow"><input class="field" id="wkref" placeholder="Add a passage, e.g. John 3:1-21" aria-label="Add a passage" enterkeyhint="done"><button class="btn ghost" data-a="wkadd">Add</button></div>
     <div class="frow"><button class="chip" data-a="wkhere">${IC.plus || "+"}Add ${esc(bn(S.b) + " " + S.c)}</button><span class="tip" style="margin:0">Tip: add several at once, like <i>John 3-4; Psalm 23</i></span></div>
     <div class="frow"><input class="field" id="wknote" maxlength="200" placeholder="Note for the group (optional), e.g. Read before Wednesday" value="${esc(g.passage_note || "")}" aria-label="Note for the group"></div>
+    ${KEY_OFF ? "" : `<div class="frow"><input class="field" id="wkkey" maxlength="40" placeholder="Key verse (optional), e.g. Romans 12:12" value="${esc(g.passage_key ? keyLabel(g.passage_key) : "")}" aria-label="Key verse (optional)"></div>
+    <p class="tip" style="margin:0">The key verse is shown on everyone’s Home. Leave it blank and Home shows the verse your group marks most.</p>`}
     <p class="tip" id="wkmsg" style="color:var(--acc);margin:0"></p>
     <div class="frow"><button class="btn" data-a="wkset">${g.passage ? "Save this week's reading" : "Set this week's reading"}</button>${g.passage ? `<button class="btn ghost" data-a="wkclear">Clear</button>` : ""}</div>`;
 }
-function wkEdRender() { const el = $("#wked"); if (!el) return; const n = $("#wknote", el), nv = n ? n.value : null; el.innerHTML = wkEdHTML(); if (nv != null) { const n2 = $("#wknote", el); if (n2) n2.value = nv; } }
+function wkEdRender() { const el = $("#wked"); if (!el) return; const n = $("#wknote", el), nv = n ? n.value : null, k = $("#wkkey", el), kv = k ? k.value : null; el.innerHTML = wkEdHTML(); if (nv != null) { const n2 = $("#wknote", el); if (n2) n2.value = nv; } if (kv != null) { const k2 = $("#wkkey", el); if (k2) k2.value = kv; } }
 function wkAdd(p, quiet) { for (const k of String(p).split(",")) if (k && !WKDRAFT.includes(k) && WKDRAFT.length < PASSAGE_MAX) WKDRAFT.push(k); if (!quiet) { wkEdRender(); const i = $("#wkref"); if (i) { i.value = ""; i.focus(); } } }
 function groupOv() {
   { const g0 = weekGroup(); const key = g0 ? g0.id + "|" + (g0.passage || "") : ""; if (key !== WKDRAFT_G) { WKDRAFT = g0 ? parsePassages(g0.passage).map(pKey) : []; WKDRAFT_G = key; } }
@@ -2132,18 +2150,22 @@ async function cloudAction(a, d, t) {
     case "wkrm": { WKDRAFT.splice(+d.i, 1); wkEdRender(); return true; }
     case "wkup": { const i = +d.i; if (i > 0) { [WKDRAFT[i - 1], WKDRAFT[i]] = [WKDRAFT[i], WKDRAFT[i - 1]]; wkEdRender(); } return true; }
     case "wkset": case "wkclear": {
-      let passage = null, note = null;
+      let passage = null, note = null, key = null;
       if (a === "wkset") {
         const i = $("#wkref", dlg), typed = i && i.value.trim();
         if (typed) { const p = passageFromText(typed); if (!p) { toast("Type a passage like John 3, John 3:1-21 or Psalm 23; Romans 8"); i.focus(); return true; } wkAdd(p, true); }
         if (!WKDRAFT.length) { toast("Add at least one passage"); i && i.focus(); return true; }
         passage = WKDRAFT.slice(0, PASSAGE_MAX).join(","); note = (($("#wknote", dlg) || {}).value || "").trim().slice(0, 200) || null;
+        const kt = (($("#wkkey", dlg) || {}).value || "").trim();
+        if (kt) { key = keyFromText(kt, passage); if (!key) { toast("The key verse needs to be one verse (or a few) inside this week’s reading, like " + keyLabel(keyExample(passage))); const ki = $("#wkkey", dlg); ki && ki.focus(); return true; } }
       }
-      const { data, error } = await SB.from("groups").update({ passage, passage_note: note }).eq("id", GID).select().single();
+      const upd = { passage, passage_note: note }; if (!KEY_OFF) upd.passage_key = key;
+      let { data, error } = await SB.from("groups").update(upd).eq("id", GID).select().single();
+      if (error && /passage_key/i.test(error.message || "")) { KEY_OFF = true; delete upd.passage_key; ({ data, error } = await SB.from("groups").update(upd).eq("id", GID).select().single()); if (!error && key) toast("Saved. To show a key verse, run the latest schema.sql in Supabase."); }
       if (error) {
         if (passage && passage.includes(",") && /passage|check|constraint/i.test(error.message || "")) { const m = $("#wkmsg", dlg); if (m) m.innerHTML = `To save more than one passage, finish a quick update: in Supabase, open <b>SQL Editor</b>, paste the latest <b>schema.sql</b> and tap <b>Run</b>. Then try again.`; else toast("Run the latest schema.sql in Supabase to save more than one passage"); return true; }
         fail(error); return true; }
-      const g = weekGroup(); Object.assign(g, { passage: data.passage || null, passage_note: data.passage_note || "", passage_set_at: data.passage_set_at || null });
+      const g = weekGroup(); Object.assign(g, { passage: data.passage || null, passage_note: data.passage_note || "", passage_set_at: data.passage_set_at || null, passage_key: data.passage_key || null });
       S.seenWeek = S.seenWeek || {}; S.seenWeek[g.id] = g.passage_set_at; save();
       renderWeek(); if (typeof homeRefresh === "function") homeRefresh(); groupOv(); toast(passage ? "This week: " + passageLabel(passage) : "Passage cleared"); return true;
     }

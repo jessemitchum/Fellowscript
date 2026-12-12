@@ -290,6 +290,7 @@ async function studyAction(a, d, t) {
     case "msbook": MS.b = +d.b; await myStudyOv(); const r = $(".myr", dlg); if (r) r.scrollTop = 0; return true;
     case "msgo": { MS.on = false; closeOv(); if (d.k === "note" || d.k === "q") { S.mscope = "verse"; S.tab = "mine"; save(); } go(+d.b, +d.c, +d.v); if (d.k === "note" || d.k === "q") setTimeout(() => { if (typeof panel === "function") panel(); if (typeof openSheet === "function" && narrow()) openSheet(); }, 120); return true; }
     case "msexport": await msExport(); return true;
+    case "hfgo": { const [b, c, v] = String(d.r).split(".").map(Number); if (!B[b]) return true; if (typeof showHome === "function" && typeof HOME !== "undefined" && HOME) showHome(false); go(b, c, v); return true; }
     case "closeov": MS.on = false; return false;
     case "nkind": S.nkind = d.k === "q" ? "q" : "n"; save(); nkindApply(t.closest(".ncomp") || undefined); return true;
     case "qdone": QANS = d.id; if (typeof panel === "function") panel(); setTimeout(() => { const x = $("#qanst", typeof panelHost === "function" ? panelHost() : document); x && x.focus(); }, 60); return true;
@@ -393,3 +394,69 @@ addEventListener("scroll", e => {
   el.classList.add("mini"); clearTimeout(TRAIL_SCROLL_T);
   TRAIL_SCROLL_T = setTimeout(() => { const x = $("#trail"); if (x) x.classList.remove("mini"); }, 1100);
 }, { capture: true, passive: true });
+
+/* ---------- v3.10 Home: the verse on this week's card ----------
+   1. the leader's key verse   2. the verse the group has marked most (2+ people)
+   3. the passage's section headings   4. the first verse of the reading */
+let HFEAT = { k: "", html: "" };
+function hFeatKey(g) {
+  const gk = typeof GINK !== "undefined" ? Object.keys(GINK).length : 0, nk = typeof NOTES !== "undefined" ? Object.keys(NOTES).length : 0;
+  return [g.id, g.passage, g.passage_key || "", gk, nk, Object.keys(S.ink || {}).length, S.mkGroup ? 1 : 0].join("|");
+}
+function hFeatSlot(g) {
+  const k = hFeatKey(g);
+  setTimeout(() => hFeatFill(g, k), 0);
+  return `<div class="hfeat" id="hfeat">${HFEAT.k === k ? HFEAT.html : ""}</div>`;
+}
+async function hFeatData(g) {
+  const list = parsePassages(g.passage); if (!list.length) return null;
+  const inside = (b, c, v) => list.some(p => p.b === b && p.c === c && (!p.v || (v >= p.v && v <= (p.v2 || p.v))));
+  if (g.passage_key) { const x = parsePassage1(g.passage_key); if (x && B[x.b] && x.v && inside(x.b, x.c, x.v)) return { kind: "key", x }; }
+  // who has marked or written on each verse this week
+  const who = {}, add = (b, c, v, u) => { if (!u || !v || !inside(b, c, v)) return; (who[`${b}.${c}.${v}`] ||= new Set()).add(u); };
+  if (typeof GINK !== "undefined") for (const it of Object.values(GINK)) { const [b, c, v] = String(it.ref).split(".").map(Number); add(b, c, v, it.u); }
+  if (S.mkGroup && ME) for (const it of Object.values(S.ink || {})) { const [b, c, v] = String(it.ref).split(".").map(Number); add(b, c, v, ME.id); }
+  if (typeof NOTES !== "undefined") for (const n of Object.values(NOTES)) { if (n.group_id !== g.id || n.deleted_at || n.hidden_at) continue; const [b, c, v] = String(n.ref).split(".").map(Number); add(b, c, v, n.author); }
+  let best = null;
+  for (const [k, s] of Object.entries(who)) { const [b, c, v] = k.split(".").map(Number); if (s.size >= 2 && (!best || s.size > best.n || (s.size === best.n && (b * 1e6 + c * 1e3 + v) < (best.x.b * 1e6 + best.x.c * 1e3 + best.x.v)))) best = { x: { b, c, v, v2: 0 }, n: s.size }; }
+  if (best) return { kind: "most", x: best.x, n: best.n };
+  // the passage's section headings (BSB)
+  const groups = [];
+  for (const p of list.slice(0, 3)) {
+    try {
+      const LY = await layout(p.b), H = LY && LY[p.c - 1] && LY[p.c - 1][0] || {};
+      const hs = Object.entries(H).map(([v, t]) => [+v, t]).filter(([v]) => !p.v || (v >= p.v && v <= (p.v2 || p.v))).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
+      if (hs.length) groups.push({ p, hs });
+    } catch (e) {}
+  }
+  if (groups.length && groups.reduce((s, x) => s + x.hs.length, 0) >= 2) return { kind: "heads", groups };
+  const p = list[0]; return { kind: "first", x: { b: p.b, c: p.c, v: p.v || 1, v2: 0 } };
+}
+async function hFeatText(x) {
+  try {
+    const K = await book(x.b), ch = K.BSB[x.c - 1] || [], parts = [];
+    for (let v = x.v; v <= (x.v2 || x.v) && v <= ch.length; v++) parts.push(ch[v - 1]);
+    let t = parts.join(" ").replace(/\s+/g, " ").trim();
+    if (t.length > 240) t = t.slice(0, 236).replace(/\s+\S*$/, "") + "…";
+    return t;
+  } catch (e) { return ""; }
+}
+async function hFeatFill(g, k) {
+  if (HFEAT.k === k && $("#hfeat") && $("#hfeat").innerHTML) return;
+  let html = "";
+  try {
+    const f = await hFeatData(g);
+    if (f && f.kind === "heads") {
+      html = `<div class="hfh"><span class="hfl">In this passage</span>${f.groups.map(({ p, hs }) => `<span class="hfhs">${f.groups.length > 1 ? `<b>${esc(pLabel(p))}</b>` : ""}${hs.slice(0, 5).map(esc).join('<i aria-hidden="true">·</i>')}</span>`).join("")}</div>`;
+    } else if (f) {
+      const t = await hFeatText(f.x);
+      if (t) {
+        const lab = f.kind === "key" ? "Key verse" : f.kind === "most" ? `Most marked by your group · ${f.n} people` : "";
+        const ref = f.x.v2 > f.x.v ? rangeLabel(f.x.b, f.x.c, f.x.v, f.x.v2) : refLabel(f.x.b, f.x.c, f.x.v);
+        html = `<button class="hfv" data-a="hfgo" data-r="${f.x.b}.${f.x.c}.${f.x.v}">${lab ? `<span class="hfl">${esc(lab)}</span>` : ""}<span class="hft">“${esc(t)}”</span><span class="hfr">${esc(ref)}</span></button>`;
+      }
+    }
+  } catch (e) { html = ""; }
+  HFEAT = { k, html };
+  const el = $("#hfeat"); if (el && el.innerHTML !== html) el.innerHTML = html;
+}

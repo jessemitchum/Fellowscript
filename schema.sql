@@ -445,6 +445,10 @@ create policy tv_link_write on realtime.messages for insert to anon, authenticat
 alter table public.groups add column if not exists passage text;
 alter table public.groups add column if not exists passage_note text;
 alter table public.groups add column if not exists passage_set_at timestamptz;
+-- v15: the week's key verse, shown on everyone's Home, e.g. "44.12.12" or "44.12.1-2"
+alter table public.groups add column if not exists passage_key text;
+alter table public.groups drop constraint if exists groups_passage_key_ok;
+alter table public.groups add constraint groups_passage_key_ok check (passage_key is null or (char_length(passage_key) <= 20 and passage_key ~ '^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}(-[0-9]{1,3})?$'));
 alter table public.groups drop constraint if exists groups_passage_ok;
 alter table public.groups add constraint groups_passage_ok check (
   (passage is null or (char_length(passage) <= 200 and passage ~ '^[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?(,[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?){0,9}$'))
