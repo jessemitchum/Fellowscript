@@ -2252,7 +2252,28 @@ function lessonRefresh(answersOnly) {
   if (LPRES) renderPresenter();
   if (answersOnly) { const v = lessonView(); if (v && v.l.steps[v.i]) $$(".lans").forEach(el => { const ae = document.activeElement; if (!(ae && ae.tagName === "TEXTAREA" && el.contains(ae))) el.outerHTML = lAnswersHTML(v.l, v.l.steps[v.i], v.mode); }); $$(".lcons .lhere").forEach(el => { el.textContent = lHere().length + " here"; }); lHlFill(); return; }
   const ae = document.activeElement; if (ae && ae.closest && ae.closest("[data-lf]")) return;   // don't redraw under someone typing
-  if (typeof panel === "function" && cur) panel();
+  if (typeof panel === "function" && cur) lKeepScroll(panel);
+}
+/* v3.8.1: redrawing the panel (Highlight, Blank, TV, next step from the group) keeps your place */
+function lScrollers() {
+  const out = [];
+  for (const root of [$("#side"), $("#sheetc"), $(".sidecol")]) if (root) {
+    for (const e of [root, ...root.querySelectorAll("*")]) if (e.scrollTop > 0 && !out.some(o => o.el === e)) out.push({ el: e, key: e.id ? "#" + e.id : (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : e.tagName), top: e.scrollTop });
+  }
+  return out;
+}
+/* when Highlight turns on, make sure its word picker is on screen (but don't move if it already is) */
+function lShowHlBox(n = 0) {
+  const b = $(".lhlbox"); if (!b) { if (n < 10) setTimeout(() => lShowHlBox(n + 1), 60); return; }
+  requestAnimationFrame(() => { const r = b.getBoundingClientRect(), bar = $(".lctl"), bottom = bar ? bar.getBoundingClientRect().top : innerHeight; if (r.top < 60 || r.top > bottom - 80) { b.style.scrollMarginTop = "70px"; b.scrollIntoView({ block: "start", behavior: "smooth" }); } });
+}
+function lKeepScroll(fn) {
+  const snap = lScrollers(), focusA = document.activeElement && document.activeElement.closest && document.activeElement.closest(".lctl [data-a]") ? document.activeElement.dataset.a : "";
+  const put = () => snap.forEach(o => { let e = o.el.isConnected ? o.el : null; if (!e) { try { e = document.querySelector(o.key); } catch (x) {} } if (e) e.scrollTop = o.top; });
+  const lock = snap.map(o => { const e = o.el; if (!e.isConnected) return null; const h = e.scrollHeight; const c = e.firstElementChild; if (c) { c.style.minHeight = h + "px"; } return c; });
+  let r; try { r = fn(); } catch (e) { r = null; }
+  put();
+  Promise.resolve(r).finally(() => { lock.forEach(c => c && (c.style.minHeight = "")); put(); requestAnimationFrame(() => { put(); if (focusA) { const b = $(`.lctl [data-a="${focusA}"]`); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} } }); });
 }
 /* ---------- pins in the text ---------- */
 function applyLessonPins() {
@@ -2797,7 +2818,7 @@ async function presAction(a, d, t) {
       if (await lSaveMeta(l, { rec })) { toast(rec ? "Saved. Your group can watch it from this lesson’s recap." : "Recording link removed"); lessonRecapOv(l.id); lessonRefresh(); }
       return true;
     }
-    case "lhl": LHL = !LHL; lessonRefresh(); tvPush(); return true;
+    case "lhl": LHL = !LHL; lessonRefresh(); tvPush(); if (LHL) setTimeout(lShowHlBox, 180); return true;
     case "ltvcover": LTV.cover = !LTV.cover; if (LTV.cover) LTV.blank = false; lessonRefresh(); tvPush(true); return true;
     case "ltvblank": LTV.blank = !LTV.blank; lessonRefresh(); tvPush(true); return true;
     case "ltvsize": LTV.scale = Math.max(.8, Math.min(1.4, Math.round((LTV.scale + .1 * +d.d) * 10) / 10)); toast(`TV text ${Math.round(LTV.scale * 100)}%`); if (LPRES) renderPresenter(); tvPush(true); return true;
