@@ -131,6 +131,15 @@ sup{font:600 10.5px var(--ui);color:var(--teal);margin-right:3px}
 .trio h3{margin:2px 0 6px;font:600 17px var(--ui)}
 .trio p{margin:0;font-size:15px;color:var(--mute)}
 /* maker */
+.why{margin-top:130px;max-width:900px}
+.why h2{font-size:clamp(28px,3.4vw,38px);max-width:760px}
+.why .lead{margin:16px 0 0;font-size:18px;line-height:1.6;color:var(--ink2)}
+.whyl{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:18px}
+.whyl li{position:relative;padding-left:26px;font-size:16.5px;line-height:1.55;color:var(--ink2)}
+.whyl li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.whyl b{color:var(--ink)}
+.why .sig{margin-top:28px;font:italic 18px/1.6 var(--serif);color:var(--mute)}
+.why .sig span{font:13px var(--ui);font-style:normal;margin-left:4px;white-space:nowrap}
 .maker{margin-top:130px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:36px;align-items:start;max-width:900px}
 .mono{width:120px;height:120px;border-radius:50%;background:var(--soft);color:var(--teal);display:grid;place-items:center;font:800 42px var(--serif);letter-spacing:-.03em}
 .maker h2{font-size:clamp(28px,3.4vw,38px)}
@@ -337,6 +346,18 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  </div>
 </section>
 
+<section class="wrap why" id="why">
+ <div class="eb">Why Fellowscript exists</div>
+ <h2>Fellowship over the Word, for the glory of God.</h2>
+ <p class="lead">Fellowscript isn’t built to grow a user count or earn money. There are no ads, no feed, no follower counts and nothing to buy. It exists to help believers open the Scriptures together, build one another up, and give glory to God alone.</p>
+ <ul class="whyl">
+  <li><b>Measured in the room, not on a screen.</b> Success is a group that understood the passage better together, not time spent in the app.</li>
+  <li><b>Everything points back to the text and to each other.</b> If a feature would keep people scrolling instead of sending them back to the Word and to their group, it doesn’t belong here.</li>
+  <li><b>Free and open, for good.</b> The code is open source under the MIT License, so any church can keep using it, and keep it running, at no cost.</li>
+ </ul>
+ <p class="sig">“Let the word of Christ richly dwell within you as you teach and admonish one another with all wisdom…” <span>Colossians 3:16</span><br>“…whatever you do, do it all to the glory of God.” <span>1 Corinthians 10:31</span></p>
+</section>
+
 <section class="wrap uses" id="uses">
  <div class="eb">Ways to use it</div>
  <h2>One app, many kinds of groups.</h2>
@@ -359,6 +380,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   <span class="sp"></span>
   <a href="./">Open the app</a>
   <a href="#maker">About the maker</a>
+  <a href="#why">Why it exists</a>
   <a href="#sources">Sources &amp; licenses</a>
   <a href="#uses">Ways to use it</a>
   <a href="privacy.html">Privacy</a>
