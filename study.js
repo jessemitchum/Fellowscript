@@ -54,7 +54,7 @@ document.addEventListener("click", async e => {
     return;
   }
   const g = e.target.closest && e.target.closest("#rlpop [data-go]");
-  if (g) { e.preventDefault(); e.stopPropagation(); const [b, c, v] = g.dataset.go.split(".").map(Number); rlPopClose(); if (typeof closeOv === "function" && $("#ov.open,.ov.open")) closeOv(); if (typeof closeSheet === "function" && narrow()) closeSheet(); go(b, c, v); return; }
+  if (g) { e.preventDefault(); e.stopPropagation(); const [b, c, v] = g.dataset.go.split(".").map(Number); trailPush(b, c, v); rlPopClose(); if (typeof closeOv === "function" && $("#ov.open,.ov.open")) closeOv(); if (typeof closeSheet === "function" && narrow()) closeSheet(); go(b, c, v); return; }
   if (!(e.target.closest && e.target.closest("#rlpop,.bkl"))) rlPopClose();
 }, true);
 addEventListener("keydown", e => { if (e.key === "Escape") rlPopClose(); });
@@ -74,6 +74,7 @@ function backIndex() {
   return idx;
 }
 function applyBacklinks() {
+  renderTrail();
   if (typeof readEl === "undefined" || !readEl) return;
   $$(".bkl", readEl).forEach(x => x.remove());
   const idx = backIndex(), seen = new Set();
@@ -306,3 +307,79 @@ async function studyAction(a, d, t) {
   }
   return false;
 }
+
+/* ---------- v3.9.1 trail: following references leaves a way back ---------- */
+let TRAIL = []; try { TRAIL = JSON.parse(sessionStorage.getItem("fs-trail") || "[]").filter(x => x && B[x.b]); } catch (e) { TRAIL = []; }
+const trailSave = () => { try { sessionStorage.setItem("fs-trail", JSON.stringify(TRAIL)); } catch (e) {} };
+function trailHere() {
+  if (typeof S === "undefined" || !B[S.b]) return null;
+  let v = S.v || 0;
+  // the verse you were looking at: the selected one if it's on screen, otherwise the top verse in view
+  const sel = v && typeof readEl !== "undefined" && readEl ? $(`.v[data-v="${v}"]`, readEl) : null;
+  const onScreen = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.bottom > 60 && r.top < innerHeight - 60; };
+  if (!onScreen(sel) && typeof readEl !== "undefined" && readEl) { const top = $$(".v", readEl).find(el => el.getBoundingClientRect().bottom > 90); if (top) v = +top.dataset.v; }
+  return { b: S.b, c: S.c, v: v || 1 };
+}
+/* call before following a reference to (b, c, v) */
+function trailPush(b, c, v) {
+  const h = trailHere(); if (!h) return;
+  if (h.b === b && h.c === c && Math.abs((h.v || 1) - (v || 1)) < 3) return;   // not really going anywhere
+  const last = TRAIL[TRAIL.length - 1];
+  if (!last || last.b !== h.b || last.c !== h.c || last.v !== h.v) TRAIL.push(h);
+  if (TRAIL.length > 30) TRAIL = TRAIL.slice(-30);
+  trailSave(); TRAIL_FRESH = Date.now();
+}
+let TRAIL_FRESH = 0;
+function trailGo(k) {   // jump back to TRAIL[k]; everything after it is dropped
+  const x = TRAIL[k]; if (!x) return;
+  TRAIL = TRAIL.slice(0, k); trailSave(); trailMenuClose();
+  if (typeof closeOv === "function" && ov.classList.contains("open")) closeOv();
+  go(x.b, x.c, x.v);
+  renderTrail();
+}
+function trailMenuClose() { const m = $("#trailm"); if (m) m.remove(); const b = $("#trail .trn"); if (b) b.setAttribute("aria-expanded", "false"); }
+function renderTrail() {
+  let el = $("#trail");
+  const hidden = !TRAIL.length || (typeof HOME !== "undefined" && HOME) || document.body.classList.contains("pen");
+  if (hidden) { if (el) el.remove(); trailMenuClose(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "trail"; el.setAttribute("role", "navigation"); el.setAttribute("aria-label", "Back through the references you followed"); document.body.append(el); }
+  const last = TRAIL[TRAIL.length - 1], lab = refLabel(last.b, last.c, last.v);
+  el.innerHTML = `<button class="trb" data-tr="back" aria-label="Back to ${esc(lab)}"><span aria-hidden="true">‹</span><span class="trl">Back to <b>${esc(lab)}</b></span></button>${TRAIL.length > 1 ? `<button class="trn" data-tr="list" aria-haspopup="menu" aria-expanded="false" aria-label="All ${TRAIL.length} places you came from">${TRAIL.length}</button>` : ""}<button class="trx" data-tr="clear" aria-label="Clear the way back">×</button>`;
+  trailPlace();
+  if (Date.now() - TRAIL_FRESH < 1500) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+}
+function trailPlace() {
+  const el = $("#trail"); if (!el) return;
+  if (!narrow() && typeof readEl !== "undefined" && readEl) { const r = readEl.getBoundingClientRect(); if (r.width) el.style.left = (r.left + r.width / 2) + "px"; }
+  else el.style.left = "";
+  const pill = $(".pill"), up = pill && pill.getClientRects().length && getComputedStyle(pill).display !== "none";
+  el.classList.toggle("up", !!up);
+}
+addEventListener("resize", () => trailPlace());
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("#trail [data-tr], #trailm [data-k]");
+  if (!b) { if (!(e.target.closest && e.target.closest("#trailm"))) trailMenuClose(); return; }
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.k != null) { trailGo(+b.dataset.k); return; }
+  const t = b.dataset.tr;
+  if (t === "back") trailGo(TRAIL.length - 1);
+  else if (t === "clear") { TRAIL = []; trailSave(); renderTrail(); }
+  else if (t === "list") {
+    if ($("#trailm")) { trailMenuClose(); return; }
+    const here = typeof S !== "undefined" ? refLabel(S.b, S.c, S.v || 0) : "";
+    const m = document.createElement("div"); m.id = "trailm"; m.setAttribute("role", "menu");
+    m.innerHTML = `<div class="trh">Where you’ve been</div><div class="tri now"><span class="trd"></span><span>${esc(here)}</span><small>here now</small></div>${TRAIL.map((x, k) => [x, k]).reverse().map(([x, k]) => `<button class="tri" role="menuitem" data-k="${k}"><span class="trd"></span><span>${esc(refLabel(x.b, x.c, x.v))}</span>${k === 0 ? "<small>where you started</small>" : ""}</button>`).join("")}`;
+    document.body.append(m);
+    const r = $("#trail").getBoundingClientRect();
+    m.style.left = Math.max(10, Math.min(innerWidth - m.offsetWidth - 10, r.left + r.width / 2 - m.offsetWidth / 2)) + "px";
+    m.style.bottom = (innerHeight - r.top + 8) + "px";
+    b.setAttribute("aria-expanded", "true");
+  }
+}, true);
+addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#trailm")) { trailMenuClose(); return; }
+  // Alt+← (or Backspace outside a text field) goes back along the trail
+  const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") || (document.activeElement && document.activeElement.isContentEditable);
+  if (TRAIL.length && !typing && e.altKey && e.key === "ArrowLeft") { e.preventDefault(); trailGo(TRAIL.length - 1); }
+});
+addEventListener("load", () => setTimeout(() => { try { renderTrail(); } catch (e) {} }, 60));
