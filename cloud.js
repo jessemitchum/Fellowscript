@@ -883,7 +883,7 @@ function obWelcome() {
 /* ---------- note formatting: **bold**, *italic*, ==highlight==, # heading, - list, 1. list, > quote ---------- */
 // Notes are stored as plain text with these simple marks, so they still read well anywhere (copies, old app versions).
 function fmtInline(x) {
-  return x.replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "<b>$1</b>")
+  return (typeof linkRefs === "function" ? linkRefs : y => y)(x).replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "<b>$1</b>")
     .replace(/==(?=\S)([^\n]*?\S)==/g, "<mark>$1</mark>")
     .replace(/(^|[^\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, "$1<i>$2</i>")
     .replace(/(^|[^\w*])\*([^\s*])\*(?![\w*])/g, "$1<i>$2</i>")
@@ -1477,15 +1477,15 @@ async function sendFeedback(t) {
 
 /* ---------- notes ---------- */
 function noteList() {
-  if (!CLOUD_ON || !ME || !PROF) return Object.entries(S.notes || {}).map(([id, n]) => ({ id, ref: n.r, vend: n.e || null, body: n.t, author: "me", at: n.at, edited: !!n.ed, group: false, mine: true, local: true }));
+  if (!CLOUD_ON || !ME || !PROF) return Object.entries(S.notes || {}).map(([id, n]) => ({ id, ref: n.r, vend: n.e || null, body: n.t, author: "me", at: n.at, edited: !!n.ed, group: false, mine: true, local: true, kind: n.k || null, resolved: !!n.res, answer: n.ans || "" }));
   const out = [];
   for (const n of Object.values(NOTES)) {
     if (n.deleted_at) continue;
     if (n.group_id && n.group_id !== GID) continue;
     if (!n.group_id && n.author !== ME.id) continue;
-    out.push({ id: n.id, ref: n.ref, vend: n.vend || null, body: n.body, author: n.author, at: Date.parse(n.created_at), edited: n.updated_at && Date.parse(n.updated_at) - Date.parse(n.created_at) > 2000, group: !!n.group_id, mine: n.author === ME.id, pending: !!n._pending });
+    out.push({ id: n.id, ref: n.ref, vend: n.vend || null, body: n.body, author: n.author, at: Date.parse(n.created_at), edited: n.updated_at && Date.parse(n.updated_at) - Date.parse(n.created_at) > 2000, group: !!n.group_id, mine: n.author === ME.id, pending: !!n._pending, kind: n.kind || null, resolved: !!n.resolved_at, answer: n.answer || "" });
   }
-  for (const o of S.outbox || []) if (o.kind === "note") out.push({ id: o.id, ref: o.ref, vend: o.vend || null, body: o.body, author: ME.id, at: o.at, group: !!o.group_id, mine: true, pending: true });
+  for (const o of S.outbox || []) if (o.kind === "note") out.push({ id: o.id, ref: o.ref, vend: o.vend || null, body: o.body, author: ME.id, at: o.at, group: !!o.group_id, mine: true, pending: true, kind: o.nk || null });
   return out;
 }
 const noteCovers = (n, b, c, v) => { const p = String(n.ref).split(".").map(Number); return p[0] === b && p[1] === c && (v == null || (v >= p[2] && v <= Math.max(p[2], n.vend || 0))); };
@@ -1495,6 +1495,7 @@ function markNotes() {
   if (!cur || typeof readEl === "undefined") return;
   const set = new Set(); for (const n of noteList()) { const p = String(n.ref).split(".").map(Number); if (p[0] === S.b && p[1] === S.c) for (let v = p[2]; v <= Math.max(p[2], n.vend || 0); v++) set.add(`${S.b}.${S.c}.${v}`); }
   $$(".v", readEl).forEach(el => { const vn = $(".vn", el); if (vn) vn.classList.toggle("hn", set.has(`${S.b}.${S.c}.${el.dataset.v}`)); });
+  if (typeof applyBacklinks === "function") applyBacklinks();
   renderWeek();
 }
 const mineShown = () => S.tab === "mine" || (typeof PTAB !== "undefined" && PTAB === "mine") || (typeof winOn === "function" && !narrow() && winOn("group"));
@@ -1520,10 +1521,12 @@ function chapterNoteHint(b, c) {
   return n ? `<button class="nchap" data-a="mscope" data-s="chapter">${IC_DOC}<span>${n} note${n === 1 ? "" : "s"} on all of ${esc(refLabel(b, c, 0))}</span>${HIC.chev}</button>` : "";
 }
 function composerHTML(b, c, v, g) {
+  const isq = S.nkind === "q";
   const whole = S.mscope === "chapter", rg = !whole && nrangeOn(b, c, v);
   const on = whole ? `all of ${refLabel(b, c, 0)}` : rg ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v);
-  const sw = g ? `<label class="nsw"><input type="checkbox" id="nshare" ${S.lastVis !== "me" ? "checked" : ""}><span class="swt" aria-hidden="true"></span><span class="nswl"><b>Share with my group</b><small class="y">${esc(g.name)} can see and reply</small><small class="n">Only you can see this note</small></span></label>` : `<span class="nswl"><small>Only you can see this note</small></span>`;
-  return `<div class="comp ncomp">${whole ? "" : nrangeBar(b, c, v)}${nfmtBar()}<textarea id="ntext" rows="2" placeholder="Add a note on ${esc(on)}…" aria-label="Your note" maxlength="4000"></textarea><div class="cb">${sw}<button class="btn" data-a="nsave">Save</button></div></div>`;
+  const sw = g ? `<label class="nsw"><input type="checkbox" id="nshare" ${S.lastVis !== "me" ? "checked" : ""}><span class="swt" aria-hidden="true"></span><span class="nswl"><b>${isq ? "Ask my group" : "Share with my group"}</b><small class="y">${esc(g.name)} can see and reply</small><small class="n">Only you can see this note</small></span></label>` : `<span class="nswl"><small>Only you can see this note</small></span>`;
+  const ph = `Add a note on ${esc(on)}…`;
+  return `<div class="comp ncomp${isq ? " isq" : ""}">${typeof nkindBar === "function" ? nkindBar() : ""}${whole ? "" : nrangeBar(b, c, v)}${nfmtBar()}<textarea id="ntext" rows="2" placeholder="${isq ? "What are you wondering about?" : ph}" data-ph="${ph}" aria-label="Your note" maxlength="4000"></textarea><div class="cb">${sw}<button class="btn" data-a="nsave">${isq ? "Save question" : "Save"}</button></div></div>`;
 }
 function notesBody(b, c, v, card) {
   const whole = S.mscope === "chapter";
@@ -1533,6 +1536,8 @@ function notesBody(b, c, v, card) {
   h += list.map(n => card(n, whole)).join("");
   if (!whole) h += chapterNoteHint(b, c);
   if (list.length) h += `<div class="acts ncopyrow"><button class="chip" data-a="ncopy">${IC.copy}Copy ${whole ? "chapter" : "verse"} notes</button></div>`;
+  const oq = noteList().filter(n => n.mine && n.kind === "q" && !n.resolved).length;
+  h += `<div class="myopen"><button class="lnk" data-a="mystudy" data-f="all">All my notes</button>${oq ? `<span>·</span><button class="lnk" data-a="mystudy" data-f="q">${oq} open question${oq === 1 ? "" : "s"}</button>` : ""}</div>`;
   return h;
 }
 function mineView(b, c, v, inWin) {
@@ -1555,9 +1560,9 @@ const noteWhere = (n, c) => isWhole(n) ? `<span class="nwhole">Whole chapter</sp
 function noteCard(n, showRef, c) {
   const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const rx = REACTS[n.id] || [];
-  let h = `<div class="mn" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? (n.mine ? "" : lBadge(n.author)) : `<span class="tag me">Only me</span>`}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
-  h += moreMenu("Note options", n.mine && !n.pending ? mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
-  h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div>`;
+  let h = `<div class="mn${n.kind === "q" ? (n.resolved ? " q qd" : " q") : ""}" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? (n.mine ? "" : lBadge(n.author)) : `<span class="tag me">Only me</span>`}${typeof qTag === "function" ? qTag(n) : ""}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
+  h += moreMenu("Note options", n.mine && !n.pending ? (typeof qMenu === "function" ? qMenu(n) : "") + mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
+  h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div>${typeof qAfter === "function" ? qAfter(n) : ""}`;
   if (n.group && !n.pending) {
     const rb = e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; };
     const used = EMOJI.filter(e => rx.some(x => x.emoji === e)), rest = EMOJI.filter(e => !used.includes(e));
@@ -1595,7 +1600,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector(".nmenu:not([hidden]),.rxmore:not([hidden])"); if (!m) return; const b = m.previousElementSibling; closeMenus(); if (b) b.focus(); e.stopPropagation(); }, true);
 function localView(b, c, v, inWin, flat) {
   let h = (inWin ? `<div class="nwtop"><span>Show notes on</span>${scopeSegs()}</div>` : "") + `<div class="nsolo"><span>Notes are saved on this device only.</span></div>`;
-  h += notesBody(b, c, v, (n, whole) => `<div class="mn"><div class="who"><b>You</b><span class="when">${esc(ago(n.at))}</span><span class="sp"></span>${moreMenu("Note options", mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete"))}</div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div></div>`);
+  h += notesBody(b, c, v, (n, whole) => `<div class="mn${n.kind === "q" ? (n.resolved ? " q qd" : " q") : ""}"><div class="who"><b>You</b>${typeof qTag === "function" ? qTag(n) : ""}<span class="when">${esc(ago(n.at))}</span><span class="sp"></span>${moreMenu("Note options", (typeof qMenu === "function" ? qMenu(n) : "") + mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete"))}</div><div class="t">${whole || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div>${typeof qAfter === "function" ? qAfter(n) : ""}</div>`);
   return h + composerHTML(b, c, v, null).replace('class="comp ncomp"', flat ? 'class="comp ncomp flat"' : 'class="comp ncomp"');
 }
 let PENDING_JOIN = null, EMAIL_MODE = false, JOINMSG = "";
@@ -1726,7 +1731,7 @@ async function flushOutbox() {
   const left = [];
   for (const o of S.outbox) {
     try {
-      if (o.kind === "note") { const { data, error } = await SB.from("notes").insert(Object.assign({ ref: o.ref, body: o.body, group_id: o.group_id }, o.vend ? { vend: o.vend } : {})).select().single(); if (error) throw error; NOTES[data.id] = data; }
+      if (o.kind === "note") { const { data, error } = await SB.from("notes").insert(Object.assign({ ref: o.ref, body: o.body, group_id: o.group_id }, o.vend ? { vend: o.vend } : {}, o.nk ? { kind: o.nk } : {})).select().single(); if (error) throw error; NOTES[data.id] = data; }
       else if (o.kind === "reply") { const data = await sendReply(o.note_id, o.body, o.reply_to || null); REPLIES[data.id] = data; }
     } catch (e) { if (netErr(e)) left.push(o); else cloudMsg = "One note couldn't be sent: " + (e.message || "unknown error"); }
   }
@@ -1941,12 +1946,14 @@ async function cloudAction(a, d, t) {
       } else {
         const whole = S.mscope === "chapter", rg = !whole && nrangeOn(S.b, S.c, S.v || 1) ? NRANGE : null;
         const row = { ref: `${S.b}.${S.c}.${whole ? 0 : rg ? rg.v1 : S.v || 1}`, body: body.slice(0, 4000), group_id: toGroup ? GID : null };
+        if (S.nkind === "q") row.kind = "q";
         if (rg && rg.v2 > rg.v1) row.vend = rg.v2;
         try {
           let { data, error } = await SB.from("notes").insert(row).select().single();
           if (error && row.vend && /vend/i.test(error.message || "")) { const r2 = { ...row, body: `(${S.c}:${rg.v1}–${rg.v2}) ${row.body}`.slice(0, 4000) }; delete r2.vend; ({ data, error } = await SB.from("notes").insert(r2).select().single()); if (!error) toast("Saved. To link notes to several verses, run the latest schema.sql in Supabase."); }
-          if (error) throw error; NOTES[data.id] = data; NRANGE = null; toast(toGroup ? "Shared with " + groupName() : "Note saved"); }
-        catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ kind: "note", id: "o" + Date.now(), ...row, at: Date.now() }); save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
+          if (error && row.kind && /kind|schema cache|column/i.test(error.message || "")) { const r3 = { ...row }; delete r3.kind; ({ data, error } = await SB.from("notes").insert(r3).select().single()); if (!error) { NOTES[data.id] = data; NRANGE = null; toast("Saved as a note. To save questions, run the latest schema.sql in Supabase."); markNotes(); panel(); return true; } }
+          if (error) throw error; NOTES[data.id] = data; NRANGE = null; toast(row.kind ? (toGroup ? "Question sent to " + groupName() : "Question saved") : toGroup ? "Shared with " + groupName() : "Note saved"); }
+        catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ id: "o" + Date.now(), ...row, nk: row.kind || null, kind: "note", at: Date.now() });  save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
       }
       markNotes(); panel(); return true;
     }
@@ -2332,7 +2339,7 @@ function lConsoleHTML(l, i) {
   const priv = LPRIV[l.id] && LPRIV[l.id][s.id] ? `<div class="lpriv2">${LIC.lock}<span><b>Only you see this:</b> ${esc(LPRIV[l.id][s.id])}</span></div>` : "";
   const tag = `<div class="ltagrow"><span class="ltag">${lIcon(s.kind)}${esc(LKINDS[s.kind][0])}</span>${s.ref ? `<button class="lref" data-a="lgo" data-r="${esc(s.ref)}">${esc(lRefLabel(s.ref))}</button>` : ""}</div>`;
   return `<header class="wh lch"><span class="llive"><i></i>Teaching live</span><span class="ltime">${LIC.clk}${lMins(l)} min</span><span class="sp"></span><span class="lhere">${here.length} here</span></header>
-  <div class="wb lbody lcons"><div class="lct">${esc(l.title)}</div>${strip}<div class="lsub"><span>Step ${i + 1} of ${n}</span><span>Tap a step to jump to it</span></div>
+  <div class="wb lbody lcons"><div class="lct">${esc(l.title)}</div>${strip}<div class="lsub"><span>Step ${i + 1} of ${n}</span><span>Tap a step to jump to it</span></div>${typeof lGroupQsHTML === "function" ? lGroupQsHTML(l) : ""}
   ${tag}<h4 class="lttl">${esc(s.title || LKINDS[s.kind][0])}</h4>${lBodyHTML(s, l)}${priv}${lCollects(s) ? lLeadAnswersHTML(l, s) : ""}${s.kind === "ms" ? lLeadAnswersHTML(l, lMsStep(s, lMsPh(l, s))) : ""}
   ${nx ? `<button class="lnext" data-a="lstep" data-d="1"><span>Up next</span><b>${esc(nx.title || LKINDS[nx.kind][0])}${nx.ref ? ` · ${esc(lRefLabel(nx.ref))}` : ""}</b>${LIC.chev}</button>` : `<div class="lnext last"><span>Last step</span><b>End the lesson when you’re ready</b></div>`}
   ${lToolsHTML(l, s)}
@@ -2680,8 +2687,15 @@ async function lSlide(v) {
     let pick = all.filter(a => shown === "all" || shown.includes(a.author) || a.author === spot);
     if (!pick.length) pick = all.slice(-6);
     const hot = await lMsHot(s), hs = new Set(hot.filter(x => x[1] === (hot[0] || [])[1]).map(x => x[0]));   /* glow only the most-marked word(s) */
-    if (d.verses && hs.size) d.verses.items.forEach(it => { const on = new Set(it.hl); String(it.t).split(/\s+/).filter(Boolean).forEach((w, k) => { if (hs.has(lMsNorm(w))) on.add(k); }); it.hl = [...on]; });
+    if (d.verses && hs.size) d.verses.items.forEach(it => { const lead = new Set(it.hl), gl = []; String(it.t).split(/\s+/).filter(Boolean).forEach((w, k) => { if (hs.has(lMsNorm(w)) && !lead.has(k)) gl.push(k); }); it.gl = gl; });   /* v3.8.1: group glow kept apart from the leader's highlights */
     d.msx = { phase: MSP[p][0], ph: p, prompt: lMsPrompt(s, p), hot, obs: pick.slice(-6).map(a => ({ ...lPerson(a.author, s.anon || a.anon), body: String(a.body).slice(0, 240), spot: a.author === spot })) };
+  }
+  if (LTV.gq) {   /* v3.9: a question from the group on the TV, with its verse */
+    const q = LTV.gq, r = lRef(q.ref), keep = ["v", "title", "passage", "i", "n", "scale", "blank", "cover", "here", "join", "lobby", "hlBy"], e = {};
+    keep.forEach(k => { if (k in d) e[k] = d[k]; });
+    e.step = { kind: "q", label: "Question from the group" + (r ? " · " + refLabel(r[0], r[1], r[2], q.vend) : ""), title: q.body, body: "" };
+    if (r && r[2]) e.verses = await lPass(q.ref, q.vend && q.vend > r[2] ? `${r[0]}.${r[1]}.${q.vend}` : null, "a", {});
+    return e;
   }
   if (s.kind === "vid") { const vv = fsVid(s.vid, s.vs, s.ve); if (vv) { d.vid = { src: vv.src, kind: vv.kind, start: vv.start || 0, credit: s.credit || "" }; if (LTV.vcmd && LTV.vcmd.sid === s.id) d.vid.cmd = { c: LTV.vcmd.c, at: LTV.vcmd.at }; } }
   return d;
@@ -2877,6 +2891,7 @@ async function lessonPrint(id) {
 /* ---------- actions ---------- */
 async function lessonStep(d) {
   const l = lessonLive(); if (!l) return;
+  LTV.gq = null;
   if (TVC && TVC.ok || LPRES) {
     if (LTV.cover && d > 0) { LTV.cover = false; lessonRefresh(); if (LPRES) renderPresenter(); tvPush(true); return; }
     if (d < 0 && l.at === 0 && !LTV.cover) { LTV.cover = true; lessonRefresh(); if (LPRES) renderPresenter(); tvPush(true); return; }

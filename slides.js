@@ -5,7 +5,7 @@
   const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LOGO = '<img src="icon.svg" alt="" width="34" height="34">';
   const AV = (p, cls) => `<span class="fsav${cls ? " " + cls : ""}" style="--pc:${E(p.col || "#3f8f7b")}">${E(p.ini || "?")}</span>`;
-  const words = (it, hl) => { const on = new Set(hl || []); return String(it.t || "").split(/\s+/).filter(Boolean).map((w, k) => on.has(k) ? `<mark data-w="${k}">${E(w)}</mark>` : `<span data-w="${k}">${E(w)}</span>`).join(" "); };
+  const words = (it, hl) => { const on = new Set(hl || []), gl = new Set(it.gl || []); return String(it.t || "").split(/\s+/).filter(Boolean).map((w, k) => on.has(k) ? `<mark data-w="${k}">${E(w)}</mark>` : gl.has(k) ? `<mark class="g" data-w="${k}">${E(w)}</mark>` : `<span data-w="${k}">${E(w)}</span>`).join(" "); };
   const verses = (pass, dimAfter) => (pass && pass.items || []).map(it => `<span class="fsvv"><sup>${it.v}</sup>${words(it, it.hl)}</span>`).join(" ");
   const eyebrow = t => t ? `<div class="fsey">${E(t)}</div>` : "";
   function top(d) {

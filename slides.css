@@ -74,7 +74,8 @@
 .fsmsp .fsey{color:#8a6a2f}
 .fsmst{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:1.32em;line-height:1.75;margin-top:.4em;overflow:hidden}
 .fsmst sup{display:none}
-.fsmst mark{background:rgba(47,79,134,.24);color:inherit;border-radius:.2em;padding:0 .12em;box-shadow:0 0 0 .08em rgba(47,79,134,.18)}
+.fsmst mark{background:#f5d46a;color:inherit;border-radius:.2em;padding:0 .12em;box-shadow:0 0 0 .08em rgba(180,130,20,.25)}
+.fsmst mark.g{background:rgba(47,79,134,.2);box-shadow:0 0 0 .08em rgba(47,79,134,.16)}
 .fshot{position:absolute;right:1em;top:.9em;display:flex;gap:.4em}
 .fshot span{background:#e5ebf6;color:#2f4f86;border-radius:99em;padding:.25em .7em;font-size:.72em}
 .fsmsr{display:flex;flex-direction:column;gap:.7em;min-height:0}

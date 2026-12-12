@@ -52,6 +52,16 @@ do $$ begin
   alter table public.notes add constraint notes_vend_ok check (vend is null or vend between 1 and 200);
 exception when duplicate_object then null; end $$;
 create index if not exists notes_group_ref on public.notes (group_id, ref);
+-- v14: a note can be a question (kind = 'q'), kept open until its author marks it answered
+alter table public.notes add column if not exists kind text;
+alter table public.notes add column if not exists resolved_at timestamptz;
+alter table public.notes add column if not exists answer text;
+do $$ begin
+  alter table public.notes add constraint notes_kind_ok check (kind is null or kind = 'q');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.notes add constraint notes_answer_len check (answer is null or char_length(answer) <= 2000);
+exception when duplicate_object then null; end $$;
 create index if not exists notes_author on public.notes (author);
 
 create table if not exists public.replies (
@@ -257,6 +267,7 @@ begin
   new.ref := old.ref; new.created_at := old.created_at; new.vend := old.vend;
   if auth.uid() is distinct from old.author then
     new.body := old.body;                 -- leaders may hide or restore, never rewrite
+    new.kind := old.kind; new.resolved_at := old.resolved_at; new.answer := old.answer;   -- v14: only the asker answers their question
   end if;
   if new.body is distinct from old.body then
     insert into note_history (note_id, body, changed_by) values (old.id, old.body, auth.uid());
