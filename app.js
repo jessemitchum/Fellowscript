@@ -118,7 +118,7 @@ async function render(opts={}){
   const bs=K.BSB[c-1]||[],kj=K.KJV[c-1]||[],n=Math.max(bs.length,kj.length);
   const vcls=v=>{const h=S.hl[`${b}.${c}.${v}`];return `v${h?" hl"+h:""}`};
   const [LH,LP,LQ]=(LY&&LY[c-1])||[{},[],{}],PS=new Set(LP);
-  const shd=v=>LH[v]?`<h3 class="sh">${scapT(LH[v])}</h3>`:"";
+  const shd=v=>LH[v]?`<h3 class="sh"><span class="sht">${scapT(LH[v])}</span></h3>`:"";
   /* a BSB verse: number and words, set out in lines where it is poetry */
   const bsv=(v,cls,attr="")=>{const q=LQ[v],n=`<sup class="vn">${v}</sup>`;return `<span class="${cls}${q?" pv":""}" data-v="${v}" data-tr="BSB"${attr}>${q?"":n}${wordsHTML(bs[v-1],"BSB",b,c,v,q,n)}</span>`};
   let body="";
@@ -285,6 +285,7 @@ function layoutOv(){
    ${trow("cur","Live cursors","Where others are reading")}${trow("ghl","Group highlights")}${trow("gmk","Group markup &amp; tags")}${trow("ptr","Pointers","Mouse arrows from computers in your group")}${trow("ink","Live ink","See pen marks while they’re drawn")}${trow("nm","Note markers","A dot on verses with notes")}${trow("plc","Place names","Tap a place for its map")}${trow("per","People's names","Tap a name to learn who they were")}
    <div class="set"><span>Text size</span><div class="segs" style="margin:0"><button data-a="lfs" data-d="-1" aria-label="Smaller text">A−</button><button aria-pressed="true" style="min-width:44px">${S.fs}</button><button data-a="lfs" data-d="1" aria-label="Larger text">A+</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="ltheme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
+   <div class="set"><span>Page</span><div class="segs" style="margin:0">${[["paper","Paper"],["white","White"]].map(([k,t])=>`<button data-a="lpage" data-t="${k}" aria-pressed="${(S.page==="white"?"white":"paper")===k}">${t}</button>`).join("")}</div></div>${S.theme==="dark"?`<p class="tip" style="margin:-4px 0 6px">Paper and White apply in Light mode.</p>`:""}
    ${isL?`<div class="teach"><div class="lrow"><span class="wi">${WIC.share}</span><span class="t">Teach with my layout</span>${tg("teach",S.teach)}</div><p>${esc(typeof groupName==="function"?groupName():"Your group")} will see the windows you choose here, opened to your verse. Anyone can switch back to their own view.</p>${S.teach?`<p><b>${Object.keys(PEERS||{}).length}</b> ${Object.keys(PEERS||{}).length===1?"person is":"people are"} here now.</p>`:""}</div>`:inG?`<p class="tip" style="margin-top:16px">When a leader turns on “Teach with my layout,” your screen follows theirs. You can switch back with “My view.”</p>`:""}
    <div class="lbl" style="margin-top:22px">Saved layouts</div>
    <div class="frow"><input class="field" id="layname" placeholder="Name this layout (Wednesday class)" maxlength="40"><button class="btn" data-a="laysave">Save</button></div>
@@ -652,13 +653,14 @@ function menuOv(){
    <p class="tip" style="margin:4px 0 14px">Changes only the Bible text. <b>Easy to read</b> uses Atkinson Hyperlegible, a font designed for people with low vision.</p>
    <div class="set"><span>Verses</span><div class="segs" style="margin:0"><button data-a="lines" data-l="0" aria-pressed="${!S.lines}">Paragraph</button><button data-a="lines" data-l="1" aria-pressed="${S.lines}">One per line</button></div></div>
    <div class="set"><span>Appearance</span><div class="segs" style="margin:0">${["auto","light","dark"].map(t=>`<button data-a="theme" data-t="${t}" aria-pressed="${S.theme===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div>
+   <div class="set"><span>Page</span><div class="segs" style="margin:0">${[["paper","Paper"],["white","White"]].map(([k,t])=>`<button data-a="page" data-t="${k}" aria-pressed="${(S.page==="white"?"white":"paper")===k}">${t}</button>`).join("")}</div></div>${S.theme==="dark"?`<p class="tip" style="margin:-4px 0 6px">Paper and White apply in Light mode.</p>`:""}
    <div class="set"><span>How to use Fellowscript</span><span style="display:flex;gap:6px"><button class="chip" data-a="help">Help &amp; tour</button><a class="chip" href="privacy.html" target="_blank" rel="noopener">Privacy</a></span></div>${(typeof CLOUD_ON!=="undefined"&&CLOUD_ON)||(typeof CFG!=="undefined"&&CFG.feedbackEmail)?`<div class="set"><span>Help improve Fellowscript</span><button class="chip" data-a="feedback">Send feedback</button></div>`:""}
    <div class="set"><span>Bible study group</span><button class="chip" data-a="groupov">${typeof GID!=="undefined"&&GID?esc(groupName()):"Start or join"}</button></div>
    <div class="lbl" style="margin-top:24px">My study</div>
    <button class="hlsum" data-a="mystudy" data-f="all"><span class="myico" aria-hidden="true">✎</span><span class="hlst"><b>Everything you’ve written and marked</b><small>Notes, questions, marks, highlights and answers</small></span><span class="chip">Open</span></button>
    <div class="lbl" style="margin-top:24px">Your highlights</div>
    ${hl.length?`<button class="hlsum" data-a="hlov"><span class="hlsw">${[1,2,3,4,5].filter(c=>hl.some(x=>x.col==c)).map(c=>`<i class="d${c}"></i>`).join("")}</span><span class="hlst"><b>${hl.length} highlight${hl.length===1?"":"s"}</b><small>in ${new Set(hl.map(x=>x.b)).size} book${new Set(hl.map(x=>x.b)).size===1?"":"s"}</small></span><span class="chip">Open</span></button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}
-   <div class="about"><b>Fellowscript</b> · version 3.11.1 (Dec 12) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 3.12 (Dec 12) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
 }
 /* highlights: their own screen, grouped by book, filter by color */
 const HLV={on:false,col:0,open:new Set()};
@@ -676,7 +678,7 @@ function hlOv(){
    <button class="chip" style="margin-top:18px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">No highlights yet. Tap a verse number or a word, then pick a color.</p>`}</div>`);
   (async()=>{for(const x of list){if(!HLV.open.has(x.b))continue;const el=$(`[data-hx="${CSS.escape(x.k)}"]`,dlg);if(!el)continue;try{const K=await book(x.b),t=(x.type==="w"?K[x.tr]:K.BSB)[x.c-1][x.v-1];el.textContent=x.type==="w"?wordList(t)[x.i]:(t.length>110?t.slice(0,110)+"…":t)}catch(e){}}})();
 }
-function applyLook(){const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
+function applyLook(){document.documentElement.dataset.page=S.page==="white"?"white":"paper";const L=LAY(),bc=document.body.classList;if(typeof applySideW==="function")applySideW();if(typeof applyRFont==="function")applyRFont();bc.toggle("noside",!L.side);bc.toggle("nocur",!txtOn("cur"));bc.toggle("nonm",!txtOn("nm"));bc.toggle("nohere",!L.here);$$("[data-a=side]").forEach(x=>x.setAttribute("aria-pressed",!!L.side));document.documentElement.style.setProperty("--fs",S.fs+"px");if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme}
 
 
 /* ---------- v2.0: home, resizing, window menu ---------- */
@@ -960,6 +962,7 @@ document.addEventListener("click",async e=>{
     case"ttxt":S.lay.text[d.k]=S.lay.text[d.k]?0:1;if(d.k==="plc"||d.k==="per"){$$(".w.plc,.w.per").forEach(x=>{x.classList.remove("plc","per");delete x.dataset.pl;delete x.dataset.pe});$$(".v[data-plc],.v[data-per]").forEach(x=>{delete x.dataset.plc;delete x.dataset.per});applyPlaces().then(applyPeople)}if(d.k==="ghl")S.showGhl=!!S.lay.text.ghl;layChanged();if(typeof renderPeers==="function")renderPeers();break;
     case"lfs":S.fs=Math.min(30,Math.max(15,S.fs+ +d.d));save();applyLook();layoutOv();break;
     case"ltheme":S.theme=d.t;save();applyLook();layoutOv();break;
+    case"lpage":S.page=d.t==="white"?"white":"paper";save();applyLook();layoutOv();break;
     case"teach":S.teach=!S.teach;save();if(typeof cloudMoved==="function")cloudMoved(true);toast(S.teach?"Your group now sees your layout":"Your group is back to their own layouts");layoutOv();break;
     case"ownview":OWNVIEW=true;if(TEACH&&FOLLOW===TEACH.uid){FOLLOW=null}applyLook();panel();applyMarks();renderTeach();if(typeof renderPeers==="function")renderPeers();if(ov.classList.contains("open"))layoutOv();break;
     case"teachfollow":OWNVIEW=false;if(TEACH){FOLLOW=TEACH.uid;if(typeof followStep==="function")followStep()}applyLook();panel();applyMarks();renderTeach();if(typeof renderPeers==="function")renderPeers();break;
@@ -1023,6 +1026,7 @@ document.addEventListener("click",async e=>{
     case"rfont":if(RFONTS[d.f]){S.rfont=d.f;save();applyLook();$$(".fopt").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===d.f))}break;
     case"lines":S.lines=d.l==="1";save();render({scroll:false});menuOv();break;
     case"theme":S.theme=d.t;save();applyLook();menuOv();break;
+    case"page":S.page=d.t==="white"?"white":"paper";save();applyLook();menuOv();break;
     case"rmhl":{if(d.type==="v")delete S.hl[d.k];else delete S.whl[d.k];save();render({scroll:false});HLV.on?hlOv():menuOv();break}
     case"hlov":HLV.col=0;hlOv();break;
     case"hlcol":HLV.col=+d.c||0;hlOv();break;
