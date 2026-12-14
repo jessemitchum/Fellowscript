@@ -245,7 +245,7 @@ function startChannels() {
   RT.subscribe();
   if (GID) {
     PRES = SB.channel("group:" + GID, { config: { private: true, presence: { key: ME.id } } });
-    PRES.on("broadcast", { event: "fs" }, ({ payload }) => { if (typeof inkRecv === "function") inkRecv(payload); });
+    PRES.on("broadcast", { event: "fs" }, ({ payload }) => { if (payload && payload.k === "nvis") { const x = NOTES[payload.id]; if (x && payload.u && x.author === payload.u && x.author !== ME.id && !payload.g) { delete NOTES[payload.id]; refreshMine(); markNotes(); } return; } if (typeof inkRecv === "function") inkRecv(payload); });
     PRES.on("presence", { event: "sync" }, () => {
       const st = PRES.presenceState(), next = {};
       for (const [k, arr] of Object.entries(st)) { const m = arr && arr[arr.length - 1]; if (m && k !== ME.id) next[k] = m; }
@@ -1076,7 +1076,7 @@ async function prAction(a, d, t) {
     case "prck": PR[d.k] = t.checked; if (!PR.mine && !PR.group) { PR.mine = true; } printOv(); return true;
     case "prgo": { const x = $("#prx", dlg); if (x) PR.custom = x.value; await prGo(t); return true; }
     case "prcopy": copy(prText(), "Notes copied"); return true;
-    case "nfmt": { const ta = t.closest(".ncomp") && $("#ntext", t.closest(".ncomp")) || $("#ntext", panelHost()); if (ta) nfmtApply(ta, d.f); return true; }
+    case "nfmt": { const ta = t.closest(".ncomp") && $("#ntext", t.closest(".ncomp")) || $("#ntext", panelHost()); if (ta) { nfmtApply(ta, d.f); ta.dispatchEvent(new Event("input", { bubbles: true })); } return true; }
   }
   return false;
 }
@@ -1540,9 +1540,10 @@ function composerHTML(b, c, v, g) {
   const isq = S.nkind === "q";
   const whole = S.mscope === "chapter", rg = !whole && nrangeOn(b, c, v);
   const on = whole ? `all of ${refLabel(b, c, 0)}` : rg ? rangeLabel(b, c, NRANGE.v1, NRANGE.v2) : refLabel(b, c, v);
-  const sw = g ? `<label class="nsw"><input type="checkbox" id="nshare" ${S.lastVis !== "me" ? "checked" : ""}><span class="swt" aria-hidden="true"></span><span class="nswl"><b>${isq ? "Ask my group" : "Share with my group"}</b><small class="y">${esc(g.name)} can see and reply</small><small class="n">Only you can see this note</small></span></label>` : `<span class="nswl"><small>Only you can see this note</small></span>`;
-  const ph = `Add a note on ${esc(on)}…`;
-  return `<div class="comp ncomp${isq ? " isq" : ""}">${typeof nkindBar === "function" ? nkindBar() : ""}${whole ? "" : nrangeBar(b, c, v)}${nfmtBar()}<textarea id="ntext" rows="2" placeholder="${isq ? "What are you wondering about?" : ph}" data-ph="${ph}" aria-label="Your note" maxlength="4000"></textarea><div class="cb">${sw}<button class="btn" data-a="nsave">${isq ? "Save question" : "Save"}</button></div></div>`;
+  const sw = g ? `<label class="nsw"><input type="checkbox" id="nshare" ${(() => { const d0 = (S.ndraft || {})[`${b}.${c}.${S.mscope === "chapter" ? 0 : v}`], e0 = d0 && d0.e && typeof NOTES !== "undefined" && NOTES[d0.e]; return e0 ? !!e0.group_id : S.lastVis !== "me"; })() ? "checked" : ""}><span class="swt" aria-hidden="true"></span><span class="nswl"><b>${isq ? "Ask my group" : "Share with my group"}</b><small class="y">${esc(g.name)} can see and reply</small><small class="n">Only you can see this note</small></span></label>` : `<span class="nswl"><small>Only you can see this note</small></span>`;
+  const ph = `Add a note on ${esc(on)}…`, dk = `${b}.${c}.${whole ? 0 : v}`, dr = (S.ndraft || {})[dk], dn = dr && dr.e && typeof NOTES !== "undefined" ? NOTES[dr.e] : null;
+  const dt = dr && (!dr.e || (dn && dn.author === (ME && ME.id))) ? String(dr.t || "") : "";
+  return `<div class="comp ncomp${isq ? " isq" : ""}${dt ? " on" : ""}">${typeof nkindBar === "function" ? nkindBar() : ""}${whole ? "" : nrangeBar(b, c, v)}${nfmtBar()}<textarea id="ntext" rows="2" placeholder="${isq ? "What are you wondering about?" : ph}" data-ph="${ph}" data-dk="${dk}"${dt && dr.e ? ` data-edit="${esc(dr.e)}"` : ""} aria-label="Your note" maxlength="4000">${esc(dt)}</textarea><div class="npv" hidden><div class="npvh">Preview</div><div class="npvb"></div></div><div class="cb">${sw}<button class="btn" data-a="nsave">${isq ? "Save question" : "Save"}</button></div></div>`;
 }
 function notesBody(b, c, v, card) {
   const whole = S.mscope === "chapter";
@@ -1577,7 +1578,7 @@ function noteCard(n, showRef, c) {
   const reps = Object.values(REPLIES).filter(r => r.note_id === n.id && !r.deleted_at).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const rx = REACTS[n.id] || [];
   let h = `<div class="mn${n.kind === "q" ? (n.resolved ? " q qd" : " q") : ""}" data-nid="${esc(n.id)}"><div class="who">${av(n.author)}<b>${esc(n.mine ? "You" : nameOf(n.author))}</b>${n.group ? (n.mine ? "" : lBadge(n.author)) : `<span class="tag me">Only me</span>`}${typeof qTag === "function" ? qTag(n) : ""}<span class="when">${esc(ago(n.at))}${n.edited ? " · edited" : ""}${n.pending ? " · sending…" : ""}</span><span class="sp"></span>`;
-  h += moreMenu("Note options", n.mine && !n.pending ? (typeof qMenu === "function" ? qMenu(n) : "") + mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
+  h += moreMenu("Note options", n.mine && !n.pending ? (typeof qMenu === "function" ? qMenu(n) : "") + (GID && (!n.group || (NOTES[n.id] && NOTES[n.id].group_id === GID)) ? mItem("nvis", n.id, n.group ? "Make private" : "Share with " + groupName()) : "") + mItem("nedit", n.id, "Edit") + mItem("ndel", n.id, "Delete") : !n.mine && isLeader() ? mItem("nhide", n.id, "Hide from the group") + mItem("report", n.id, "Report", ' data-k="note"') : !n.mine && n.group && !n.pending ? mItem("report", n.id, "Report", ' data-k="note"') : "");
   h += `</div><div class="t">${showRef || n.vend ? noteWhere(n, c) : ""}${fmtNote(n.body)}</div>${typeof qAfter === "function" ? qAfter(n) : ""}`;
   if (n.group && !n.pending) {
     const rb = e => { const who = rx.filter(x => x.emoji === e), me = who.some(x => x.user_id === ME.id); return `<button class="rb${who.length ? " has" : ""}" data-a="react" data-id="${esc(n.id)}" data-e="${e}" aria-pressed="${me}" title="${esc(who.map(x => nameOf(x.user_id)).join(", "))}" aria-label="React ${e}${who.length ? ", " + who.length : ""}">${e}${who.length ? `<span>${who.length}</span>` : ""}</button>`; };
@@ -1959,8 +1960,13 @@ async function cloudAction(a, d, t) {
       const ck = $("#nshare", host), toGroup = (ck ? ck.checked : ($("#nvis", host) || {}).value === "g") && GID; if (GID) S.lastVis = toGroup ? "g" : "me"; save();
       const editId = ta.dataset.edit;
       if (editId) {
-        const { data, error } = await SB.from("notes").update({ body }).eq("id", editId).select().single();
-        if (error) { fail(error); return true; } NOTES[data.id] = data; toast("Note updated");
+        const was = NOTES[editId], want = toGroup ? GID : null, upd = { body };
+        const visChange = was && GID && (was.group_id || null) !== want && (!was.group_id || was.group_id === GID);
+        if (visChange) upd.group_id = want;
+        const { data, error } = await SB.from("notes").update(upd).eq("id", editId).select().single();
+        if (error) { fail(error); return true; } NOTES[data.id] = data;
+        if (visChange && (data.group_id || null) !== want) toast("Note updated. To change who can see saved notes, run the latest schema.sql in Supabase.");
+        else { if (visChange && !data.group_id && typeof inkSend === "function") inkSend({ k: "nvis", id: data.id, g: null }); toast(visChange ? (data.group_id ? "Note updated and shared with " + groupName() : "Note updated. Now only you can see it") : "Note updated"); }
       } else {
         const whole = S.mscope === "chapter", rg = !whole && nrangeOn(S.b, S.c, S.v || 1) ? NRANGE : null;
         const row = { ref: `${S.b}.${S.c}.${whole ? 0 : rg ? rg.v1 : S.v || 1}`, body: body.slice(0, 4000), group_id: toGroup ? GID : null };
@@ -1969,18 +1975,31 @@ async function cloudAction(a, d, t) {
         try {
           let { data, error } = await SB.from("notes").insert(row).select().single();
           if (error && row.vend && /vend/i.test(error.message || "")) { const r2 = { ...row, body: `(${S.c}:${rg.v1}–${rg.v2}) ${row.body}`.slice(0, 4000) }; delete r2.vend; ({ data, error } = await SB.from("notes").insert(r2).select().single()); if (!error) toast("Saved. To link notes to several verses, run the latest schema.sql in Supabase."); }
-          if (error && row.kind && /kind|schema cache|column/i.test(error.message || "")) { const r3 = { ...row }; delete r3.kind; ({ data, error } = await SB.from("notes").insert(r3).select().single()); if (!error) { NOTES[data.id] = data; NRANGE = null; toast("Saved as a note. To save questions, run the latest schema.sql in Supabase."); markNotes(); panel(); return true; } }
+          if (error && row.kind && /kind|schema cache|column/i.test(error.message || "")) { const r3 = { ...row }; delete r3.kind; ({ data, error } = await SB.from("notes").insert(r3).select().single()); if (!error) { NOTES[data.id] = data; NRANGE = null; toast("Saved as a note. To save questions, run the latest schema.sql in Supabase."); if (typeof ndraftClear === "function") ndraftClear(ta); markNotes(); panel(); return true; } }
           if (error) throw error; NOTES[data.id] = data; NRANGE = null; toast(row.kind ? (toGroup ? "Question sent to " + groupName() : "Question saved") : toGroup ? "Shared with " + groupName() : "Note saved"); }
         catch (e) { if (netErr(e)) { (S.outbox = S.outbox || []).push({ id: "o" + Date.now(), ...row, nk: row.kind || null, kind: "note", at: Date.now() });  save(); toast("Saved — it will send when you're back online"); } else { fail(e); return true; } }
       }
+      if (typeof ndraftClear === "function") ndraftClear(ta);
       markNotes(); panel(); return true;
+    }
+    case "nvis": {   /* v3.13: share a saved note with the group, or make it private */
+      if (!CLOUD_ON || !ME || !GID) return false;
+      const n = NOTES[d.id]; if (!n || n.author !== ME.id) return true;
+      const want = n.group_id ? null : GID;
+      const { data, error } = await SB.from("notes").update({ group_id: want }).eq("id", n.id).select().single();
+      if (error) { fail(error); return true; }
+      NOTES[data.id] = data;
+      if ((data.group_id || null) !== want) { toast("To change who can see saved notes, run the latest schema.sql in Supabase."); return true; }
+      if (!want && typeof inkSend === "function") inkSend({ k: "nvis", id: data.id, g: null });
+      toast(want ? "Shared with " + groupName() : "Now only you can see this note");
+      refreshMine(); markNotes(); panel(); return true;
     }
     case "nedit": {
       if (!CLOUD_ON || !ME || !PROF) return false;
       const n = NOTES[d.id]; if (!n) return true;
       const ta = $("#ntext", host);
       if (!ta) { const [b, c, v] = n.ref.split(".").map(Number); S.mscope = v ? "verse" : "chapter"; save(); go(b, c, v || 1); setTimeout(() => { const x = $(`[data-a=nedit][data-id="${d.id}"]`, panelHost()); if (x) x.click(); }, 200); return true; }
-      ta.value = n.body; ta.dataset.edit = d.id; const ck = $("#nshare", host); if (ck) { ck.checked = !!n.group_id; ck.disabled = true; } if (ta.closest(".ncomp")) ta.closest(".ncomp").classList.add("on");
+      ta.value = n.body; ta.dataset.edit = d.id; const ck = $("#nshare", host); if (ck) { ck.checked = !!n.group_id; ck.disabled = !!(n.group_id && n.group_id !== GID); } if (typeof ndraftKeep === "function") ndraftKeep(ta); if (ta.closest(".ncomp")) ta.closest(".ncomp").classList.add("on");
       $("[data-a=nsave]", host).textContent = "Update"; ta.focus(); return true;
     }
     case "ndel": case "nhide": {

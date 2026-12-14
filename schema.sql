@@ -263,7 +263,9 @@ end $$;
 create or replace function public.notes_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  new.id := old.id; new.author := old.author; new.group_id := old.group_id;
+  new.id := old.id; new.author := old.author;
+  -- v16: the author may share a saved note with a group they belong to, or make it private; nobody else can move it
+  if not (auth.uid() = old.author and (new.group_id is null or is_member(new.group_id))) then new.group_id := old.group_id; end if;
   new.ref := old.ref; new.created_at := old.created_at; new.vend := old.vend;
   if auth.uid() is distinct from old.author then
     new.body := old.body;                 -- leaders may hide or restore, never rewrite

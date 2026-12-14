@@ -460,3 +460,35 @@ async function hFeatFill(g, k) {
   HFEAT = { k, html };
   const el = $("#hfeat"); if (el && el.innerHTML !== html) el.innerHTML = html;
 }
+
+
+/* ---------- v3.13 note drafts and live preview ----------
+   What you type in a note is kept for that verse (or chapter) until you save it, even if you switch tabs, verses or apps. */
+let NDRAFT_T = 0;
+function ndraftKeep(ta) {
+  if (!ta || !ta.dataset || !ta.dataset.dk) return;
+  const k = ta.dataset.dk, t = ta.value;
+  S.ndraft = S.ndraft || {};
+  if (t.trim()) S.ndraft[k] = { t: t.slice(0, 4000), e: ta.dataset.edit || "", at: Date.now() }; else delete S.ndraft[k];
+  // keep only the 30 most recent drafts
+  const ks = Object.keys(S.ndraft); if (ks.length > 30) ks.sort((a, b) => S.ndraft[a].at - S.ndraft[b].at).slice(0, ks.length - 30).forEach(x => delete S.ndraft[x]);
+  clearTimeout(NDRAFT_T); NDRAFT_T = setTimeout(() => { try { save(); } catch (e) {} }, 400);
+}
+function ndraftClear(ta) {
+  const k = ta && ta.dataset ? ta.dataset.dk : null;
+  if (k && S.ndraft) delete S.ndraft[k];
+  if (ta) { ta.value = ""; delete ta.dataset.edit; }
+  const pv = ta && ta.closest && ta.closest(".ncomp") ? $(".npv", ta.closest(".ncomp")) : null; if (pv) pv.hidden = true;
+  try { save(); } catch (e) {}
+}
+const NPV_RX = /\*\*[^*]|==|^\s*#{1,3}\s|^\s*[-*•]\s|^\s*\d+[.)]\s|^\s*>|(^|[^\w*])\*[^*\n]+\*|(^|\W)_[^_\n]+_|(?:[1-3]\s?)?[A-Z][a-z]+\.?\s?\d+:\d/m;
+function npvRender(ta) {
+  const comp = ta && ta.closest && ta.closest(".ncomp"); if (!comp) return;
+  const pv = $(".npv", comp); if (!pv) return;
+  const t = ta.value;
+  if (!t.trim() || !NPV_RX.test(t)) { pv.hidden = true; return; }
+  pv.hidden = false; $(".npvb", pv).innerHTML = fmtNote(t);
+}
+document.addEventListener("input", e => { const ta = e.target; if (ta && ta.id === "ntext") { ndraftKeep(ta); npvRender(ta); } }, true);
+// after the panel redraws, show the preview for a restored draft
+new MutationObserver(() => { const ta = $("#ntext"); if (ta && ta.value && !ta.dataset.pv) { ta.dataset.pv = "1"; npvRender(ta); } }).observe(document.body, { childList: true, subtree: true });
