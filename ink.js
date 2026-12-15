@@ -145,6 +145,7 @@ function inkChrome() {
   if (PEN && !canPen) { PEN = false; STROKE = null; penBar(); }
   bar.innerHTML = (canMs ? `<button class="msb" data-a="mstog" aria-pressed="${msOn()}" aria-haspopup="${typeof isLeader === "function" && isLeader() && GID ? "menu" : "false"}" title="Just the words, with wide margins for marking"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>Manuscript${msGroupOn() ? `<span class="msg">group</span>` : ""}</button>` : "")
     + (canPen ? `<button class="msb" data-a="pentog" aria-pressed="${PEN}" title="Draw on the text with a pen or finger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Pen</button>` : "");
+  if (typeof audHeader === "function") audHeader();
 }
 
 /* ---------- the pen ---------- */
