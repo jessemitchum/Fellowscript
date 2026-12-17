@@ -451,6 +451,16 @@ alter table public.groups add column if not exists passage_set_at timestamptz;
 alter table public.groups add column if not exists passage_key text;
 alter table public.groups drop constraint if exists groups_passage_key_ok;
 alter table public.groups add constraint groups_passage_key_ok check (passage_key is null or (char_length(passage_key) <= 20 and passage_key ~ '^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}(-[0-9]{1,3})?$'));
+-- v17: a small profile (a color and one line about you) and the reader's names for their highlight colors
+alter table public.profiles add column if not exists color text;
+alter table public.profiles add column if not exists about text;
+alter table public.profiles add column if not exists hl_names jsonb;
+alter table public.profiles drop constraint if exists profiles_color_ok;
+alter table public.profiles add constraint profiles_color_ok check (color is null or color ~ '^#[0-9a-fA-F]{6}$');
+alter table public.profiles drop constraint if exists profiles_about_ok;
+alter table public.profiles add constraint profiles_about_ok check (about is null or char_length(about) <= 80);
+alter table public.profiles drop constraint if exists profiles_hl_names_ok;
+alter table public.profiles add constraint profiles_hl_names_ok check (hl_names is null or (jsonb_typeof(hl_names) = 'array' and jsonb_array_length(hl_names) <= 5 and char_length(hl_names::text) <= 200));
 alter table public.groups drop constraint if exists groups_passage_ok;
 alter table public.groups add constraint groups_passage_ok check (
   (passage is null or (char_length(passage) <= 200 and passage ~ '^[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?(,[0-9]{1,2}\.[0-9]{1,3}(\.[0-9]{1,3}(-[0-9]{1,3})?)?){0,9}$'))

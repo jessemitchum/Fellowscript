@@ -16,7 +16,53 @@ let SB = null, ME = null, PROF = null, GROUPS = [], GID = null, ROLE = null;
 let GMK = {}, MK_OFF = false;
 let PNAMES = {}, NOTES = {}, REPLIES = {}, REACTS = {}, GHL = {}, MEMBERS = [], PEERS = {};
 let FOLLOW = null, FOLLOW_NAV = false, RT = null, PRES = null, authTok = 0, cloudMsg = "", OTP_EMAIL = "", pendingRefresh = false;
-const pcolor = uid => { let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) | 0; return PCOL[Math.abs(h) % PCOL.length]; };
+/* v3.15 · profile color and line: PEXT holds other members' choices; PROF holds mine */
+let PEXT = {}, PEXT_OFF = false;
+const okCol = x => typeof x === "string" && /^#[0-9a-fA-F]{6}$/.test(x) ? x : "";
+const PROF_COLS = ["#d9482b", "#e07a5f", "#c27a17", "#2e6b5e", "#2a9d8f", "#1f8a9e", "#3b6fd8", "#5b5bf0", "#a347c2", "#b8336a", "#5b6b7d"];
+const pAbout = uid => String((ME && uid === ME.id ? (PROF || {}).about : (PEXT[uid] || {}).about) || "").trim();
+async function loadPExt() {
+  if (PEXT_OFF || !SB || !MEMBERS.length) return;
+  try {
+    const { data, error } = await SB.from("profiles").select("id, color, about").in("id", MEMBERS.map(m => m.id));
+    if (error) { if (/column|schema cache/i.test(error.message || "")) PEXT_OFF = true; return; }
+    (data || []).forEach(p => { PEXT[p.id] = { color: okCol(p.color), about: String(p.about || "").slice(0, 80) }; });
+  } catch (e) {}
+}
+async function profSave(patch, quiet) {
+  if (!SB || !ME || !PROF) return false;
+  try {
+    const { data, error } = await SB.from("profiles").update(patch).eq("id", ME.id).select().single();
+    if (error) { if (!quiet) toast(/column|schema cache/i.test(error.message || "") ? "This needs one more setup step: run the latest schema.sql in Supabase, then reload." : "Couldn't save. Check your connection."); return false; }
+    if (data) PROF = data;
+    return true;
+  } catch (e) { if (!quiet) toast("Couldn't save. Check your connection."); return false; }
+}
+/* the reader's color names follow them to other devices */
+function profAdopt() {
+  if (!PROF) return;
+  const pn = Array.isArray(PROF.hl_names) ? PROF.hl_names.map(x => String(x || "").slice(0, 24)) : null;
+  const local = typeof hlNamed === "function" && hlNamed();
+  if (pn && pn.some(x => x.trim()) && !local) { S.hln = pn.concat(["", "", "", "", ""]).slice(0, 5); save(); }
+  else if (local && !(pn && pn.some(x => x.trim())) && "hl_names" in PROF) profSave({ hl_names: S.hln }, true);
+}
+let PDRAFT = null;
+function profOv() {
+  if (!ME || !PROF) return;
+  if (!PDRAFT) PDRAFT = { color: okCol(PROF.color) || pcolor(ME.id), about: PROF.about || "" };
+  const n = fullName(PROF);
+  openOv(`<div class="dh"><h3>Your profile</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   <div class="prof" style="--pcol:${PDRAFT.color}"><span class="hav" style="background:${PDRAFT.color};width:72px;height:72px;font-size:26px">${esc(initials(n))}</span><b>${esc(n)}</b><small id="pabp">${PDRAFT.about ? "“" + esc(PDRAFT.about) + "”" : "Add a line so your group knows you a little."}</small></div>
+   <div class="lbl">Your color</div>
+   <div class="pcols" role="group" aria-label="Your color">${PROF_COLS.map(x => `<button class="pcol" data-a="pcol" data-c="${x}" style="background:${x};color:${x}" aria-label="Color ${x}" aria-pressed="${x === PDRAFT.color}"></button>`).join("")}</div>
+   <p class="tip">Your initials appear in this color next to your notes.</p>
+   <div class="lbl" style="margin-top:14px"><label for="pabout">A line about you</label></div>
+   <input class="field" id="pabout" maxlength="80" placeholder="e.g. Reading through the Psalms this winter" value="${esc(PDRAFT.about)}">
+   <p class="tip">Your group sees it in the member list. Keep it to what you’re happy for them to know.</p>
+   <div class="frow" style="margin-top:14px"><button class="btn" data-a="profsave">Save</button><button class="linkb" data-a="editname">Change name</button></div></div>`);
+  const i = $("#pabout"); if (i) i.addEventListener("input", () => { PDRAFT.about = i.value.slice(0, 80); const p = $("#pabp"); if (p) p.textContent = PDRAFT.about ? "“" + PDRAFT.about + "”" : "Add a line so your group knows you a little."; });
+}
+const pcolor = uid => { if (ME && uid === ME.id && PROF && okCol(PROF.color)) return PROF.color; if (PEXT[uid] && PEXT[uid].color) return PEXT[uid].color; let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) | 0; return PCOL[Math.abs(h) % PCOL.length]; };
 const fullName = p => p && p.first_name ? `${String(p.first_name).trim()} ${String(p.last_initial || "").toUpperCase()}.` : "";
 const nameOf = uid => (ME && uid === ME.id) ? "You" : (PNAMES[uid] || "Someone");
 const isLeader = () => ROLE === "leader";
@@ -143,7 +189,7 @@ async function afterAuth0() {
       if (j.code && !needsConsent()) { const { data: jd, error: je0 } = await SB.rpc("join_group", { group_code: j.code }); const je = je0 || (jd ? null : { message: "No group" }); if (je) JOINMSG = /No group/.test(je.message) ? `No group has the code ${j.code}. Check the code, then tap “Start or join a group” above to try again.` : je.message; }
       PENDING_JOIN = null;
     }
-    if (PROF) { PNAMES[ME.id] = fullName(PROF); await afterProfile(tok); }
+    if (PROF) { PNAMES[ME.id] = fullName(PROF); profAdopt(); await afterProfile(tok); }
   } catch (e) { cloudMsg = "Couldn't load your account. Check your connection."; }
   renderAll();
 }
@@ -194,6 +240,7 @@ async function selectGroup(gid) {
     hls.forEach(h => { GHL[hlKey(h)] = h; });
     MEMBERS = mem.map(m => ({ id: m.user_id, role: m.role, name: fullName(m.profiles) }));
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
+    await loadPExt();
     await loadMinors();
     cloudMsg = "";
   } catch (e) { cloudMsg = "Couldn't load the group's notes. Check your connection."; }
@@ -261,6 +308,7 @@ async function reloadMembers() {
     MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
     if (!MEMBERS.some(m => m.id === ME.id)) { const gone = groupName(); await loadGroups(); await selectGroup((GROUPS[0] || {}).id); if (gone) toast(`You're no longer in ${gone}. Your notes from it are kept as private notes.`); return; }
     ROLE = (MEMBERS.find(m => m.id === ME.id) || {}).role || ROLE;
+    await loadPExt();
     await loadMinors();
   } catch (e) {}
   refreshMine();
@@ -373,6 +421,7 @@ async function resumeApp(why) {
       notes.forEach(n => { NOTES[n.id] = n; }); reps.forEach(r => { REPLIES[r.id] = r; });
       REACTS = {}; rx.forEach(addReact);
       MEMBERS = mem.map(m => ({ id: m.user_id, role: m.role, name: fullName(m.profiles) })); MEMBERS.forEach(m => { if (m.name) PNAMES[m.id] = m.name; });
+      await loadPExt();
       await loadLessons();
     }
     if (dead || away > 60000) {   // reconnect live updates without touching a call in progress
@@ -1253,7 +1302,7 @@ document.addEventListener("keydown", e => { if (!DEMO || e.target.closest("input
 const HIC = { book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z"/><path d="M12 5.5V19"/></svg>', chev: '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>', lesson: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>', users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.6c2.2.1 3.8 1.5 4.5 4.4"/></svg>' };
 const initials = n => String(n || "?").replace(/\./g, "").split(/\s+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase();
 const hName = uid => ME && uid === ME.id && PROF ? fullName(PROF) : nameOf(uid);
-const hAv = (uid, s = 30) => `<span class="hav" style="background:${pcolor(uid)};width:${s}px;height:${s}px;font-size:${Math.round(s * .36)}px" title="${esc(hName(uid))}">${esc(initials(hName(uid)))}</span>`;
+const hAv = (uid, s = 30) => `<span class="hav" style="background:${pcolor(uid)};width:${s}px;height:${s}px;font-size:${Math.round(s * .36)}px" title="${esc(hName(uid) + (pAbout(uid) ? " · " + pAbout(uid) : ""))}">${esc(initials(hName(uid)))}</span>`;
 function homeView() {
   const hr = new Date().getHours(), part = hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening";
   const day = new Date().toLocaleDateString(undefined, { weekday: "long" });
@@ -1677,8 +1726,8 @@ function acctWay() { return hasGoogle() ? "Signed in with Google" : ME && ME.is_
 function acctCardHTML() {
   if (!CLOUD_ON) return "";
   if (!ME || !PROF) return `<div class="acct"><div class="acctinfo"><b>Not signed in</b><small>Join your Bible study to share notes with your group.</small></div><button class="btn" data-a="tbgroup">Join or sign in</button></div>`;
-  return `<div class="acct">${hAv(ME.id, 42)}<div class="acctinfo"><b>${esc(fullName(PROF))}</b><small>${esc(acctWay())}${ME.email && !ME.is_anonymous ? " · " + esc(ME.email) : ""}</small></div>
-    <div class="acctbtns"><button class="chip" data-a="editname">Change name</button><button class="chip soutb" data-a="signout">${IC_OUT}Sign out</button></div></div>`;
+  return `<div class="acct">${hAv(ME.id, 42)}<div class="acctinfo"><b>${esc(fullName(PROF))}</b>${pAbout(ME.id) ? `<small>“${esc(pAbout(ME.id))}”</small>` : ""}<small>${esc(acctWay())}${ME.email && !ME.is_anonymous ? " · " + esc(ME.email) : ""}</small></div>
+    <div class="acctbtns"><button class="chip" data-a="profov">Edit profile</button><button class="chip" data-a="editname">Change name</button><button class="chip soutb" data-a="signout">${IC_OUT}Sign out</button></div></div>`;
 }
 function signoutOv() {
   if (!ME) return;
@@ -1830,7 +1879,7 @@ function groupOv() {
      </section>
 
      <section class="gs"><div class="lbl">Members · ${members.length}</div>
-     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${m.role === "leader" ? ` <span class="grl">Leader</span>` : ""}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}${L && MINORS[m.id] ? `<br><button class="linkb" data-a="pmok" data-u="${esc(m.id)}" style="margin:2px 0 0">${MINORS[m.id].parent_ok_at ? "✓ parent's permission" : "Needs a parent's permission"}</button>` : ""}</span>${L && m.id !== ME.id ? `${MINORS[m.id] && m.role !== "leader" ? "" : `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>`}<button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
+     ${members.map(m => `<div class="hrow"><span class="av" style="--pc:${pcolor(m.id)}">${esc((m.name || "?").charAt(0))}</span><span style="flex:1">${esc(m.id === ME.id ? `${fullName(PROF)} (you)` : m.name || "Someone")}${m.role === "leader" ? ` <span class="grl">Leader</span>` : ""}${PEERS[m.id] ? ` <small class="online">● here now</small>` : ""}${pAbout(m.id) ? `<small class="mabout">${esc(pAbout(m.id))}</small>` : ""}${L && MINORS[m.id] ? `<br><button class="linkb" data-a="pmok" data-u="${esc(m.id)}" style="margin:2px 0 0">${MINORS[m.id].parent_ok_at ? "✓ parent's permission" : "Needs a parent's permission"}</button>` : ""}</span>${L && m.id !== ME.id ? `${MINORS[m.id] && m.role !== "leader" ? "" : `<button class="chip" data-a="grole" data-u="${esc(m.id)}" data-r="${m.role === "leader" ? "member" : "leader"}">${m.role === "leader" ? "Make member" : "Make leader"}</button>`}<button class="chip ledel" data-a="mremove" data-u="${esc(m.id)}">Remove</button>` : ""}</div>`).join("")}
      ${L ? reportsHTML() : ""}
      </section>
 
@@ -1942,6 +1991,10 @@ async function cloudAction(a, d, t) {
       if (error) toast(error.message); return true; }
     case "signout": signoutOv(); return true;
     case "signout2": { closeOv(); await SB.auth.signOut(); toast("Signed out"); if (typeof showHome === "function") showHome(true); return true; }
+    case "profov": PDRAFT = null; profOv(); return true;
+    case "pcol": if (PDRAFT && okCol(d.c)) { PDRAFT.color = d.c; const pr = $(".prof"); if (pr) { pr.style.setProperty("--pcol", d.c); const av = $(".hav", pr); if (av) av.style.background = d.c; } $$(".pcol").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.c === d.c))); } return true;
+    case "profsave": { if (!PDRAFT) return true; const ab = $("#pabout"); if (ab) PDRAFT.about = ab.value.slice(0, 80);
+      profSave({ color: PDRAFT.color, about: PDRAFT.about.trim() || null }).then(ok => { if (!ok) return; PDRAFT = null; closeOv(); toast("Profile saved"); renderAll(); }); return true; }
     case "editname": closeOv(); PROF = null; S.tab = "mine"; panel(); if (narrow()) openSheet(); return true;
     case "saveprof": {
       const f = (($("#pfirst", host) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#plast", host) || {}).value || "").trim();

@@ -10,7 +10,7 @@ const bn=b=>B[b][0],ab=b=>B[b][1].split("|")[0];
 const IC={share:'<svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M7 11H5.5A1.5 1.5 0 004 12.5v7A1.5 1.5 0 005.5 21h13a1.5 1.5 0 001.5-1.5v-7a1.5 1.5 0 00-1.5-1.5H17"/></svg>',check:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>',note:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',trace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',expand:'<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'};
 
 /* ---------- state ---------- */
-const DEF={rfont:"friendly",b:42,c:3,v:16,tr:"BSB",tab:"mine",fs:20,lines:false,theme:"auto",hl:{},whl:{},nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
+const DEF={rfont:"friendly",b:42,c:3,v:16,tr:"BSB",tab:"mine",fs:20,lines:false,theme:"auto",hl:{},whl:{},hln:["","","","",""],nscope:"verse",mscope:"verse",notes:{},side:true,gid:null,showGhl:true,shareHl:false,outbox:[],lastVis:"g",toured:false,xt:null,mk:{},sym:{},tag:{},lnk:{},mkGroup:false,teach:false,lay:null,wcol:{},lays:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("mimetes1")||"{}"))}catch(e){S={...DEF}}
 const setHash=(h,push)=>{try{if(location.hash!==h)history[push?"pushState":"replaceState"](null,"",h)}catch(e){try{if(push)history.replaceState(null,"",h)}catch(_){}}};
 const save=()=>{try{localStorage.setItem("mimetes1",JSON.stringify(S))}catch(e){}};
@@ -188,12 +188,12 @@ async function panel(){
   if(!nw)$("#sheetc").innerHTML="";else $("#side").innerHTML="";
   const pin=nw?{}:{notes:winOn("tyndale"),original:winOn("orig"),mine:winOn("group")};
   const LACT=typeof lessonActive==="function"&&lessonActive();const tabs=[...(nw&&LACT?["lesson"]:[]),...(W||SRC?["word"]:[]),"mine","notes","original"].filter(t=>!pin[t]),tab=tabs.includes(S.tab)?S.tab:(tabs.filter(x=>x!=="lesson")[0]||tabs[0]||"");PTAB=tab;
-  const dots=(act,cur)=>[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="${act}" data-c="${n}" aria-label="Color ${n}" aria-pressed="${cur==n}"></button>`).join("")+(cur?`<button class="dot x" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"");
+  const dots=(act,cur)=>[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="${act}" data-c="${n}" aria-label="${esc(hlLbl(n))}" title="${esc(hlLbl(n))}" aria-pressed="${cur==n}"></button>`).join("")+(cur?`<button class="dot x" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"");
   const colB=id=>nw?"":`<button class="ib" data-a="wcol" data-w="${id}" aria-label="${S.wcol[id]?"Expand":"Collapse"}" title="${S.wcol[id]?"Expand":"Collapse"}">${S.wcol[id]?IC.plus:IC.minus}</button><button class="ib" data-a="wmenu" data-w="${id}" aria-label="Window options" aria-haspopup="menu" title="Window options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>`;
   const tabLbl=t=>t==="lesson"?"Lesson":t==="word"?"Word":t==="notes"?"Tyndale":t==="original"?"Original":"Notes"+(()=>{const n=S.mscope==="chapter"?noteList().filter(x=>noteCovers(x,b,c,null)).length:notesAt(b,c,v).length;return n?` <span class="tcnt">${n}</span>`:""})();
   const LM=nw&&tab==="lesson";
   const study=`<div class="pan${LM?" lmode":""}"><div class="ph"><div class="phr"><h2>${LM?(LEDIT?"Lesson prep":"Lesson"):esc(refLabel(b,c,v))}</h2>${nw?`<button class="ib" data-a="bigsheet" aria-label="Expand">${IC.expand}</button><button class="ib" data-a="closesheet" aria-label="Close">${IC.x}</button>`:colB("study")}</div>
-   ${LM?"":`<div class="tools"><span class="tdots">${dots("hlv",hv)}</span><span class="tsp"></span><button class="chip tic" data-a="copyv" aria-label="Copy verse" title="Copy verse">${IC.copy}</button><button class="chip tic" data-a="sharev" aria-label="Share verse" title="Share verse">${IC.share}</button><button class="chip mkchip" data-a="mkopen" aria-expanded="${!!S.mkOpen}" aria-pressed="${!!(S.sym[vref()]||S.tag[vref()]||S.lnk[vref()])}">${MKI.tag}Mark</button></div>
+   ${LM?"":`${hlNamed()?`<div class="hlpills" role="group" aria-label="Highlight this verse">${hlPills("hlv",hv)}</div>`:""}<div class="tools"><span class="tdots">${hlNamed()?"":dots("hlv",hv)+`<button class="dot nmb" data-a="hlnames" aria-label="Name your colors" title="Name your colors">${IC_PEN}</button>`}</span><span class="tsp"></span><button class="chip tic" data-a="copyv" aria-label="Copy verse" title="Copy verse">${IC.copy}</button><button class="chip tic" data-a="sharev" aria-label="Share verse" title="Share verse">${IC.share}</button><button class="chip mkchip" data-a="mkopen" aria-expanded="${!!S.mkOpen}" aria-pressed="${!!(S.sym[vref()]||S.tag[vref()]||S.lnk[vref()])}">${MKI.tag}Mark</button></div>
    ${S.mkOpen?mkBar():""}`}
    ${tabs.length>1||tab==="word"?`<div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-a="tab" data-t="${t}" aria-selected="${t===tab}">${tabLbl(t)}</button>`).join("")}${tab==="mine"&&!nw?`<span class="tsp"></span>${scopeSegs()}`:""}</div>`:""}</div>
    ${tab?`<div class="pb${tab==="mine"?" pbm":""}" id="pb">${tab==="word"?wordHead():""}<div class="empty">Loading…</div></div>`:""}</div>`;
@@ -545,7 +545,7 @@ async function sourcesFor(b,c,v){
   return{he,list,ows,kjv:W.tr==="KJV"};
 }
 function wordHead(){if(!W)return"";const k=`${W.tr}|${S.b}.${S.c}.${W.v}.${W.i}`,cw=S.whl[k];let h="";
-    h+=`<div class="whl"><span class="lbl" style="margin:0">“${esc(W.text)}”${W.tr==="KJV"?" · KJV":""}</span><div class="tools" style="margin:0">${[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="hlw" data-c="${n}" aria-label="Highlight word color ${n}" aria-pressed="${cw==n}"></button>`).join("")}${cw?`<button class="chip" data-a="hlw" data-c="0">${IC.x}Unmark</button>`:""}</div></div>`;
+    h+=`<div class="whl"><span class="lbl" style="margin:0">“${esc(W.text)}”${W.tr==="KJV"?" · KJV":""}</span><div class="tools" style="margin:0">${[1,2,3,4,5].map(n=>`<button class="dot d${n}" data-a="hlw" data-c="${n}" aria-label="Highlight word: ${esc(hlLbl(n))}" title="${esc(hlLbl(n))}" aria-pressed="${cw==n}"></button>`).join("")}${cw?`<button class="chip" data-a="hlw" data-c="0">${IC.x}Unmark</button>`:""}</div></div>`;
   return h}
 async function wordView(b,c,v){
   const r=await sourcesFor(b,c,v),he=r.he,[L,M,C]=await Promise.all([lex(he),morph(),conc().catch(()=>({}))]);
@@ -645,6 +645,25 @@ async function runSearch(){
   $("#scnt").textContent=hits.length?`${hits.length.toLocaleString()} verse${hits.length===1?"":"s"}`:"";
 }
 /* settings */
+/* v3.15 · colors with meanings: S.hln holds the reader's own name for each of the five colors */
+const HLBASE=["Yellow","Green","Blue","Pink","Orange"];
+const hlNm=n=>String((S.hln||[])[n-1]||"").trim();
+const hlLbl=n=>hlNm(n)||HLBASE[n-1]||"Color";
+const hlNamed=()=>[1,2,3,4,5].some(n=>hlNm(n));
+const HLSETS=[["Promises & commands",["Promises","Commands","About God","Pray this","Questions"]],["Inductive study",["Who God is","Promises","Commands","Warnings","Key words"]],["Simple",["Love this","Important","Pray this","Question","Come back to"]]];
+const IC_PEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
+function hlPills(act,cur){return [1,2,3,4,5].map(n=>`<button class="hlp" data-a="${act}" data-c="${n}" aria-pressed="${cur==n}"><i class="d${n}"></i>${esc(hlLbl(n))}</button>`).join("")+(cur?`<button class="hlp hlpx" data-a="${act}" data-c="0" aria-label="Remove highlight">${IC.x}</button>`:"")+`<button class="hlp hlpe" data-a="hlnames" aria-label="Rename your colors" title="Rename your colors">${IC_PEN}</button>`}
+function hlNamesOv(back){
+  const nm=S.hln||[];
+  openOv(`<div class="dh">${back?`<button class="ib" data-a="${back}" aria-label="Back">‹</button>`:""}<h3>Name your colors</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
+   <p class="tip" style="margin-top:0">Give each color a meaning, like promises or commands. You’ll see the names when you mark a verse, and you can find every verse by meaning in <b>Your highlights</b>.</p>
+   <div class="hlnl">${[1,2,3,4,5].map(n=>`<label class="hlnr"><i class="d${n}"></i><input class="field" data-hln="${n}" maxlength="24" placeholder="${HLBASE[n-1]}" value="${esc(nm[n-1]||"")}" aria-label="Name for ${HLBASE[n-1]}"></label>`).join("")}</div>
+   <div class="lbl" style="margin-top:18px">Or start from a set</div>
+   <div class="hlsets">${HLSETS.map(([t,xs],i)=>`<button class="hlset" data-a="hlset" data-i="${i}"><b>${esc(t)}</b><small>${xs.map((x,j)=>`<i class="d${j+1}"></i>${esc(x)}`).join(" ")}</small></button>`).join("")}</div>
+   <div class="frow" style="margin-top:16px"><button class="btn" data-a="closeov">Done</button>${hlNamed()?`<button class="linkb" data-a="hlset" data-i="-1">Clear the names</button>`:""}</div></div>`);
+  $$("[data-hln]").forEach(el=>el.addEventListener("input",()=>{const n=+el.dataset.hln,x=(S.hln||["","","","",""]).slice(0,5);while(x.length<5)x.push("");x[n-1]=el.value.slice(0,24);S.hln=x;save();hlNamesSync();panel()}));
+}
+let hlnT=0;function hlNamesSync(){clearTimeout(hlnT);hlnT=setTimeout(()=>{if(typeof profSave==="function")profSave({hl_names:S.hln||[]},true)},900)}
 function hlAll(){return Object.entries(S.hl).map(([k,c])=>{const [b,ch,v]=k.split(".").map(Number);return{k,b,c:ch,v,col:c,type:"v"}}).concat(Object.entries(S.whl).map(([k,c])=>{const [tr,r]=k.split("|"),[b,ch,v,i]=r.split(".").map(Number);return{k,b,c:ch,v,i,tr,col:c,type:"w"}})).sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v)}
 function menuOv(){
   const hl=hlAll();HLV.on=false;
@@ -661,8 +680,9 @@ function menuOv(){
    <div class="lbl" style="margin-top:24px">My study</div>
    <button class="hlsum" data-a="mystudy" data-f="all"><span class="myico" aria-hidden="true">✎</span><span class="hlst"><b>Everything you’ve written and marked</b><small>Notes, questions, marks, highlights and answers</small></span><span class="chip">Open</span></button>
    <div class="lbl" style="margin-top:24px">Your highlights</div>
+   <div class="set"><span>Color meanings${hlNamed()?`<small style="display:block;color:var(--mute);font-weight:500">${[1,2,3,4,5].filter(hlNm).map(n=>esc(hlNm(n))).join(" · ")}</small>`:""}</span><button class="chip" data-a="hlnames" data-back="menu">${hlNamed()?"Edit":"Name colors"}</button></div>
    ${hl.length?`<button class="hlsum" data-a="hlov"><span class="hlsw">${[1,2,3,4,5].filter(c=>hl.some(x=>x.col==c)).map(c=>`<i class="d${c}"></i>`).join("")}</span><span class="hlst"><b>${hl.length} highlight${hl.length===1?"":"s"}</b><small>in ${new Set(hl.map(x=>x.b)).size} book${new Set(hl.map(x=>x.b)).size===1?"":"s"}</small></span><span class="chip">Open</span></button>`:`<p class="tip">Tap a verse number or a word, then pick a color. Your highlights stay on this device.</p>`}
-   <div class="about"><b>Fellowscript</b> · version 3.14 (Dec 14) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
+   <div class="about"><b>Fellowscript</b> · version 3.15 (Dec 16) — Scripture, studied together. “They devoted themselves to the apostles’ teaching and to the fellowship” (Acts 2:42). Free and open source.<br><br><b>Sources</b><br>Berean Standard Bible (public domain) · King James Version (public domain) · Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0 · Greek and Hebrew text, lexicons and grammar: STEPBible.org, CC BY 4.0 · English–Greek/Hebrew word links: Clear Bible, CC BY 4.0 · Places: <a href="https://keyportbiblechurch.github.io/Every-Place-/" target="_blank" rel="noopener">Every Place</a>, with locations from OpenBible.info Bible Geocoding Data (CC BY 4.0), and map tiles © OpenStreetMap contributors · People: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with descriptions from Easton's Bible Dictionary (1897, public domain).<br><br>Keyboard: ← → chapters · / search · Esc close</div></div>`);
 }
 /* highlights: their own screen, grouped by book, filter by color */
 const HLV={on:false,col:0,open:new Set()};
@@ -674,7 +694,9 @@ function hlOv(){
   const cnt=c=>all.filter(x=>x.col==c).length;
   const row=x=>`<div class="hrow"><span class="sw d${x.col}"></span><button class="t" data-a="goref" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><small>${esc(refLabel(x.b,x.c,x.v))}${x.type==="w"?" · word":""}</small><span data-hx="${esc(x.k)}">…</span></button><button class="ib" data-a="rmhl" data-k="${esc(x.k)}" data-type="${x.type}" aria-label="Remove highlight at ${esc(refLabel(x.b,x.c,x.v))}">${IC.x}</button></div>`;
   openOv(`<div class="dh"><button class="ib" data-a="menu" aria-label="Back to settings">‹</button><h3>Your highlights</h3><button class="ib" data-a="closeov" aria-label="Close">${IC.x}</button></div><div class="db">
-   ${all.length?`<div class="hlf" role="group" aria-label="Show color"><button data-a="hlcol" data-c="0" aria-pressed="${!HLV.col}">All <b>${all.length}</b></button>${[1,2,3,4,5].filter(cnt).map(c=>`<button data-a="hlcol" data-c="${c}" aria-pressed="${HLV.col==c}" aria-label="Color ${c}, ${cnt(c)}"><i class="d${c}"></i><b>${cnt(c)}</b></button>`).join("")}</div>
+   <button class="linkb hlnmlink" data-a="hlnames" data-back="hlov">${IC_PEN}${hlNamed()?"Rename your colors":"Give your colors meanings"}</button>
+   ${all.length?`<div class="hlf" role="group" aria-label="Show color"><button data-a="hlcol" data-c="0" aria-pressed="${!HLV.col}">All <b>${all.length}</b></button>${[1,2,3,4,5].filter(cnt).map(c=>`<button data-a="hlcol" data-c="${c}" aria-pressed="${HLV.col==c}" aria-label="${esc(hlLbl(c))}, ${cnt(c)}"><i class="d${c}"></i>${hlNm(c)?`<span>${esc(hlNm(c))}</span>`:""}<b>${cnt(c)}</b></button>`).join("")}</div>
+   ${HLV.col&&hlNm(HLV.col)?`<p class="hlmean"><i class="d${HLV.col}"></i>${cnt(HLV.col)} verse${cnt(HLV.col)===1?"":"s"} you marked as <b>${esc(hlNm(HLV.col))}</b></p>`:""}
    ${by.size>1?`<div class="hlbar"><span>${by.size} books</span><button class="lnk" data-a="hlexp" data-o="${HLV.open.size?0:1}">${HLV.open.size?"Collapse all":"Expand all"}</button></div>`:""}
    ${[...by].map(([b,xs])=>{const op=HLV.open.has(b);return`<section class="hlbk${op?" on":""}"><button class="hlbh" data-a="hlbk" data-b="${b}" aria-expanded="${op}"><span class="car">›</span><b>${esc(bookName(b))}</b><span class="hlsw">${[...new Set(xs.map(x=>x.col))].sort().map(c=>`<i class="d${c}"></i>`).join("")}</span><span class="n">${xs.length}</span></button>${op?`<div class="hlbb">${xs.map(row).join("")}<button class="lnk hlrmb" data-a="hlrmbk" data-b="${b}">Remove ${HLV.col?"these":"all"} ${xs.length} in ${esc(bookName(b))}</button></div>`:""}</section>`}).join("")}
    <button class="chip" style="margin-top:18px" data-a="clearhl">Remove all highlights</button>`:`<p class="tip">No highlights yet. Tap a verse number or a word, then pick a color.</p>`}</div>`);
@@ -755,7 +777,7 @@ function mselRender(){
   if(!bar){bar=document.createElement("div");bar.id="mselbar";bar.className="mselbar";bar.setAttribute("role","toolbar");bar.setAttribute("aria-label","Selected verses");document.body.append(bar)}
   const vs=mselList();bar.hidden=false;
   bar.innerHTML=`<div class="msh"><b>${vs.length} verse${vs.length===1?"":"s"}</b><span>${esc(runsLabel(S.b,S.c,vs))}</span><button class="ib" data-a="mselx" aria-label="Clear selection">${IC.x}</button></div>
-   <div class="msa"><span class="msdots" role="group" aria-label="Highlight all">${[1,2,3,4,5].map(c=>`<button class="dot d${c}" data-a="hlm" data-c="${c}" aria-label="Highlight color ${c}"></button>`).join("")}<button class="dot d0" data-a="hlm" data-c="0" aria-label="Remove highlights">${IC.x}</button></span>
+   <div class="msa"><span class="msdots" role="group" aria-label="Highlight all">${[1,2,3,4,5].map(c=>`<button class="dot d${c}" data-a="hlm" data-c="${c}" aria-label="Highlight: ${esc(hlLbl(c))}" title="${esc(hlLbl(c))}"></button>`).join("")}<button class="dot d0" data-a="hlm" data-c="0" aria-label="Remove highlights">${IC.x}</button></span>
    <span class="msb"><button data-a="mselnote">${IC.note||""}Note</button><button data-a="mselshare">${IC.share}Share</button><button data-a="mselcopy">${IC.copy}Copy</button></span></div>
    <p class="mshint">${narrow()?"Tap more verse numbers to add or remove.":"Click verse numbers to add or remove. Shift-click selects a range."}</p>`;
 }
@@ -1031,6 +1053,9 @@ document.addEventListener("click",async e=>{
     case"page":S.page=d.t==="white"?"white":"paper";save();applyLook();menuOv();break;
     case"rmhl":{if(d.type==="v")delete S.hl[d.k];else delete S.whl[d.k];save();render({scroll:false});HLV.on?hlOv():menuOv();break}
     case"hlov":HLV.col=0;hlOv();break;
+    case"hlnames":hlNamesOv(d.back==="hlov"?"hlovb":d.back==="menu"?"menu":"");break;
+    case"hlovb":hlOv();break;
+    case"hlset":{const i=+d.i;S.hln=i<0?["","","","",""]:HLSETS[i][1].slice();save();hlNamesSync();panel();hlNamesOv();toast(i<0?"Names cleared":`Using “${HLSETS[i][0]}”`);break}
     case"hlcol":HLV.col=+d.c||0;hlOv();break;
     case"hlbk":{const b=+d.b;HLV.open.has(b)?HLV.open.delete(b):HLV.open.add(b);hlOv();break}
     case"hlexp":if(d.o==="1")hlAll().forEach(x=>HLV.open.add(x.b));else HLV.open.clear();hlOv();break;
