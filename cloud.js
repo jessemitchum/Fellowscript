@@ -46,7 +46,7 @@ function profAdopt() {
   if (pn && pn.some(x => x.trim()) && !local) { S.hln = pn.concat(["", "", "", "", ""]).slice(0, 5); save(); }
   else if (local && !(pn && pn.some(x => x.trim())) && "hl_names" in PROF) profSave({ hl_names: S.hln }, true);
 }
-let PDRAFT = null;
+let PDRAFT = null, NAMING = false;   /* v3.15.1: renaming keeps PROF; the form shows until Save or Cancel */
 function profOv() {
   if (!ME || !PROF) return;
   if (!PDRAFT) PDRAFT = { color: okCol(PROF.color) || pcolor(ME.id), about: PROF.about || "" };
@@ -1609,7 +1609,7 @@ function notesBody(b, c, v, card) {
 function mineView(b, c, v, inWin) {
   if (!CLOUD_ON) return localView(b, c, v, inWin);
   if (!ME) return signInView();
-  if (!PROF) return nameView();
+  if (!PROF || NAMING) return nameView();
   if (needsConsent()) return consentView();
   if (waitingParent()) return parentWaitHTML() + `<div class="lbl">Notes on this device</div>` + localView(b, c, v, inWin, true);
   const g = GROUPS.find(x => x.id === GID);
@@ -1724,6 +1724,7 @@ function accountSaveHTML() {
 const IC_OUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>';
 function acctWay() { return hasGoogle() ? "Signed in with Google" : ME && ME.is_anonymous ? "Signed in on this device only" : "Signed in with email"; }
 function acctCardHTML() {
+  if (NAMING) { NAMING = false; setTimeout(() => { try { panel(); } catch (e) {} }, 0); }   /* back in Settings: leave the name form */
   if (!CLOUD_ON) return "";
   if (!ME || !PROF) return `<div class="acct"><div class="acctinfo"><b>Not signed in</b><small>Join your Bible study to share notes with your group.</small></div><button class="btn" data-a="tbgroup">Join or sign in</button></div>`;
   return `<div class="acct">${hAv(ME.id, 42)}<div class="acctinfo"><b>${esc(fullName(PROF))}</b>${pAbout(ME.id) ? `<small>“${esc(pAbout(ME.id))}”</small>` : ""}<small>${esc(acctWay())}${ME.email && !ME.is_anonymous ? " · " + esc(ME.email) : ""}</small></div>
@@ -1773,7 +1774,11 @@ function joinView() {
 }
 function nameView() {
   const md = (ME && ME.user_metadata) || {}, parts = String(md.full_name || md.name || "").trim().split(/\s+/);
-  const gf = String(md.given_name || parts[0] || "").slice(0, 40), gl = String(md.family_name || (parts.length > 1 ? parts[parts.length - 1] : "") || "").replace(/[^A-Za-z]/g, "").slice(0, 1).toUpperCase();
+  let gf = String(md.given_name || parts[0] || "").slice(0, 40), gl = String(md.family_name || (parts.length > 1 ? parts[parts.length - 1] : "") || "").replace(/[^A-Za-z]/g, "").slice(0, 1).toUpperCase();
+  if (NAMING && PROF) { gf = PROF.first_name || gf; gl = PROF.last_initial || gl;
+    return `<div class="card"><h4>Change your name</h4><p class="tip">Your first name and last initial appear on your notes, like “Jesse M.”</p>
+   <div class="frow"><input class="field" id="pfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name" value="${esc(gf)}"><input class="field" id="plast" maxlength="1" style="width:76px;text-align:center;text-transform:uppercase" placeholder="M" aria-label="Last initial" value="${esc(gl)}"></div>
+   <div class="frow"><button class="btn" data-a="saveprof">Save</button><button class="btn ghost" data-a="namecancel">Cancel</button></div></div>`; }
   return `<div class="card"><h4>${hasGoogle() ? "Signed in with Google" : "What should the group call you?"}</h4><p class="tip">${hasGoogle() ? "Check how your name will appear to your group. " : ""}Your first name and last initial appear on your notes, like “Jesse M.”${hasGoogle() ? " Your email is never shown." : ""}</p>${INVITE ? `<p class="tip">Next, you'll join the group with the code <b>${esc(INVITE)}</b>.</p>` : ""}
    <div class="frow"><input class="field" id="pfirst" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="First name" value="${esc(gf)}"><input class="field" id="plast" maxlength="1" style="width:76px;text-align:center;text-transform:uppercase" placeholder="M" aria-label="Last initial" value="${esc(gl)}"></div>
    ${privOn() && !PRIV.consent_version ? consentFieldsHTML(true, "p") : ""}
@@ -1995,7 +2000,8 @@ async function cloudAction(a, d, t) {
     case "pcol": if (PDRAFT && okCol(d.c)) { PDRAFT.color = d.c; const pr = $(".prof"); if (pr) { pr.style.setProperty("--pcol", d.c); const av = $(".hav", pr); if (av) av.style.background = d.c; } $$(".pcol").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.c === d.c))); } return true;
     case "profsave": { if (!PDRAFT) return true; const ab = $("#pabout"); if (ab) PDRAFT.about = ab.value.slice(0, 80);
       profSave({ color: PDRAFT.color, about: PDRAFT.about.trim() || null }).then(ok => { if (!ok) return; PDRAFT = null; closeOv(); toast("Profile saved"); renderAll(); }); return true; }
-    case "editname": closeOv(); PROF = null; S.tab = "mine"; panel(); if (narrow()) openSheet(); return true;
+    case "editname": closeOv(); NAMING = true; S.tab = "mine"; panel(); if (narrow()) openSheet(); setTimeout(() => { const f = $("#pfirst"); if (f) f.focus(); }, 60); return true;
+    case "namecancel": NAMING = false; panel(); return true;
     case "saveprof": {
       const f = (($("#pfirst", host) || {}).value || "").trim().replace(/\s+/g, " "), l = (($("#plast", host) || {}).value || "").trim();
       if (!f) { toast("Enter your first name"); $("#pfirst", host).focus(); return true; }
@@ -2005,7 +2011,9 @@ async function cloudAction(a, d, t) {
       const { data, error } = await SB.from("profiles").upsert({ id: ME.id, first_name: f.slice(0, 40), last_initial: l.toUpperCase() }).select().single();
       if (error) { fail(error); return true; }
       if (consent) { try { await giveConsent(consent); } catch (e) { fail(e); return true; } }
-      PROF = data; PNAMES[ME.id] = fullName(PROF); await afterProfile(authTok); renderAll(); await handleInvite(); return true;
+      const wasNaming = NAMING; NAMING = false;
+      PROF = data; PNAMES[ME.id] = fullName(PROF); if (wasNaming) { renderAll(); toast("Name saved"); return true; }
+      await afterProfile(authTok); renderAll(); await handleInvite(); return true;
     }
     case "nsave": {
       const ta = $("#ntext", host), body = (ta && ta.value || "").trim(); if (!body) { ta && ta.focus(); return true; }
